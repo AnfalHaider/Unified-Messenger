@@ -6,6 +6,7 @@ import type { ChatEntry } from './chat-entry.ts';
 import { markHandled, snooze } from './awaiting-overrides.ts';
 import { explain } from './reply-need.ts';
 import { emptyResponseTimes } from './response-times.ts';
+import { capState } from './read-cap.ts';
 import {
   automaticallyClosed, awaitingChats, awaitingSplit, digest, distrustColdScan, lastCaptured, recordRead, setAside, windowed,
   type Judge, type Snapshots,
@@ -220,4 +221,21 @@ test('a mark whose chat was since answered is not set aside, it is done', () => 
   const overrides = {};
   markHandled(overrides, 'inst', 'answered', NOW - 2 * HOUR, NOW - 2 * HOUR);
   assert.deepEqual(setAside(s, ['inst'], judge({ overrides })), []);
+});
+
+// ---- The read cap (roadmap 5.10). Written before the code, from docs/design/v6-read-cap/README.md.
+
+test('a read keeps its cap in the snapshot, and a read that reached the end keeps none', () => {
+  const s: Snapshots = {};
+  recordRead(s, emptyResponseTimes(), 'inst', [chat('a')], NOW, NOW, { limit: 1000, held: 1412 });
+  assert.deepEqual(s.inst.capped, { limit: 1000, held: 1412 });
+  recordRead(s, emptyResponseTimes(), 'inst', [chat('a')], NOW, NOW);
+  assert.equal(s.inst.capped, null, 'reaching the end is recorded as such, so a cap never outlives the read that saw it');
+});
+
+test('a snapshot saved before the cap existed loads as unknown, never as “not capped”', () => {
+  // The file outlives the build: this is the shape snapshot.json had on every PC before 5.10.
+  const loaded = JSON.parse('{"inst":{"capturedAt":1760000000000,"chats":[]}}') as Snapshots;
+  assert.equal(loaded.inst.capped, undefined);
+  assert.equal(capState(loaded.inst), 'unknown');
 });

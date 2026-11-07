@@ -67,7 +67,7 @@ chose a value.
 
 ## What the build would touch
 
-Reader: `channels/whatsapp/whatsapp-store-bridge.js` (keep `found` and `limit` in `diag` before the cut),
+Reader: `channels/whatsapp/whatsapp-store-bridge.js` (keep `held` and `limit` in `diag` before the cut),
 `channels/whatsapp/whatsapp-idb.js` (read `max + 1` rows so the fallback obeys the setting and can say
 "more"), `channels/whatsapp/index.ts` and `channels/types.ts` (carry `capped: { limit, held }` in the read
 result).
