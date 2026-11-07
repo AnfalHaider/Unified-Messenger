@@ -131,7 +131,7 @@ Everything below has a longer form in [`v6/README.md`](v6/README.md).
 
 ```
 npm run typecheck      # tsc --noEmit
-npm test               # node --test: core and app logic, ~350 tests
+npm test               # node --test: core and app logic, 391 tests
 npm run smoke          # Playwright drives the real app (needs npx vite build first; the script does it)
 npm run rules:test     # Firestore rules + workspace sync against the emulator (Java 21+)
 npm run dist           # dist\UnifiedMessenger6Setup.exe
