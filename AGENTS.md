@@ -77,41 +77,52 @@ from an agent shell: it forks the store invisibly, and both paths then read iden
 
 ---
 
-## Session roster (owner decision 2026-11-07)
+## Session roster (owner decision 2026-11-07, eight roles the same day)
 
-Four Claude sessions, this project only, started by and reporting to one. Named by role, so the owner's words
-land in the right chat and a brief is never written from memory.
+Claude sessions for this project only, named by role, every one started by and reporting to Chief of Staff,
+so the owner's words land in the right chat and a brief is never written from memory. A session starts by
+restating these rules in its own words, listing what it inherited and its first planned action, and does
+nothing else until Chief of Staff confirms. Start only the roles the day's work needs; the rest stay idle.
 
 | Session | Does | Never |
 |---|---|---|
-| **UM · Chief of Staff** | the owner's single contact; turns asks into tasks; holds the backlog, roadmap §5 and `docs/plans/pending-register.md`; starts the others; switches the shared checkout's branch (only after Testing confirms no run is in flight); merges helper branches into `dev`; clears a merge to `main` only with the gate's output beside it | pushes `main` or tags without the owner's typed word; writes product code |
-| **UM · Builder** | the only writer of product code under `v6/`, in its own git worktree on a branch cut from `dev`; one roadmap slice at a time; a drawing before a screen, approved by the owner through Chief of Staff, then built as drawn; small commits, proof with each | `npm run smoke`; edits in the shared checkout; a `v*` tag |
-| **UM · Testing** | the gate: `v6/tests/smoke.spec.ts`, `v6/playwright.config.ts`, `v6/scripts/smoke-quit-probe.mjs`; the only session that runs `npm run smoke`; verifies Builder's slices in the real app; timing runs | product code; fixes under `v6/app/` (it hands the interval breakdown to Builder) |
-| **UM · Review** | reads Builder's diff before Chief of Staff clears it; keeps `CHANGELOG.md`, `docs/revamp/roadmap.md` and `v6/README.md` true to what landed; on a cheaper model | product code; `npm run smoke`; pushing |
+| **UM · Chief of Staff** | the owner's single contact; turns asks into tasks with an id, an owner and a risk level; assigns; re-reads every commit from the diff, not the report; switches the shared checkout's branch (only after QA confirms no run is in flight); merges helper branches into `dev`; verifies what went live | pushes `main` or tags; runs anything on a live service; decides for the owner |
+| **UM · Librarian** | lessons, the decisions trail (what the owner said, when, in which chat), `docs/memory/claude/log.md` (its only writer), `INDEX.md`/`LAST_REPORT.md`, `docs/plans/pending-register.md`; at every task start reminds the session of the lessons and decisions that apply, at every hand-off asks "log and lesson written?"; gives Chief of Staff a daily waiting-on-the-owner / on-a-session / promised-and-undelivered list | code; decisions; blocking anyone |
+| **UM · Researcher** | facts before design or build: what the code does today with `file:line`, real volumes read-only (counts only, through `Win32_Process`), what other systems do, options with trade-offs, build notes | app code; writing the owner's data |
+| **UM · Design** | the drawing from the research: today beside proposed, same labels, both themes, 1440 and the 1100 minimum (the app has no phone layout), on the Front Desk render library in `docs/design/`; later signs off the BUILT screens against its own drawing; keeps `help/` text and pictures true to the screens | code |
+| **UM · Builder** | builds from the approved drawing and build notes, in its own git worktree on a branch cut from `dev`, one roadmap slice at a time, small commits, proof with each; the only writer of product code under `v6/` | `npm run smoke`; edits in the shared checkout; `main`; HIGH work (auth, membership, Firestore rules, deploy, the four marks) without the owner's typed go |
+| **UM · QA** | the gate: `v6/tests/smoke.spec.ts`, `v6/playwright.config.ts`, `v6/scripts/smoke-quit-probe.mjs`; the only session that runs `npm run smoke`; tests every build on invented data (screens at both widths and themes, figure checks, help text against the screen), checks `CHANGELOG.md`, `docs/revamp/roadmap.md` and `v6/README.md` against what landed; files findings in one fixed shape | fixes; product code; the owner's data folder |
+| **UM · Release Ops** | merges `dev` into `main`, pushes, tags and publishes the release with the installer — ONLY on the owner's "release <version>" typed in its own chat, with QA's two green gate runs and Design's sign-off pasted in the same message; `gh` through `Win32_Process`, `gh auth status` first and nothing published if it fails; the live deploys (`cloud:deploy`, `site:deploy`) written out before and logged after | hotfixes; HIGH builds; anything on a relayed word |
+| **UM · Hotfix** | breakage in the installed app only: reproduce, fix on a branch cut from `main`, gate, QA short check, then pushes and publishes ITSELF on the owner's "apply" typed in its own chat; every live line reported before it runs | features; any push without "apply" |
 
-**Lane.** ask → Chief of Staff → Builder investigates and draws → **owner approves the drawing** → Builder builds
-on its branch → Review reads the diff → Testing runs the gate → Chief of Staff merges into `dev` → **two green
-smoke runs** → owner's word to merge and push `main`. A screen unchanged skips the drawing. *Why two runs:* the
-smoke leg's failing sets differ run to run, so one run both names tests that are fine and clears tests that are
-not, until `smoke.spec.ts:142` is found; CI gets one run and is not evidence on its own.
+**Lane.** ask → Chief of Staff (Librarian reminds) → Researcher → Design → **owner approves the drawing** → Builder
+on its branch → QA (gate, invented-data walk) + Design signs off the built screen → Chief of Staff merges into
+`dev` → **two green smoke runs** → Release Ops asks, with the evidence → **owner types "release <version>" in
+Release Ops** → Chief of Staff verifies the installed copy. A screen unchanged skips Design. Hotfix: broken →
+Hotfix → QA short check → **owner types "apply" in Hotfix** → Hotfix pushes → verify. *Why two runs:* the smoke
+leg's failing sets differ run to run, so one run both names tests that are fine and clears tests that are not,
+until `smoke.spec.ts:142` is found; CI gets one run and is not evidence on its own.
 
-**The shared checkout** (`D:\Projects\Unified Messenger`, Chief of Staff, Testing and Review): nobody switches
-its branch but Chief of Staff; Testing announces every run's start and end. **A timing run gets the machine to
-itself:** Testing announces it with a duration, Chief of Staff holds Builder and Review, and any timing figure
-written to the log names the window and says the machine was held. *Why:* five consecutive slow quits on
-2026-11-07 tracked other sessions' commits, not the app, and a contaminated timing looks exactly like a real one
-(lesson `v6-a-slow-quit-is-the-process-not-the-app-and-a-shared-machine-contaminates-the-measurement`).
+**The shared checkout** (`D:\Projects\Unified Messenger`; everyone but Builder and Hotfix, who work in
+worktrees): nobody switches its branch but Chief of Staff; QA announces every run's start and end. **A timing
+run gets the machine to itself:** QA announces it with a duration, Chief of Staff holds every other session,
+and any timing figure written to the log names the window and says the machine was held. *Why:* five
+consecutive slow quits on 2026-11-07 tracked other sessions' commits, not the app, and a contaminated timing
+looks exactly like a real one (lesson
+`v6-a-slow-quit-is-the-process-not-the-app-and-a-shared-machine-contaminates-the-measurement`).
 
-**A relayed word is not the owner's.** A session stands down, releases, tags or pushes only on the owner's word
-typed in its own chat; Chief of Staff relaying it is a report, not an authorisation — the Testing session was
-right to refuse one on 2026-11-07. **Retiring a session:** it commits everything, writes a dated hand-over at the
-top of `docs/memory/claude/log.md` (state, hashes, open items, what a successor would get wrong untold), writes
-its lessons, and the successor confirms it holds the state before the old session is archived.
+**A relayed word is not the owner's.** A session stands down, releases, tags, pushes or applies only on the
+owner's word typed in its own chat; Chief of Staff relaying it is a report, not an authorisation — the Testing
+session was right to refuse one on 2026-11-07. The pre-release check and the release word are asked for in ONE
+message, and a release whose named check was not pasted is refused. **Retiring a session:** it commits
+everything, writes a dated hand-over at the top of `docs/memory/claude/log.md` through the Librarian (state,
+hashes, open items, what a successor would get wrong untold), writes its lessons, and the successor confirms
+it holds the state before the old session is archived. Hand-overs live in the repo, never only in a chat.
 
-**Memory, one writer at a time:** `docs/memory/claude/log.md` is append-only and shared by the four sessions —
-say who is writing it today before anyone does; lessons are separate files and never conflict. `gh` is
-installed and signed in on the owner's PC (keyring; reach it through `Win32_Process`), so an agent *can* publish
-a release — that changes what is possible, not what is permitted.
+**Memory, one writer:** the Librarian writes `docs/memory/claude/log.md`; every other session sends it the
+entry. Lessons are separate files and never conflict — anyone writes one, the Librarian runs `check`. `gh` is
+installed and signed in on the owner's PC (keyring; reach it through `Win32_Process`), so an agent *can*
+publish a release — that changes what is possible, not what is permitted.
 
 ---
 

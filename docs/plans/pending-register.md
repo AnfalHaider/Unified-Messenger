@@ -1,6 +1,6 @@
 # Pending register
 
-Kept by UM · Chief of Staff. One line per thing someone is waiting on. Newest at the top of each list; a line
+Kept by UM · Librarian for UM · Chief of Staff (owner decision 2026-11-07: eight roles). One line per thing someone is waiting on. Newest at the top of each list; a line
 leaves the list when it is done, with the hash or the date, never by deletion in the same day it was added.
 
 ## Waiting on the owner
