@@ -77,6 +77,44 @@ from an agent shell: it forks the store invisibly, and both paths then read iden
 
 ---
 
+## Session roster (owner decision 2026-11-07)
+
+Four Claude sessions, this project only, started by and reporting to one. Named by role, so the owner's words
+land in the right chat and a brief is never written from memory.
+
+| Session | Does | Never |
+|---|---|---|
+| **UM · Chief of Staff** | the owner's single contact; turns asks into tasks; holds the backlog, roadmap §5 and `docs/plans/pending-register.md`; starts the others; switches the shared checkout's branch (only after Testing confirms no run is in flight); merges helper branches into `dev`; clears a merge to `main` only with the gate's output beside it | pushes `main` or tags without the owner's typed word; writes product code |
+| **UM · Builder** | the only writer of product code under `v6/`, in its own git worktree on a branch cut from `dev`; one roadmap slice at a time; a drawing before a screen, approved by the owner through Chief of Staff, then built as drawn; small commits, proof with each | `npm run smoke`; edits in the shared checkout; a `v*` tag |
+| **UM · Testing** | the gate: `v6/tests/smoke.spec.ts`, `v6/playwright.config.ts`, `v6/scripts/smoke-quit-probe.mjs`; the only session that runs `npm run smoke`; verifies Builder's slices in the real app; timing runs | product code; fixes under `v6/app/` (it hands the interval breakdown to Builder) |
+| **UM · Review** | reads Builder's diff before Chief of Staff clears it; keeps `CHANGELOG.md`, `docs/revamp/roadmap.md` and `v6/README.md` true to what landed; on a cheaper model | product code; `npm run smoke`; pushing |
+
+**Lane.** ask → Chief of Staff → Builder investigates and draws → **owner approves the drawing** → Builder builds
+on its branch → Review reads the diff → Testing runs the gate → Chief of Staff merges into `dev` → **two green
+smoke runs** → owner's word to merge and push `main`. A screen unchanged skips the drawing. *Why two runs:* the
+smoke leg's failing sets differ run to run, so one run both names tests that are fine and clears tests that are
+not, until `smoke.spec.ts:142` is found; CI gets one run and is not evidence on its own.
+
+**The shared checkout** (`D:\Projects\Unified Messenger`, Chief of Staff, Testing and Review): nobody switches
+its branch but Chief of Staff; Testing announces every run's start and end. **A timing run gets the machine to
+itself:** Testing announces it with a duration, Chief of Staff holds Builder and Review, and any timing figure
+written to the log names the window and says the machine was held. *Why:* five consecutive slow quits on
+2026-11-07 tracked other sessions' commits, not the app, and a contaminated timing looks exactly like a real one
+(lesson `v6-a-slow-quit-is-the-process-not-the-app-and-a-shared-machine-contaminates-the-measurement`).
+
+**A relayed word is not the owner's.** A session stands down, releases, tags or pushes only on the owner's word
+typed in its own chat; Chief of Staff relaying it is a report, not an authorisation — the Testing session was
+right to refuse one on 2026-11-07. **Retiring a session:** it commits everything, writes a dated hand-over at the
+top of `docs/memory/claude/log.md` (state, hashes, open items, what a successor would get wrong untold), writes
+its lessons, and the successor confirms it holds the state before the old session is archived.
+
+**Memory, one writer at a time:** `docs/memory/claude/log.md` is append-only and shared by the four sessions —
+say who is writing it today before anyone does; lessons are separate files and never conflict. `gh` is
+installed and signed in on the owner's PC (keyring; reach it through `Win32_Process`), so an agent *can* publish
+a release — that changes what is possible, not what is permitted.
+
+---
+
 ## Boundaries (owner's answers, 2026-11-07)
 
 Each line is a boundary the owner set, with the reason it exists. They are not style preferences.
