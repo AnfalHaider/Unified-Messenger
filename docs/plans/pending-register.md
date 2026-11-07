@@ -9,7 +9,7 @@ Last updated 2026-11-07 by the Librarian from Chief of Staff's relay. An owner w
 
 | Since | What | Where it is decided |
 |---|---|---|
-| 2026-11-07 | Approve the read-cap drawing as walked by Design, once Builder applies Design's words (`docs/design/v6-read-cap/`, branch `um-builder-read-cap`; tip was 5d77635 before Design's changes) so the code starts. Approving it also answers roadmap §5.10(b), "a capped read says so". Design's walk: `design-read-cap-walk-2026-11-07.md` in the shared notes folder. | Chief of Staff, with the owner |
+| 2026-11-07 | Approve the read-cap drawing as walked by Design, once Builder applies Design's words (`docs/design/v6-read-cap/`, branch `um-builder-read-cap`; tip 7a3cd37 carries Design's words and Design's sign-off; it was 5d77635 before) so the code starts. Approving it also answers roadmap §5.10(b), "a capped read says so". Design's walk: `design-read-cap-walk-2026-11-07.md` in the shared notes folder. | Chief of Staff, with the owner |
 | 2026-11-07 | One line from the owner on the hold/timing protocol now in `AGENTS.md` (a timing run gets the machine to itself). It stands on Chief of Staff's ruling: Testing asked the owner directly and the owner did not answer. Until the owner says it, it is not settled. | owner |
 | 2026-11-07 | Add `SessionStart` wiring for `.claude/hooks/sync-claude-md.sh` in `.claude/settings.local.json` (agent refused: self-modification) | owner, by hand or `/update-config` |
 | 2026-09-24 | Roadmap §5.10 (a): raise the WhatsApp read cap to 1,500 for one pass — one press of + under Settings › Reading on the owner's PC | owner's PC |
@@ -24,11 +24,13 @@ Last updated 2026-11-07 by the Librarian from Chief of Staff's relay. An owner w
 | Since | What | Session |
 |---|---|---|
 | 2026-11-07 | Its one report, by message, once the cloud session has run (started 2026-11-07 as a cloud session from `main`) | UM · Hotfix |
-| 2026-11-07 | Landing change 6(b), item (b) of the outgoing Testing's next-steps list: the `:142` test's `finally` deletes its data folder and with it `app.log`, so `UM_SMOKE_KEEP_ON_FAIL=1` keeps the folder and prints its path when set AND the test fails; otherwise behaviour is unchanged. Instrumentation for the open relaunch race, not a fix. Approved by the owner in Chief of Staff's chat ("Yes, approve it", relayed). The log entry waits for QA's hand-off. | UM · QA |
+| 2026-11-07 | Smoke run 1 of 2 in progress (a pass/fail run; no timing hold). Two green runs are the bar; one clears nothing (`v6-the-quit-helper-has-57-call-sites-across-37-tests`). | UM · QA |
 | 2026-11-07 | The smoke leg: `tests/smoke.spec.ts:142` (relaunched copy goes away within six seconds; fails about one run in two in a suite run, 30 of 30 in isolation) — found, or kept open with two green runs as the bar | UM · QA |
 | 2026-11-07 | Docs true to what landed, from the dissolved Review's hand-over (details in the log, entry "Hand-over from UM · Review"): the roadmap header date, the "current release" sentence (repo, tag and CHANGELOG are at 6.2.1; the exact sentence was not found by grep), the "gh is not installed" line against the line that says it is, "AGENTS.md is still mostly about v5", the "plus one skipped" in the smoke line, and a §6 bullet for the `:142` race | UM · QA (checks `CHANGELOG.md`, the roadmap and `v6/README.md`) |
 | 2026-11-07 | Line endings: `eaa21d2` left `docs/revamp/roadmap.md` LF in the working tree while the repo converts to CRLF; not normalised | UM · QA, with Chief of Staff |
 | 2026-11-07 | Read cap: do the headline sentence and the Needs you item follow the title bar's location filter? Builder is putting the question to Chief of Staff with its proposed answer (yes, they name an account, so they follow the filter like the counts beside them). Builder also adds an "old snapshot loads as UNKNOWN, not 'not capped'" rule and test to its build list. | UM · Design (decides), via Chief of Staff |
+| 2026-11-07 | Stopped on the account's 5-hour usage limit mid-§5.11 (Google reviews signed out); resumes at the reset, 23:30 Asia/Karachi | UM · Researcher |
+| 2026-11-07 | Stopped on the same usage limit after `6c12320`; the `scripts/ops` parameterised copies are not started; resumes at the reset | UM · Release Ops |
 | 2026-11-07 | Re-read Meta's per-service-message charge from 1 October 2026 before anyone relies on the figure (roadmap §5.9 was re-tensed, not re-read) | UM · Researcher |
 
 ## Promised and not yet delivered
@@ -53,12 +55,13 @@ From Design's read-cap walk; both pre-date the read cap and the cap neither caus
 
 | Since | Risk | Watched by |
 |---|---|---|
-| 2026-11-07 | UM · Release Ops' usage limit is nearly reached (reported by Chief of Staff). A release or the dev → main merge could stall mid-way if it runs out; the checklist (`6c12320`) is what a successor would work from. | Chief of Staff |
+| 2026-11-07 | UM · Release Ops and Researcher have each reached the account's 5-hour usage limit (reported by Chief of Staff); both resume at the reset (23:30 Asia/Karachi). Until then nothing release-side can move, and a release word typed now would find Release Ops unable to act. The checklist (`6c12320`) is what a successor would work from. | Chief of Staff |
 
 ## Done
 
 | Date | What |
 |---|---|
+| 2026-11-07 | QA's change 6(b) landed as `77ce76b`: `UM_SMOKE_KEEP_ON_FAIL=1` keeps the failing `:142` test's data folder and prints its path; instrumentation for the open relaunch race, not a fix. The log entry waits for QA's hand-off. |
 | 2026-11-07 | The superseding lesson for the "57 tests call `quit()`" wording: `v6-the-quit-helper-has-57-call-sites-across-37-tests` (Librarian) |
 | 2026-11-07 | The outgoing Testing session stood down; the owner confirmed in its chat ("Yes, hand over", relayed); the three QA files passed to QA in writing (Chief of Staff) |
 | 2026-11-07 | The `50f8605` gate change: the owner approved it, on the Testing session's report of its own chat (asked "Fix the quit() timeout so the gate can be trusted?", answered "Yes, fix it here"; both pushes of `main` were asked separately and answered "Yes, push main"). Previously recorded UNKNOWN. |
