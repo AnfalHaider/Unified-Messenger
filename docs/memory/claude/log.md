@@ -2,6 +2,18 @@
 
 Newest entries on top. Append only — never edit an older entry.
 
+## 2026-11-07 (later) — The quit wait fixed and measured, and the one flake that is left
+
+The entry below says the gate is red and the quit wait is "not fixed here". That was true when it was
+written and is no longer; this entry is what changed, and the older one stays as it was.
+
+- **Fixed, in `50f8605`.** `quit()` in `tests/smoke.spec.ts` passes `timeout: 0`, so the per-test timeout is the only bound on a shutdown instead of `waitForEvent`'s own 30-second default, and that timeout goes 90s → 180s in `playwright.config.ts`. Both halves are needed: a test does its work *and then* quits, so 90s would only have moved the same failure to a test timeout. Lesson `v6-the-quit-wait-is-fixed-and-one-relaunch-race-is-left` supersedes the one that said it was unfixed.
+- **Measured, not assumed.** Same tree, before: 7.9m with 1 failure, 8.3m with 4, two of them the close timeout. After: 4.6m with 1, 4.1m with 0 (exit 0), no close timeout in either run. The suite was slow *because* it was flaky — four failures paying 30s each is where the missing four minutes went.
+- **A standalone harness then measured 30 quits** (one account on `about:blank`, data folder kept so `app.log` survives; script in the session scratchpad, not the repo). Typical quit 0.9–8s, but **two of 30 took 84.3s and 86.4s**. That makes the old failure counts arithmetic: ~7% of quits over 30s across the suite's 57 quits predicts about four failures a run, and the two pre-fix runs had 1 and 4. Those two rounds also took 94.0s and 133.6s in total, so they would have failed the old 90s test timeout even with `timeout: 0` — which is the evidence for raising it.
+- **`tests/smoke.spec.ts:142` is still open and did not reproduce in isolation: 30 rounds, 30 passes.** In a suite run it fails about one run in two, always in its second phase, where the relaunched copy renders its screen and asserts fine and then goes away inside the following six seconds. Not reproducible alone means it needs the suite around it, which points at interference between tests rather than anything inside this one — the same shape as `:536`, which passed alone in 4.1s after failing in a suite run. **Two green runs, not one, clear a change here until it is found;** the failing sets across runs are disjoint, so one run both names tests that are fine and clears tests that are not, and CI gets one run.
+- **Open, and about the app rather than the tests:** an 85-second quit cannot be spent closing pages, because `quitNow` bounds that loop at 5s per page and this account is a blank page. So the time is after `app.quit()`, in the process not exiting — the shape of `v6-quit-can-leave-a-husk-that-blocks-install`, and the installer waits two minutes for exactly this. A timing batch to split the quit into its logged intervals was running when this was written; **the result is not in yet, and nothing here should be read as a diagnosis of the app.**
+- Roster note: this session is "UM · Testing" and holds `v6/tests/smoke.spec.ts` and `v6/playwright.config.ts`. Product code under `v6/app/` belongs to the Builder session, so a fix for the slow quit is not this session's to write.
+
 ## 2026-11-07 — Bootstrap re-run: nothing to mine, two stale threads, and the boundaries written down
 
 - Re-ran `/bootstrap-environment` on a repository already bootstrapped (Cursor 2026-09-10, Claude 2026-09-11). Phases 0, 1, 5 (absorb only), 6, 7 run; **Phases 2, 3 and 4 skipped** — the tooling was selected, installed and verified then, and re-litigating it costs context and risks clobbering working config.
