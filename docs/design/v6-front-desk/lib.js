@@ -33,9 +33,9 @@ const LOCS = [
 ];
 const PEOPLE = [
   ['Zainab T.', 'DHA-2', 'wa', 71, 'Still waiting to hear if 3pm is confirmed'],
-  ['Ayesha K.', 'F-11', 'ig', 52, 'Bridal package price? Date is 14 Nov'],
+  ['Ayesha K.', 'F-11', 'ig', 52, 'Group booking price? Date is 14 Nov'],
   ['Sara M.', 'F-11', 'wa', 38, 'Can I move my 5pm to tomorrow?'],
-  ['Bilal R.', 'Men DHA-2', 'wa', 29, 'Beard trim walk-in possible?'],
+  ['Bilal R.', 'Men DHA-2', 'wa', 29, 'Is a walk-in possible today?'],
   ['Rabia N.', 'F-11', 'wa', 24, 'Voice message · 0:42'],
   ['Sana Q.', 'DHA-2', 'ig', 19, 'Do you do keratin for short hair?'],
   ['Hira A.', 'F-11', 'wa', 17, 'Any slot on Saturday morning?'],
