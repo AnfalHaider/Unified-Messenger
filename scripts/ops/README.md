@@ -18,3 +18,22 @@ What they encode, and why it cost a failure to learn:
 
 A `v*` tag and a release still need the owner's permission, typed in the session that releases
 (`AGENTS.md`, Boundaries). Scanned for token-, key- and number-shaped text before the move: none found.
+
+## Parameterised release scripts (2026-11-07, Release Ops)
+
+For the next release, with `docs/release-checklist.md`. Each takes `-Version X.Y.Z`, finds the kept folder
+`v6\dist\release-<version>\` (K) in the main checkout itself, even when run from a worktree, writes its own report
+there, and names no `D:\um-scratch` path. The September scripts above stay as they were. **Parse-checked only:** none
+of them has been run, because each one reads or changes GitHub or the owner's installed app; the first real release is
+their first run, and the first run is reviewed against its report file.
+
+| New script | Replaces | What changed from the September original |
+|---|---|---|
+| `release-preflight.ps1` | the auth block of `release.ps1` | New: also stops if the tag or release exists or the previous version is not Latest, and records the previous installer's size for the proof. Publishes nothing. |
+| `release-publish.ps1` | `release.ps1`, `release-621.ps1` | One tag taken from `-Version` (no hard-coded version, no "repair the old tag" step); refuses unless the tag is already on origin and the installer and notes exist in K; adds `--verify-tag`; redacts token-shaped text. |
+| `release-proof.ps1` | the "what each recent release holds" tail of `release-621.ps1` | New: runs the checklist's E1-E4 and E6 as PASS/FAIL against the public API and the kept installer's byte size, instead of printing sizes for a person to compare. |
+| `release-install.ps1` | `install.ps1`, `install-release.ps1` | Downloads the uploaded asset from the tag (not `v6\dist`) into K, prints both hashes, and takes the Inno log path from K. |
+| `release-verify.ps1` | `verify.ps1`, `verify-621.ps1` | Takes the expected version and says MATCHES or DOES NOT MATCH; counts only for the marks lines, no payload lines. |
+
+Not parameterised, still reference only: `gh-install.ps1`, `gh-login.ps1`, `gh-diag.ps1` (one-off sign-in) and
+`hours.ps1` (a reader of real data).
