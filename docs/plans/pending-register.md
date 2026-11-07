@@ -13,7 +13,7 @@ Last updated 2026-11-07 by the Librarian from Chief of Staff's relay. An owner w
 | 2026-11-07 | One line from the owner on the hold/timing protocol now in `AGENTS.md` (a timing run gets the machine to itself). It stands on Chief of Staff's ruling: Testing asked the owner directly and the owner did not answer. Until the owner says it, it is not settled. | owner |
 | 2026-11-07 | Add `SessionStart` wiring for `.claude/hooks/sync-claude-md.sh` in `.claude/settings.local.json` (agent refused: self-modification) | owner, by hand or `/update-config` |
 | 2026-09-24 | Roadmap §5.10 (a): raise the WhatsApp read cap to 1,500 for one pass — one press of + under Settings › Reading on the owner's PC | owner's PC |
-| 2026-09-24 | Roadmap §5.11: Google reviews logged `signed-out` on three accounts; re-check `app.log`, then sign in on the owner's PC | owner's PC |
+| 2026-09-24 | Roadmap §5.11: sign in on the three Google pages in the app. Re-checked 2026-11-07 (Researcher, counts only from `app.log`): all three still log `reviews-failed stage=signed-out` on `accounts.google.com` every 10 minutes (34 lines each in the last 24 hours), and there is no `reviews-read` line anywhere in the log (2026-09-12 to 2026-11-07), so the Reviews screen has never shown a review on this PC. No code involved. The app was not running at 20:20 local (quit at 19:41). | owner's PC |
 | 2026-09-24 | Roadmap §5.9: Meta's API for Instagram and Messenger — start Business Verification, look at Messenger volume, then decide | owner |
 | 2026-09-24 | Roadmap §5.3: holiday dates (none recorded; the reply clock runs through every public holiday) | Settings › Opening hours |
 | 2026-09-20 | Roadmap §5.2: the Co-Authored-By trailers on old commits — leave, or rewrite history | owner |
@@ -29,7 +29,6 @@ Last updated 2026-11-07 by the Librarian from Chief of Staff's relay. An owner w
 | 2026-11-07 | Docs true to what landed, from the dissolved Review's hand-over (details in the log, entry "Hand-over from UM · Review"): the roadmap header date, the "current release" sentence (repo, tag and CHANGELOG are at 6.2.1; the exact sentence was not found by grep), the "gh is not installed" line against the line that says it is, "AGENTS.md is still mostly about v5", the "plus one skipped" in the smoke line, and a §6 bullet for the `:142` race | UM · QA (checks `CHANGELOG.md`, the roadmap and `v6/README.md`) |
 | 2026-11-07 | Line endings: `eaa21d2` left `docs/revamp/roadmap.md` LF in the working tree while the repo converts to CRLF; not normalised | UM · QA, with Chief of Staff |
 | 2026-11-07 | Read cap: do the headline sentence and the Needs you item follow the title bar's location filter? Builder is putting the question to Chief of Staff with its proposed answer (yes, they name an account, so they follow the filter like the counts beside them). Builder also adds an "old snapshot loads as UNKNOWN, not 'not capped'" rule and test to its build list. | UM · Design (decides), via Chief of Staff |
-| 2026-11-07 | Stopped on the account's 5-hour usage limit mid-§5.11 (Google reviews signed out); resumes at the reset, 23:30 Asia/Karachi | UM · Researcher |
 | 2026-11-07 | Stopped on the same usage limit after `6c12320`; the `scripts/ops` parameterised copies are not started; resumes at the reset | UM · Release Ops |
 | 2026-11-07 | Re-read Meta's per-service-message charge from 1 October 2026 before anyone relies on the figure (roadmap §5.9 was re-tensed, not re-read) | UM · Researcher |
 
@@ -55,12 +54,13 @@ From Design's read-cap walk; both pre-date the read cap and the cap neither caus
 
 | Since | Risk | Watched by |
 |---|---|---|
-| 2026-11-07 | UM · Release Ops and Researcher have each reached the account's 5-hour usage limit (reported by Chief of Staff); both resume at the reset (23:30 Asia/Karachi). Until then nothing release-side can move, and a release word typed now would find Release Ops unable to act. The checklist (`6c12320`) is what a successor would work from. | Chief of Staff |
+| 2026-11-07 | UM · Release Ops has reached the account's 5-hour usage limit (reported by Chief of Staff) and resumes at the reset (23:30 Asia/Karachi); Researcher was stopped by the same limit mid-§5.11 and continued. Until then nothing release-side can move, and a release word typed now would find Release Ops unable to act. The checklist (`6c12320`) is what a successor would work from. | Chief of Staff |
 
 ## Done
 
 | Date | What |
 |---|---|
+| 2026-11-07 | Roadmap §5.11 re-checked by Researcher (report `researcher-5-11-google-reviews-signed-out-2026-11-07.md` in the shared notes folder); the owner line above carries the result |
 | 2026-11-07 | QA's change 6(b) landed as `77ce76b`: `UM_SMOKE_KEEP_ON_FAIL=1` keeps the failing `:142` test's data folder and prints its path; instrumentation for the open relaunch race, not a fix. The log entry waits for QA's hand-off. |
 | 2026-11-07 | The superseding lesson for the "57 tests call `quit()`" wording: `v6-the-quit-helper-has-57-call-sites-across-37-tests` (Librarian) |
 | 2026-11-07 | The outgoing Testing session stood down; the owner confirmed in its chat ("Yes, hand over", relayed); the three QA files passed to QA in writing (Chief of Staff) |
