@@ -93,7 +93,7 @@ nothing else until Chief of Staff confirms. Start only the roles the day's work 
 | **UM · Builder** | builds from the approved drawing and build notes, in its own git worktree on a branch cut from `dev`, one roadmap slice at a time, small commits, proof with each; the only writer of product code under `v6/` | `npm run smoke`; edits in the shared checkout; `main`; HIGH work (auth, membership, Firestore rules, deploy, the four marks) without the owner's typed go |
 | **UM · QA** | the gate: `v6/tests/smoke.spec.ts`, `v6/playwright.config.ts`, `v6/scripts/smoke-quit-probe.mjs`; the only session that runs `npm run smoke`; tests every build on invented data (screens at both widths and themes, figure checks, help text against the screen), checks `CHANGELOG.md`, `docs/revamp/roadmap.md` and `v6/README.md` against what landed; files findings in one fixed shape | fixes; product code; the owner's data folder |
 | **UM · Release Ops** | merges `dev` into `main`, pushes, tags and publishes the release with the installer — ONLY on the owner's "release <version>" typed in its own chat, with QA's two green gate runs and Design's sign-off pasted in the same message; `gh` through `Win32_Process`, `gh auth status` first and nothing published if it fails; the live deploys (`cloud:deploy`, `site:deploy`) written out before and logged after | hotfixes; HIGH builds; anything on a relayed word |
-| **UM · Hotfix** | breakage in the installed app only: reproduce, fix on a branch cut from `main`, gate, QA short check, then pushes and publishes ITSELF on the owner's "apply" typed in its own chat; every live line reported before it runs | features; any push without "apply" |
+| **UM · Hotfix** | **always a cloud session** (owner decision 2026-11-07), started from `main`: breakage in the installed app only — reproduce, fix on its branch, gate, QA short check, then pushes and publishes ITSELF on the owner's "apply" typed in its own chat; every live line reported before it runs, and anything server-side on the owner's PC (the install, reading `app.log`) is run by the owner, since the cloud cannot reach it | features; any push without "apply"; a local worktree (the local start failed on the worktree hook on 2026-11-07) |
 
 **Lane.** ask → Chief of Staff (Librarian reminds) → Researcher → Design → **owner approves the drawing** → Builder
 on its branch → QA (gate, invented-data walk) + Design signs off the built screen → Chief of Staff merges into
@@ -118,6 +118,8 @@ message, and a release whose named check was not pasted is refused. **Retiring a
 everything, writes a dated hand-over at the top of `docs/memory/claude/log.md` through the Librarian (state,
 hashes, open items, what a successor would get wrong untold), writes its lessons, and the successor confirms
 it holds the state before the old session is archived. Hand-overs live in the repo, never only in a chat.
+
+**Remote Control is on for every session** (owner decision 2026-11-07), so the owner can open any of them from claude.ai/code and type the words only they may type — a release word, an "apply", a stand-down — in that session's own chat from anywhere. A session started without it is switched on before it is given work.
 
 **Memory, one writer:** the Librarian writes `docs/memory/claude/log.md`; every other session sends it the
 entry. Lessons are separate files and never conflict — anyone writes one, the Librarian runs `check`. `gh` is
