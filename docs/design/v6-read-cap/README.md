@@ -99,10 +99,20 @@ shown and nothing is guessed.
 Cases 2 and 3 are the second and third Settings sentences in the table above (Design's words, 2026-11-07).
 
 **Scope** (Design's decision, 2026-11-07): the line's headline sentence follows the title bar's location filter and
-is absent when filtered to another location; the Needs you item does not follow it, as the sign-ins do not. Main: `app/main.ts` (the `read` log line, the reading record, `lastRead`, the support report),
+is absent when filtered to another location; the Needs you item does not follow it, as the sign-ins do not.
+
+**Main:** `app/main.ts` (the `read` log line, the reading record, `lastRead`, the support report),
+`core/read-cap.ts` (the cap and its words, one place for every surface; its test exists first),
 `core/events.ts` (the record and its lines), `core/snapshot.ts` (the snapshot keeps the cap, so the figure is
-right after a restart), `core/support-report.ts`. Screen: `app/view-model.ts` (the headline sentence, the
+right after a restart), `core/support-report.ts`. **Screen:** `app/view-model.ts` (the headline sentence, the
 account's figures and health lines, the Needs you item, the Settings sentence), `ui/screens/work.tsx`,
-`ui/screens/accounts.tsx`, `ui/screens/overlays.tsx`, `ui/screens/settings.tsx`. Help: `help/accounts.md`,
-`help/account-detail.md`, `help/settings.md`, and their pictures. Tests beside each core file, and
-`channels/reader.test.ts` for the two page scripts.
+`ui/screens/accounts.tsx`, `ui/screens/overlays.tsx`, `ui/screens/settings.tsx`. **Help** (Design's exact
+lines are in the shared notes, `design-read-cap-help-wording-2026-11-07.md`; the help says "read stopped at
+its limit", never "cap"): `help/accounts.md`, `help/account-detail.md`, `help/settings.md`, and, added on
+Design's walk and approved 2026-11-07, `help/line.md` (the headline sentence, and the Needs you bullet gaining
+**Read limit**) and `help/lost-login.md` (the Good reads bullet gaining the capped group); pictures retaken with
+`npm run help:shots` at 1440 from invented data that gives one WhatsApp account an inbox larger than its limit.
+**Tests** beside each core file, and `channels/reader.test.ts` for the two page scripts (written first, commit
+aa54dd2). **These boards:** Design changed two sample strings in `docs/design/v6-front-desk/lib.js` on dev
+(df7a985, salon wording out); the line boards here show the old strings and are retaken after `dev` is merged,
+once the owner has approved.
