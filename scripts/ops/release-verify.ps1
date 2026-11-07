@@ -32,8 +32,15 @@ foreach ($name in @('marks-pushed', 'marks-sync-failed')) {
   $body += "$name : $($hits.Count)"
 }
 $from = ($all | Select-String -Pattern '"event":"startup"' | Select-Object -Last 1).LineNumber
-$body += '--- every read since the restart ---'
-$body += ($all | Select-Object -Skip $from | Where-Object { $_ -like '*"event":"read"*' })
-$body += '--- anything that failed since the restart ---'
-$body += ($all | Select-Object -Skip $from | Where-Object { $_ -match '"event":"[a-z-]*(failed|error)' } | Select-Object -Last 6)
+$since = $all | Select-Object -Skip $from
+# Capped: a long session logs hundreds of reads and failures, and a report nobody can read proves nothing.
+$reads = @($since | Where-Object { $_ -like '*"event":"read"*' })
+$body += "--- reads since the last startup: $($reads.Count) (the last 12) ---"
+$body += ($reads | Select-Object -Last 12)
+$fails = @($since | Where-Object { $_ -match '"event":"[a-z-]*(failed|error)' })
+$body += "--- failures since the last startup: $($fails.Count) in total, by event (the last 3 lines) ---"
+$body += ($fails | ForEach-Object { if ($_ -match '"event":"([a-z-]+)"') { $Matches[1] } } | Group-Object | ForEach-Object { "$($_.Name) : $($_.Count)" })
+$body += ($fails | Select-Object -Last 3)
+$last = $all | Where-Object { $_ -match '"event":"(startup|quit)"' } | Select-Object -Last 1
+$body += "--- last startup/quit event: $(if ($last -match '"event":"(\w+)"') { $Matches[1] }) $(if ($last -match '"event":"quit"') { '(the app is NOT running; start it to see fresh reads)' }) ---"
 Set-Content -Path $out -Value $body -Encoding utf8

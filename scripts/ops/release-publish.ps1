@@ -31,7 +31,7 @@ foreach ($f in @($setup, $notes)) {
   if (-not $ok) { $lines += 'MISSING FILE - nothing was published.'; Finish $lines 1 }
 }
 $lines += "setup bytes: $((Get-Item $setup).Length)  sha256: $((Get-FileHash $setup -Algorithm SHA256).Hash)"
-if (-not (git ls-remote --tags origin $tag)) { $lines += "TAG $tag IS NOT ON ORIGIN - nothing was published."; Finish $lines 1 }
+if (-not (git -C $PSScriptRoot ls-remote --tags origin $tag)) { $lines += "TAG $tag IS NOT ON ORIGIN - nothing was published."; Finish $lines 1 }
 
 $lines += "--- create $tag, with the installer, as latest ---"
 $lines += Redact (& $gh release create $tag "$setup" --repo $repo --title $tag --notes-file "$notes" --verify-tag --latest 2>&1)
@@ -39,7 +39,7 @@ $lines += "exit: $LASTEXITCODE"
 $code = $LASTEXITCODE
 
 $lines += '--- what the tag holds now ---'
-$lines += (& $gh release view $tag --repo $repo --json tagName,isDraft,isPrerelease,assets `
-  --template '{{.tagName}} draft={{.isDraft}} prerelease={{.isPrerelease}}{{range .assets}} | {{.name}} {{.size}} bytes{{end}}' 2>&1)
+$rel = (& $gh release view $tag --repo $repo --json tagName,isDraft,isPrerelease,assets 2>&1) | Out-String | ConvertFrom-Json
+foreach ($a in $rel.assets) { $lines += "$($rel.tagName) draft=$($rel.isDraft) prerelease=$($rel.isPrerelease) | $($a.name) $([int64]$a.size) bytes" }
 $lines += "finished: $(Get-Date -Format 'HH:mm:ss')"
 Finish $lines $code

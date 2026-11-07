@@ -23,9 +23,15 @@ A `v*` tag and a release still need the owner's permission, typed in the session
 
 For the next release, with `docs/release-checklist.md`. Each takes `-Version X.Y.Z`, finds the kept folder
 `v6\dist\release-<version>\` (K) in the main checkout itself, even when run from a worktree, writes its own report
-there, and names no `D:\um-scratch` path. The September scripts above stay as they were. **Parse-checked only:** none
-of them has been run, because each one reads or changes GitHub or the owner's installed app; the first real release is
-their first run, and the first run is reviewed against its report file.
+there, and names no `D:\um-scratch` path. The September scripts above stay as they were.
+
+**Run status (2026-11-07):** `release-preflight`, `release-proof` and `release-verify` are read-only and were run through
+`Win32_Process` against the real state of v6.2.1. Preflight correctly STOPPED (tag and release exist); proof read
+PASS for E1-E4 and E6 with the two lines that need a kept local installer reading UNKNOWN, not FAIL; verify read
+MATCHES from the installed exe and the owner's `app.log`. The run found three bugs, now fixed: a Go template printed
+an asset size as `1.44605339e+08`, `git ls-remote` ran outside the repo from a `Win32_Process` shell (so a tag that
+existed read "ok"), and verify listed 883 reads in one report. **`release-publish.ps1` and `release-install.ps1`
+are UNKNOWN: never run.** The first real release is their first run, reviewed against its report file.
 
 | New script | Replaces | What changed from the September original |
 |---|---|---|

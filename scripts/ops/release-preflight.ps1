@@ -34,13 +34,14 @@ if (-not ($list | Select-Object -First 1) -or ("$($list | Select-Object -First 1
   $lines += "STOP: v$Previous is not Latest."; $stop = $true
 }
 $lines += "--- is $tag already a tag or a release? ---"
-$remote = git ls-remote --tags origin $tag
+$remote = git -C $PSScriptRoot ls-remote --tags origin $tag   # -C: a Win32_Process shell does not start in the repo
 if ($remote) { $lines += "STOP: tag exists on origin: $remote"; $stop = $true } else { $lines += 'no such tag on origin: ok' }
 $view = & $gh release view $tag --repo $repo 2>&1
 if ($LASTEXITCODE -eq 0) { $lines += "STOP: release $tag already exists."; $stop = $true } else { $lines += 'no such release: ok' }
 $lines += "--- v$Previous asset size on record (needed by the proof, E4) ---"
-$lines += (& $gh release view "v$Previous" --repo $repo --json tagName,isDraft,assets `
-  --template '{{.tagName}} draft={{.isDraft}}{{range .assets}} | {{.name}} {{.size}} bytes{{end}}' 2>&1)
+# Parsed from JSON, not a Go template: the template prints a size as 1.44605339e+08.
+$prevJson = (& $gh release view "v$Previous" --repo $repo --json tagName,isDraft,assets 2>&1) | Out-String | ConvertFrom-Json
+foreach ($a in $prevJson.assets) { $lines += "v$Previous draft=$($prevJson.isDraft) | $($a.name) $([int64]$a.size) bytes" }
 $lines += $(if ($stop) { 'RESULT: STOP' } else { 'RESULT: clear' })
 $lines += "finished: $(Get-Date -Format 'HH:mm:ss')"
 Set-Content -Path $out -Value $lines -Encoding utf8
