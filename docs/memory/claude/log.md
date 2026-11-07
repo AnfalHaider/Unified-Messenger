@@ -2,6 +2,18 @@
 
 Newest entries on top. Append only — never edit an older entry.
 
+## 2026-11-07 (later still) — Owner words relayed by Chief of Staff: the Testing stand-down, the 50f8605 approval, and a protocol still unanswered
+
+Chief of Staff relayed these to the Librarian. They are recorded as the relaying session's report, or the Testing session's report of its own chat; this session has not read the owner's words and says so for each. That is the standing an owner-word entry has until the owner types it where it can be read.
+
+- **The outgoing Testing session has stood down.** The owner confirmed in that session's chat ("Yes, hand over"); the three files it held (`v6/tests/smoke.spec.ts`, `v6/playwright.config.ts`, `v6/scripts/smoke-quit-probe.mjs`) passed to QA in writing. QA now holds them. Source: Chief of Staff, relayed.
+- **The `50f8605` gate change was approved by the owner, which resolves the UNKNOWN in the Librarian's first entry below.** On the Testing session's report of its own chat: the owner was asked "Fix the quit() timeout so the gate can be trusted?" and answered "Yes, fix it here"; pushing `main` was asked separately each time ("Push main to GitHub?", then "Push main again with the fix?") and the owner answered "Yes, push main" both times. Source: Testing's report, relayed by Chief of Staff.
+- **The hold/timing protocol is not yet settled by the owner.** It is written into `AGENTS.md` on Chief of Staff's ruling; the owner was asked directly by Testing and did not answer. It waits on one line from the owner; until then it is a working rule, not a decision. The Librarian's first entry below said whether the owner had spoken was UNKNOWN; it is now known that the owner has not, as far as Chief of Staff and Testing can tell.
+- **QA's change 6(b) was approved by the owner in Chief of Staff's chat ("Yes, approve it", relayed);** QA is landing it. This session does not know what 6(b) changes and will not guess; QA's own hand-off will say.
+- **A superseding lesson now carries the 57-count correction:** `v6-the-quit-helper-has-57-call-sites-across-37-tests` supersedes `v6-the-quit-wait-is-fixed-and-one-relaunch-race-is-left` (57 call sites over 37 tests, not 57 tests; everything else in the old lesson is restated, so nothing is lost when the old one drops out of `mem` results). `mem.ps1 check`: CHECK OK, 119 lessons.
+- **Roster state:** all six restatements confirmed by Chief of Staff; Hotfix started as a cloud session and reports once, by message; Release Ops' checklist is `6c12320` on `dev`.
+- **A risk, not an event:** Release Ops' usage limit is nearly reached (Chief of Staff's report). Registered as a risk; nothing has stalled.
+
 ## 2026-11-07 (evening) — Librarian takes the log: the decisions trail so far, and one correction
 
 From this entry on UM · Librarian is the only writer of this file; every other session sends it the entry. The older entries stand as written; this one corrects by adding. No timing figure appears below, so no hold window applies.
