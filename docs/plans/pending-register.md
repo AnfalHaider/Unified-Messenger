@@ -9,7 +9,7 @@ Last updated 2026-11-07 by the Librarian from Chief of Staff's relay. An owner w
 
 | Since | What | Where it is decided |
 |---|---|---|
-| 2026-11-07 | Approve the read-cap drawing (`docs/design/v6-read-cap/`, branch `um-builder-read-cap` at 5d77635) so the code starts. Approving it also answers roadmap §5.10(b), "a capped read says so". | Chief of Staff, with the owner |
+| 2026-11-07 | Approve the read-cap drawing as walked by Design, once Builder applies Design's words (`docs/design/v6-read-cap/`, branch `um-builder-read-cap`; tip was 5d77635 before Design's changes) so the code starts. Approving it also answers roadmap §5.10(b), "a capped read says so". Design's walk: `design-read-cap-walk-2026-11-07.md` in the shared notes folder. | Chief of Staff, with the owner |
 | 2026-11-07 | One line from the owner on the hold/timing protocol now in `AGENTS.md` (a timing run gets the machine to itself). It stands on Chief of Staff's ruling: Testing asked the owner directly and the owner did not answer. Until the owner says it, it is not settled. | owner |
 | 2026-11-07 | Add `SessionStart` wiring for `.claude/hooks/sync-claude-md.sh` in `.claude/settings.local.json` (agent refused: self-modification) | owner, by hand or `/update-config` |
 | 2026-09-24 | Roadmap §5.10 (a): raise the WhatsApp read cap to 1,500 for one pass — one press of + under Settings › Reading on the owner's PC | owner's PC |
@@ -39,6 +39,15 @@ Last updated 2026-11-07 by the Librarian from Chief of Staff's relay. An owner w
 | 2026-11-07 | Bring the merge-and-push question for `dev` → `main` with two green gate runs beside it | Chief of Staff, after QA |
 | 2026-11-07 | Draw a Reports/digest footnote for the read cap if the owner wants one (Design draws it before Builder builds it) | UM · Design |
 | 2026-11-07 | Tell the Librarian in the hand-off whether the read-cap build turned up a lesson | UM · Builder |
+
+## Future slices (neither started)
+
+From Design's read-cap walk; both pre-date the read cap and the cap neither causes nor worsens them.
+
+| Since | Slice | Lane |
+|---|---|---|
+| 2026-11-07 | The title bar wraps at the 1100 window minimum, in both the render library and the app (`ui/tokens.css:65-75` and `docs/design/v6-front-desk/app.css:72-80`: no `white-space: nowrap` on the name, scope buttons, freshness or Needs). The app's bar is about 200 px wider than 1100 with three locations plus Find and Help. | Researcher → Design (drawn before built) → Builder, when the owner wants it |
+| 2026-11-07 | The Front Desk render library `lib.js` carries two salon-flavoured sample messages ("Bridal package price", "Beard trim walk-in") against the rule that the product is for a business, never a salon. A library fix owed. | Design |
 
 ## Risks
 
