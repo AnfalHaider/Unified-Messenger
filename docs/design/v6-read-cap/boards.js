@@ -171,7 +171,8 @@ const pairs = [];
     + tl('2:30 pm', 'ok', '318 good reads', 'The last saw 1000 chats read, 8 waiting.');
   const proposedRows = tl('9:02 am', '', 'Page opened', 'The account’s page was opened so it could be read.')
     + tl('9:03 am', 'due', 'Not ready, 2 times', 'The page was signed in, but its own data had not been built yet.')
-    + tl('2:30 pm', 'ok', '318 good reads · the last stopped at the limit', `The last saw ${n(CAP)} of ${n(HELD)} chats read, 8 waiting.`);
+    + tl('11:40 am', 'ok', '104 good reads', 'The last saw 998 chats read, 7 waiting.')
+    + tl('2:30 pm', 'ok', '214 good reads, all stopped at the limit', `The last saw ${n(CAP)} of ${n(HELD)} chats read, 8 waiting.`);
   pairs.push({
     id: 'record', title: 'Reading record',
     note: 'The record each account keeps of its reads (counts and outcomes, nothing a customer wrote). Today a run of reads collapses to “318 good reads · the last saw 1000 chats read, 8 waiting”. The proposal keeps the collapse and adds the stop to the title and the inbox size to the detail, so a read that hit the limit never reads as one that reached the end. The same words go to app.log, as counts.',
