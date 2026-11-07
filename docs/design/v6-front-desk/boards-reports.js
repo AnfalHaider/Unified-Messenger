@@ -2,11 +2,11 @@
 
 const stars = (n, s = 13) => `<span class="stars" aria-label="${n} of 5 stars">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= n ? '' : 'off'}">${ic('reviews', s, 0).replace('fill="none"', 'fill="currentColor"')}</span>`).join('')}</span>`;
 const REVIEWS = [
-  [1, 'Areej S.', 'DHA-2', '2 days ago', 'Waited 40 minutes past my appointment and nobody told me why. The facial was fine but I won’t come back.', true],
+  [1, 'Areej S.', 'DHA-2', '2 days ago', 'Waited 40 minutes past my appointment and nobody told me why. The service was fine but I won’t come back.', true],
   [2, 'Hassan M.', 'Men DHA-2', '3 days ago', 'Called twice to book, no answer. Walked in and they had no slot.', false],
   [2, 'Mehwish T.', 'F-11', '5 days ago', 'Price on WhatsApp was different from what I paid at the counter.', false],
-  [3, 'Rida A.', 'F-11', 'last week', 'Good haircut, but the place was very crowded on Sunday.', false],
-  [5, 'Saad K.', 'Men DHA-2', 'last week', 'Best beard trim in DHA, Imran is great.', false],
+  [3, 'Rida A.', 'F-11', 'last week', 'Good service, but the place was very crowded on Sunday.', false],
+  [5, 'Saad K.', 'Men DHA-2', 'last week', 'Best in DHA by far, Imran is great.', false],
 ];
 boards.push({
   group: 'reviews', phase: 'Phase 3 · Channel modules · full history in Phase 8', order: 1,

@@ -18,16 +18,16 @@ boards.push({
         <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:12px;align-items:center">${ic('copy', 16)}<span class="sub">A saved “Prices” reply that lists what each package includes would likely prevent most of these.</span><button class="btn" style="margin-left:auto">Edit saved replies</button></div></div>
     </div>
     <div class="panel" style="padding:0;overflow:hidden"><table class="table"><thead><tr><th>Still in the backlog</th><th>Account</th><th>First wrote</th><th>Last message</th><th class="r">Waited, opening hours</th></tr></thead><tbody>
-      ${[['Nadia F.', 'F-11 Instagram', 'Tuesday 2:10 pm', 'Hello? Is anyone there', '3 days 4 h'], ['Kashif U.', 'Men DHA-2 WhatsApp', 'Wednesday 6:45 pm', 'Do you do scalp treatment', '2 days 1 h'], ['Mariam Y.', 'DHA-2 WhatsApp', 'Thursday 8:30 pm', 'Photo', '1 day 3 h']].map(([n, a, f, m, w]) => `<tr><td><b style="font-weight:600">${n}</b></td><td class="sub">${a}</td><td>${f}</td><td class="sub">${m}</td><td class="r late">${w}</td></tr>`).join('')}
+      ${[['Nadia F.', 'F-11 Instagram', 'Tuesday 2:10 pm', 'Hello? Is anyone there', '3 days 4 h'], ['Kashif U.', 'Men DHA-2 WhatsApp', 'Wednesday 6:45 pm', 'Do you take card payment', '2 days 1 h'], ['Mariam Y.', 'DHA-2 WhatsApp', 'Thursday 8:30 pm', 'Photo', '1 day 3 h']].map(([n, a, f, m, w]) => `<tr><td><b style="font-weight:600">${n}</b></td><td class="sub">${a}</td><td>${f}</td><td class="sub">${m}</td><td class="r late">${w}</td></tr>`).join('')}
     </tbody></table></div>
   </main>`),
 });
 
 const calls = [
-  ['Imran A.', 'F-11 WhatsApp', 'Voice call', '4:31 pm', 'Wrote after: “Called about bridal trial”', 'Not called back', 'late'],
+  ['Imran A.', 'F-11 WhatsApp', 'Voice call', '4:31 pm', 'Wrote after: “Called about my booking”', 'Not called back', 'late'],
   ['Unknown number', 'DHA-2 WhatsApp', 'Voice call', '3:58 pm', 'No message after', 'Not called back', 'late'],
   ['Hina A.', 'F-11 WhatsApp', 'Video call', '2:12 pm', 'No message after', 'Not called back', 'late'],
-  ['Omar K.', 'Men DHA-2 WhatsApp', 'Voice call', '1:40 pm', 'Wrote after: “Price for hair colour?”', 'Answered by message, 1:52 pm', 'ok'],
+  ['Omar K.', 'Men DHA-2 WhatsApp', 'Voice call', '1:40 pm', 'Wrote after: “Price for a full service?”', 'Answered by message, 1:52 pm', 'ok'],
   ['Saba N.', 'DHA-2 WhatsApp', 'Voice call, twice', '12:05 pm', 'No message after', 'Called back, 12:20 pm', 'ok'],
 ];
 boards.push({
