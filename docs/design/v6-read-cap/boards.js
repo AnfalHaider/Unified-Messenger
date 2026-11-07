@@ -58,7 +58,7 @@ const pairs = [];
     id: 'line', title: 'The line',
     note: 'The one place everyone looks. Today nothing on it says that F-11 WhatsApp is read only as far as its limit. The proposal adds one sentence to the headline, in ink, after the figures that are right: it names the account, the limit, and what is missing. Nothing on the track changes, because colour means lateness and nothing else.',
     today: (w) => shell({ active: 'line', needs: 1 }, body(w, ''), w),
-    proposed: (w) => shell({ active: 'line', needs: 2 }, body(w, ` <b>F-11 WhatsApp</b> is read up to ${n(CAP)} chats, so its ${n(BEYOND)} oldest conversations are not on this line.`), w),
+    proposed: (w) => shell({ active: 'line', needs: 2 }, body(w, ` <b style="white-space:nowrap">F-11 WhatsApp</b> is read up to ${n(CAP)} chats, so its ${n(BEYOND)} oldest conversations are not on this line.`), w),
   });
 }
 
@@ -128,7 +128,10 @@ const pairs = [];
     id: 'account', title: 'One account, in figures',
     note: 'Today the fourth figure says “1,000 in the last read” and the panel says “Reader working · 1000 chats in the last read”, which is true and not enough. The proposal makes the figure “1,000 of 1,412” and adds a fourth line to the panel, in ink with the three-dot mark, that says what is missing and where the setting is. The three green checks stay green: nothing here is late.',
     today: (w) => shell({ active: 'accounts', scope: 'F-11', needs: 1 }, page(w, 'in the last read', 'read 20 s ago', todayChecks), w),
-    proposed: (w) => shell({ active: 'accounts', scope: 'F-11', needs: 2 }, page(w, `of ${n(HELD)} in the last read`, 'Stopped at the limit set in Settings', proposedChecks), w),
+    // At 1100 the tile's first line is "1,000 of 1,412" and the second carries the rest (Design, 2026-11-07).
+    proposed: (w) => shell({ active: 'accounts', scope: 'F-11', needs: 2 }, w === 'narrow'
+      ? page(w, `of ${n(HELD)}`, 'in the last read · stopped at the limit set in Settings', proposedChecks)
+      : page(w, `of ${n(HELD)} in the last read`, 'Stopped at the limit set in Settings', proposedChecks), w),
   });
 }
 
@@ -141,8 +144,8 @@ const pairs = [];
   const signIn = `<h4>Sign in again</h4>
       <div class="todo"><span style="color:var(--due)">${ic('lock', 18)}</span><span><b>DHA-2 Instagram</b><span>Asked for the password. Its customers are not being counted until then.</span></span>${btn('', 'Sign in', 'primary')}</div>`;
   const nothing = `<div class="todo" style="grid-template-columns:22px 1fr"><span style="color:var(--ok)">${ic('check', 18)}</span><span><b>Nothing needs you</b><span>Every account is signed in and every reader is working.</span></span></div>`;
-  const reading = `<h4>Reading</h4>
-      <div class="todo"><span style="color:var(--ink-2)">${more(18)}</span><span><b>F-11 WhatsApp: read stopped at ${n(CAP)} chats</b><span>Its inbox holds ${n(HELD)}. The ${n(BEYOND)} oldest conversations are not counted anywhere until the limit is raised.</span></span>${btn('', 'Settings')}</div>`;
+  const reading = `<h4>Read limit</h4>
+      <div class="todo"><span style="color:var(--ink-2)">${more(18)}</span><span><b><span style="white-space:nowrap">F-11 WhatsApp</span>: read stopped at ${n(CAP)}</b><span>Its inbox holds ${n(HELD)}. The ${n(BEYOND)} oldest conversations are not counted anywhere until the limit is raised.</span></span>${btn('', 'Settings')}</div>`;
   const drawer = (inner) => `<div class="scrim"></div><aside class="drawer" aria-label="Needs you"><h3>Needs you</h3>${inner}</aside>`;
   pairs.push({
     id: 'needs', title: 'Needs you',
@@ -168,7 +171,7 @@ const pairs = [];
     + tl('2:30 pm', 'ok', '318 good reads', 'The last saw 1000 chats read, 8 waiting.');
   const proposedRows = tl('9:02 am', '', 'Page opened', 'The account’s page was opened so it could be read.')
     + tl('9:03 am', 'due', 'Not ready, 2 times', 'The page was signed in, but its own data had not been built yet.')
-    + tl('2:30 pm', 'ok', '318 good reads, each stopped at the limit', `The last saw ${n(CAP)} of ${n(HELD)} chats read, 8 waiting.`);
+    + tl('2:30 pm', 'ok', '318 good reads · the last stopped at the limit', `The last saw ${n(CAP)} of ${n(HELD)} chats read, 8 waiting.`);
   pairs.push({
     id: 'record', title: 'Reading record',
     note: 'The record each account keeps of its reads (counts and outcomes, nothing a customer wrote). Today a run of reads collapses to “318 good reads · the last saw 1000 chats read, 8 waiting”. The proposal keeps the collapse and adds the stop to the title and the inbox size to the detail, so a read that hit the limit never reads as one that reached the end. The same words go to app.log, as counts.',
@@ -204,6 +207,6 @@ const pairs = [];
     id: 'settings', title: 'Settings: Reading',
     note: 'The setting already exists, with 1,000 chosen and 1,500 one step to the right, so the owner’s “one pass at 1,500” is a click, not a build. What is missing is the reason to click: the row never says that an account has hit the number. The proposal adds one sentence to the row’s own description, present only while some account is capped.',
     today: (w) => shell({ active: 'settings', needs: 1 }, page(w, ''), w),
-    proposed: (w) => shell({ active: 'settings', needs: 2 }, page(w, ` <b style="display:inline;font-size:12.5px">F-11 WhatsApp</b> reached this limit on its last read: its inbox holds ${n(HELD)} chats, so one step up would take all of them in.`), w),
+    proposed: (w) => shell({ active: 'settings', needs: 2 }, page(w, ` <b style="display:inline;font-size:12.5px;white-space:nowrap">F-11 WhatsApp</b> reached this limit on its last read: its inbox holds ${n(HELD)} chats, so one step up would take all of them in.`), w),
   });
 }

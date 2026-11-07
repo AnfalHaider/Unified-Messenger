@@ -36,15 +36,17 @@ coloured: the reader is working, the account is signed in, the dot on the Accoun
 
 | Where | Today | Proposed |
 |---|---|---|
-| **The line**, headline | "…with a median first reply of 11 minutes." | …adds: "**F-11 WhatsApp** is read up to 1,000 chats, so its 412 oldest conversations are not on this line." |
-| **Needs you** | Sign in again · Readers | A third heading, **Reading**: "F-11 WhatsApp: read stopped at 1,000 chats. Its inbox holds 1,412. The 412 oldest conversations are not counted anywhere until the limit is raised." Button **Settings**. Counts in the title-bar badge. |
+| **The line**, headline | "…with a median first reply of 11 minutes." | …adds: "**F-11 WhatsApp** is read up to 1,000 chats, so its 412 oldest conversations are not on this line." The sentence follows the title-bar filter: absent when filtered to another location. |
+| **Needs you** | Sign in again · Readers | A third heading, **Read limit**: "F-11 WhatsApp: read stopped at 1,000. Its inbox holds 1,412. The 412 oldest conversations are not counted anywhere until the limit is raised." Button **Settings**. Counts in the title-bar badge. The item does not follow the title-bar filter, as the sign-ins do not. |
 | **Accounts**, the cell | "8 waiting" | "8 waiting" and, under it, "Read stopped at 1,000 chats. The 412 oldest conversations are not counted." State stays **Reading**. |
-| **One account**, Chats read | "1,000 · in the last read · read 20 s ago" | "1,000 · of 1,412 in the last read · Stopped at the limit set in Settings" |
+| **One account**, Chats read | "1,000 · in the last read · read 20 s ago" | "1,000 · of 1,412 in the last read · Stopped at the limit set in Settings". At 1100 the tile's first line is "1,000 of 1,412" and its second "in the last read · stopped at the limit set in Settings". |
 | **One account**, Is it being read? | Reader working: "1000 chats in the last read · read 20 s ago" | Reader working: "1,000 chats in the last read, the most one read takes · read 20 s ago", then a fourth line, **Read stopped at its limit**: "The inbox holds 1,412 chats; the read took the newest 1,000. The 412 oldest are not counted: not waiting, not backlog, not in reports. Raise *Chats each WhatsApp read takes in* under Settings › Reading." |
-| **Reading record** | "318 good reads · The last saw 1000 chats read, 8 waiting." | "318 good reads, each stopped at the limit · The last saw 1,000 of 1,412 chats read, 8 waiting." |
-| **Settings › Reading**, the row | the description as today | …adds, only while an account is capped: "**F-11 WhatsApp** reached this limit on its last read: its inbox holds 1,412 chats, so one step up would take all of them in." |
+| **Reading record** | "318 good reads · The last saw 1000 chats read, 8 waiting." | "318 good reads · the last stopped at the limit · The last saw 1,000 of 1,412 chats read, 8 waiting." Never "each". `core/events.ts` can count capped reads (the collapse groups on outcome and stage; the cap joins that key, so a run of capped reads is its own group with its own count); the words for showing that count are Design's to give. |
+| **Settings › Reading**, the row | the description as today | …adds, only while an account is capped, one sentence per capped account on its own line, by case. Inbox no larger than the next step: "**F-11 WhatsApp** reached this limit on its last read: its inbox holds 1,412 chats, so one step up would take all of them in." Inbox larger than the next step but within 2,000: "…its inbox holds 1,800 chats; 2,000 would take all of them in." Inbox over 2,000, or capped at the 2,000 maximum: "…its inbox holds 2,300 chats, more than the 2,000 a read can take. Its 300 oldest conversations stay out at any setting." (no step suggested). Fallback, size unknown: "F-11 WhatsApp reached this limit on its last read; how many more its inbox holds is not known." |
 | **app.log**, the `read` line | `chats: 1000, awaiting: 145` | `chats: 1000, awaiting: 145, limit: 1000, held: 1412` (counts only, as ever) |
 | **Support report**, per account | `1000 chats, 145 waiting` | `1000 of 1412 chats, 145 waiting · stopped at the limit` |
+
+Wherever the mark names an account, the bold account name does not wrap.
 
 When the fallback reader is in use the inbox size is unknown: every "of 1,412" becomes "at least 1,000", and
 "The inbox holds 1,412 chats" becomes "The saved list holds more than this". Empty is not zero, and unknown
@@ -94,12 +96,10 @@ shown and nothing is guessed.
 4. The fallback reader says "at least N" and never a total.
 5. A failed read says nothing about the cap, neither way.
 
-Cases 2 and 3 mean the Settings sentence "one step up would take all of them in" is true only when the inbox
-is no larger than the next stepper value, and has no next step at 2,000. Whether those two cases get words of
-their own or the sentence is simply absent there is Design's decision; no wording is invented here.
+Cases 2 and 3 are the second and third Settings sentences in the table above (Design's words, 2026-11-07).
 
-**Scope** (open, Design's call): proposed that the line's headline sentence follows the title bar's location
-filter, as the counts beside it do, and that the Needs you item does not, as the sign-in items do not today. Main: `app/main.ts` (the `read` log line, the reading record, `lastRead`, the support report),
+**Scope** (Design's decision, 2026-11-07): the line's headline sentence follows the title bar's location filter and
+is absent when filtered to another location; the Needs you item does not follow it, as the sign-ins do not. Main: `app/main.ts` (the `read` log line, the reading record, `lastRead`, the support report),
 `core/events.ts` (the record and its lines), `core/snapshot.ts` (the snapshot keeps the cap, so the figure is
 right after a restart), `core/support-report.ts`. Screen: `app/view-model.ts` (the headline sentence, the
 account's figures and health lines, the Needs you item, the Settings sentence), `ui/screens/work.tsx`,
