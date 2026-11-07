@@ -80,7 +80,26 @@ says 1,500: a figure that quietly disagrees with its own setting. The extra row 
 anything at all: when it comes back, the saved list holds more than the limit and the rest cannot be counted
 without the cursor that must not run, so the mark reads "at least 1,500" and "the saved list holds more than
 this", never a made-up total; when it does not come back, the read reached the end and no mark is shown. The
-store bridge knows the exact total and says "1,000 of 1,412". Main: `app/main.ts` (the `read` log line, the reading record, `lastRead`, the support report),
+store bridge knows the exact total and says "1,000 of 1,412".
+
+**Old snapshots** (agreed with Chief of Staff, 2026-11-07). A `snapshot.json` written before this build has no
+cap field. It loads as *unknown*, never as "not capped": the screens draw no mark until the next read says one
+way or the other. `core/snapshot.test.ts` gets a case that loads an old-shape snapshot and proves nothing is
+shown and nothing is guessed.
+
+**Figure cases to write as tests before the code** (from QA; it checks each by hand and as `node --test`):
+1. An inbox holding exactly the limit is not capped: 1,000 of 1,000 shows no mark.
+2. Held 1,800 at limit 1,000: capped, and one step up (1,500) does *not* take all of them in.
+3. Capped at the maximum, 2,000: there is no higher step to offer.
+4. The fallback reader says "at least N" and never a total.
+5. A failed read says nothing about the cap, neither way.
+
+Cases 2 and 3 mean the Settings sentence "one step up would take all of them in" is true only when the inbox
+is no larger than the next stepper value, and has no next step at 2,000. Whether those two cases get words of
+their own or the sentence is simply absent there is Design's decision; no wording is invented here.
+
+**Scope** (open, Design's call): proposed that the line's headline sentence follows the title bar's location
+filter, as the counts beside it do, and that the Needs you item does not, as the sign-in items do not today. Main: `app/main.ts` (the `read` log line, the reading record, `lastRead`, the support report),
 `core/events.ts` (the record and its lines), `core/snapshot.ts` (the snapshot keeps the cap, so the figure is
 right after a restart), `core/support-report.ts`. Screen: `app/view-model.ts` (the headline sentence, the
 account's figures and health lines, the Needs you item, the Settings sentence), `ui/screens/work.tsx`,
