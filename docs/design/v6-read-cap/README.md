@@ -68,7 +68,19 @@ chose a value.
 Reader: `channels/whatsapp/whatsapp-store-bridge.js` (keep `found` and `limit` in `diag` before the cut),
 `channels/whatsapp/whatsapp-idb.js` (read `max + 1` rows so the fallback obeys the setting and can say
 "more"), `channels/whatsapp/index.ts` and `channels/types.ts` (carry `capped: { limit, held }` in the read
-result). Main: `app/main.ts` (the `read` log line, the reading record, `lastRead`, the support report),
+result).
+
+**Why the fallback reads the setting rather than keeping its hard 1,000** (settled with Chief of Staff,
+2026-11-07). The 1,000 at `whatsapp-idb.js:69` exists only to keep the read one short `getAll` rather than a
+cursor over the store, which the file's own header says aborts the transaction mid-scan. `getAll(null, max +
+1)` is still one bounded call, and `max` is never above 2,000, so the reason for the bound is untouched.
+Leaving it at 1,000 would mean the owner's 1,500 setting does nothing on the day WhatsApp breaks the bridge and
+the fallback is carrying the figures, and the app would show "1,000 of at least 1,000" beside a setting that
+says 1,500: a figure that quietly disagrees with its own setting. The extra row is what lets the fallback say
+anything at all: when it comes back, the saved list holds more than the limit and the rest cannot be counted
+without the cursor that must not run, so the mark reads "at least 1,500" and "the saved list holds more than
+this", never a made-up total; when it does not come back, the read reached the end and no mark is shown. The
+store bridge knows the exact total and says "1,000 of 1,412". Main: `app/main.ts` (the `read` log line, the reading record, `lastRead`, the support report),
 `core/events.ts` (the record and its lines), `core/snapshot.ts` (the snapshot keeps the cap, so the figure is
 right after a restart), `core/support-report.ts`. Screen: `app/view-model.ts` (the headline sentence, the
 account's figures and health lines, the Needs you item, the Settings sentence), `ui/screens/work.tsx`,
