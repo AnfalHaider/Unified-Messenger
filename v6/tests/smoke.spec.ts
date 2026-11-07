@@ -151,6 +151,7 @@ test('a chat near its target alerts exactly once, across passes and a restart, a
   }));
 
   let { app, win } = await open(data);
+  let failed = false;
   try {
     await expect(heading(win, '1 customer is waiting')).toBeVisible();
     // The alert pass runs with every push, every five seconds: wait for several.
@@ -168,9 +169,16 @@ test('a chat near its target alerts exactly once, across passes and a restart, a
     await win.waitForTimeout(6_000);
     expect(alertLines(data)).toHaveLength(1);
     await quit(app, win);
+  } catch (e) {
+    failed = true;
+    throw e;
   } finally {
     await app.close().catch(() => {});
-    rmSync(data, { recursive: true, force: true });
+    // UM_SMOKE_KEEP_ON_FAIL=1 keeps this folder when the test fails, so the relaunched copy's app.log survives:
+    // the one record of whether it quit itself (and with what reason) or died. Instrumentation for the open
+    // relaunch race, not a fix. The path is printed so the folder can be read and then removed by hand.
+    if (failed && process.env.UM_SMOKE_KEEP_ON_FAIL) console.log(`[smoke] kept ${data} for its app.log`);
+    else rmSync(data, { recursive: true, force: true });
   }
 });
 
