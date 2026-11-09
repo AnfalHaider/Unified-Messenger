@@ -12,7 +12,7 @@ boards.push({
       <div class="a-bub"><div>
         <p><b>Zainab T. at DHA-2 has waited longest</b>, 71 minutes, about confirming a 3pm booking.</p>
         <p>At F-11, four customers are past the 15-minute target. Two of them are on Instagram, which has been slower than WhatsApp all week:</p>
-        <ol><li>Ayesha K., Instagram, 52 min, asking about a bridal package</li><li>Sara M., WhatsApp, 38 min, wants to move her 5pm</li><li>Rabia N., WhatsApp, 24 min, sent a voice message</li><li>Hira A., WhatsApp, 17 min, asking for a Saturday slot</li></ol>
+        <ol><li>Ayesha K., Instagram, 52 min, asking about a group booking</li><li>Sara M., WhatsApp, 38 min, wants to move her 5pm</li><li>Rabia N., WhatsApp, 24 min, sent a voice message</li><li>Hira A., WhatsApp, 17 min, asking for a Saturday slot</li></ol>
         <div style="display:flex;gap:8px;margin-top:12px"><button class="btn">${ic('open', 14)}Open Zainab’s chat</button><button class="btn">${ic('open', 14)}Open Ayesha’s chat</button></div>
       </div>
       <div class="evidence"><h5>Figures used, from the app</h5>
@@ -36,14 +36,14 @@ boards.push({
     <section class="dock" aria-label="F-11 Instagram" style="border-left:0">
       <div class="dock-bar">${ic('ig', 18)}<span class="who"><b>Ayesha K.</b><span>F-11 Instagram · waiting 52 min, 37 past target</span></span><div class="actions"><button class="btn">${ic('check', 14)}Handled</button><button class="btn">${ic('snooze', 14)}Snooze</button></div></div>
       <div class="page-mock" style="grid-template-columns:1fr"><div class="pm-chat" style="padding:28px 60px">
-        <div class="bub">Assalam o alaikum, I’m getting married on 14 November<small>3:51 pm</small></div>
-        <div class="bub">Bridal package price? And do you do the trial before?<small>3:52 pm</small></div>
+        <div class="bub">Assalam o alaikum, I have a family event on 14 November<small>3:51 pm</small></div>
+        <div class="bub">Group booking price? And can we visit before we book?<small>3:52 pm</small></div>
         <div class="bub">Also can my sister and mother book with me same day<small>3:58 pm</small></div>
         <div class="pm-compose"></div></div></div>
     </section>
     <aside class="cust" style="gap:14px"><div style="display:flex;align-items:center;gap:8px">${ic('spark', 16)}<h3 style="margin:0;font:650 17px/1.2 var(--display)">Suggested replies</h3></div>
       <p class="sub" style="margin:0">From Ayesha’s last 3 messages and your saved price list. Nothing else was read.</p>
-      ${[['Warm and complete', 'Walaikum assalam Ayesha, congratulations! Our bridal package is Rs 85,000 and includes a trial two weeks before. We can book your sister and mother on the same day too. Shall I hold 14 November for you?'], ['Short', 'Congratulations! Bridal is Rs 85,000 with a trial included, and family bookings on the same day are no problem. Which time suits you?']].map(([t, body], i) => `<div style="border:1px solid ${i === 0 ? 'var(--ink)' : 'var(--line-2)'};border-radius:10px;padding:12px;background:var(--raised);display:grid;gap:8px"><b style="font-weight:600;font-size:13px">${t}</b><span style="font-size:13.5px;line-height:1.55">${body}</span><div style="display:flex;gap:6px"><button class="btn ${i === 0 ? 'primary' : ''}" style="height:28px">${ic('copy', 13)}Copy</button><button class="btn quiet" style="height:28px">Edit</button></div></div>`).join('')}
+      ${[['Warm and complete', 'Walaikum assalam Ayesha, how lovely! Our group booking is Rs 85,000 and includes a visit two weeks before. We can book your sister and mother on the same day too. Shall I hold 14 November for you?'], ['Short', 'Of course! The group booking is Rs 85,000 with a visit included, and family bookings on the same day are no problem. Which time suits you?']].map(([t, body], i) => `<div style="border:1px solid ${i === 0 ? 'var(--ink)' : 'var(--line-2)'};border-radius:10px;padding:12px;background:var(--raised);display:grid;gap:8px"><b style="font-weight:600;font-size:13px">${t}</b><span style="font-size:13.5px;line-height:1.55">${body}</span><div style="display:flex;gap:6px"><button class="btn ${i === 0 ? 'primary' : ''}" style="height:28px">${ic('copy', 13)}Copy</button><button class="btn quiet" style="height:28px">Edit</button></div></div>`).join('')}
       <div class="panel" style="padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start">${ic('alert', 15)}<span class="sub">Check the price before sending. It came from the saved list, last edited 2 August.</span></div>
       <div class="sub" style="display:flex;gap:6px;align-items:center;margin-top:auto">${ic('shield', 13)}Drafted on this PC. The app cannot send messages.</div>
     </aside>

@@ -14,7 +14,7 @@ boards.push({
         <div class="actions"><button class="btn">${ic('check', 14)}Handled <kbd>H</kbd></button><button class="btn">${ic('snooze', 14)}Snooze <kbd>S</kbd></button><button class="btn quiet">${ic('x', 14)}Close</button></div></div>
       <div class="dock3">
         <div class="page-mock" style="grid-template-columns:230px minmax(0,1fr)">
-          <div class="pm-list">${[['Sara M.', 'Can I move my 5pm to tomorrow?', '4:12', true], ['Rabia N.', 'Voice message', '4:26'], ['Hira A.', 'Any slot on Saturday?', '4:33'], ['Mahnoor S.', 'Is Nabila available?', '4:38'], ['Noor F.', 'Hydrafacial kitna ka hai?', '4:41'], ['Fatima Z.', 'Parking bhi hai?', '4:44']].map(([n, m, t, on]) => `<div class="pm-item ${on ? 'on' : ''}" style="grid-template-columns:34px 1fr auto"><span class="pm-av" style="width:34px;height:34px"></span><span><b style="font-weight:500">${n}</b><i style="max-width:110px">${m}</i></span><small style="opacity:.6">${t}</small></div>`).join('')}</div>
+          <div class="pm-list">${[['Sara M.', 'Can I move my 5pm to tomorrow?', '4:12', true], ['Rabia N.', 'Voice message', '4:26'], ['Hira A.', 'Any slot on Saturday?', '4:33'], ['Mahnoor S.', 'Is Nabila available?', '4:38'], ['Noor F.', 'Consultation kitna ka hai?', '4:41'], ['Fatima Z.', 'Parking bhi hai?', '4:44']].map(([n, m, t, on]) => `<div class="pm-item ${on ? 'on' : ''}" style="grid-template-columns:34px 1fr auto"><span class="pm-av" style="width:34px;height:34px"></span><span><b style="font-weight:500">${n}</b><i style="max-width:110px">${m}</i></span><small style="opacity:.6">${t}</small></div>`).join('')}</div>
           <div class="pm-chat">
             <div class="bub">Hi, I have a 5pm with Nabila today<small>4:10 pm</small></div>
             <div class="bub">Can I move my 5pm to tomorrow? Same time if possible<small>4:12 pm</small></div>
@@ -96,8 +96,8 @@ boards.push({
       <div class="panel" style="padding:0;overflow:hidden"><div style="padding:14px 18px 6px"><h3 style="margin:0;font:650 16px/1.2 var(--display)">Owed from yesterday</h3><span class="sub">Wrote before closing and never got a reply</span></div>
         <table class="table"><tbody>
           <tr><td><b style="font-weight:600">Zainab T.</b><div class="sub">DHA-2 WhatsApp · “Still waiting to hear if 3pm is confirmed”</div></td><td class="r late">since 8:40 pm</td></tr>
-          <tr><td><b style="font-weight:600">Ayesha K.</b><div class="sub">F-11 Instagram · “Bridal package price?”</div></td><td class="r late">since 9:55 pm</td></tr>
-          <tr><td><b style="font-weight:600">Bilal R.</b><div class="sub">Men DHA-2 WhatsApp · “Beard trim walk-in possible?”</div></td><td class="r late">since 10:31 pm</td></tr>
+          <tr><td><b style="font-weight:600">Ayesha K.</b><div class="sub">F-11 Instagram · “Group booking price?”</div></td><td class="r late">since 9:55 pm</td></tr>
+          <tr><td><b style="font-weight:600">Bilal R.</b><div class="sub">Men DHA-2 WhatsApp · “Is a walk-in possible today?”</div></td><td class="r late">since 10:31 pm</td></tr>
         </tbody></table>
         <div style="padding:12px 18px;border-top:1px solid var(--line)"><b style="font-weight:600">11 wrote overnight</b> <span class="sub">— 6 at F-11, 3 at DHA-2, 2 at Men DHA-2. The wait clock starts at opening time, 11:00 am.</span></div></div>
       <div class="panel"><h3>Yesterday, by location</h3>

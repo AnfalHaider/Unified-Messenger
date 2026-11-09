@@ -1,9 +1,9 @@
 # Unified Messenger v6 roadmap
 
-Updated 2026-09-21. Since the shell and installer session: 2.1, 3.2, all of Phase 4 and Reports following the title bar's
-location filter, all of Phase 5 (the assistant, 30 of 30 on the real model), and Phase 6 so far: 6.1 Google sign-in, 6.2 the Firestore rules (tested and live), 6.3 workspaces and the shared setup, 6.4 members, 6.5 suspension and the owner console, 6.6 the public pages (published), 6.7 marks shared across a workspace, 3.1b the Google reviews API reader (built, switched off), and all of Phase 7: cookie encryption, asar, updates, the upgrade screen, the release notes, and v5 retired. The Google Cloud side is configured (2026-09-21): both Business Profile APIs enabled, the consent screen saved with the live pages and both authorised domains, and all four scopes listed - `business.manage` among them, which Google files as **non-sensitive**, so no verification or user cap follows from it; the gate is the access application. **v6.2.0 is the current release** (2026-09-24), the seventh since v6.0.0 went out on 2026-09-21: the tag on
-`main` at 1c05295, the notes a customer reads, and the Setup attached and verified byte for byte against the one
-built here. From 6.2.0 the whole release is the agent's to cut: `gh` is installed and signed in as the owner, so
+Updated 2026-11-08 (this header, §2 and §6; each step's entry carries its own date). Since the shell and installer session: 2.1, 3.2, all of Phase 4 and Reports following the title bar's
+location filter, all of Phase 5 (the assistant, 30 of 30 on the real model), and Phase 6 so far: 6.1 Google sign-in, 6.2 the Firestore rules (tested and live), 6.3 workspaces and the shared setup, 6.4 members, 6.5 suspension and the owner console, 6.6 the public pages (published), 6.7 marks shared across a workspace, 3.1b the Google reviews API reader (built, switched off), and all of Phase 7: cookie encryption, asar, updates, the upgrade screen, the release notes, and v5 retired. The Google Cloud side is configured (2026-09-21): both Business Profile APIs enabled, the consent screen saved with the live pages and both authorised domains, and all four scopes listed - `business.manage` among them, which Google files as **non-sensitive**, so no verification or user cap follows from it; the gate is the access application. **v6.2.1 is the current release** (2026-09-24, the tag on `main` at 6fea50b; v6.2.0 went out the same day at
+1c05295), the latest since v6.0.0 went out on 2026-09-21: the tag, the notes a customer reads, and the Setup attached
+and verified byte for byte against the one built here. From 6.2.0 the whole release is the agent's to cut: `gh` is installed and signed in as the owner, so
 nothing waits on a drag-and-drop. **Phase 7 is finished, and with it every phase.** What is left is the owner's own: a domain they buy, so the Business Profile API access
 form has a contact address on it; the Narrator pass (4.12); and the decisions still open in §5. This replaces the roadmap section of the "Revamp Blueprint" artifact wherever the two
 disagree; the blueprint's stack, rules and data model still stand.
@@ -77,7 +77,7 @@ browser for design work; none of it reaches the installed app.
 
 Read in this order, then check before touching anything.
 
-1. `AGENTS.md` (it is still mostly about v5; the hard constraints and branch model apply to v6).
+1. `AGENTS.md` (rewritten for v6: the hard constraints, the agent rules, the session roster and its lanes, the owner's boundaries of 2026-11-07, and the gate).
 2. This file.
 3. `v6/README.md`, `v6/channels/README.md`, `docs/design/v6-front-desk/README.md`.
 4. Lessons for what you are about to touch, for example:
@@ -105,7 +105,9 @@ npm run smoke       # 37 Playwright tests, about 4 minutes; a single green run i
 Read every Playwright summary line: it prints `N failed` above `N passed`, so `tail -1` shows a red run as green
 (lesson `v6-tail-one-hides-playwright-failures`).
 
-Then confirm the `v6` workflow is green on GitHub for the latest `main` (`gh` is not installed on this PC; use the Actions page).
+Then confirm the `v6` workflow is green on GitHub for the latest `main` (`gh` is installed and signed in on the owner's PC;
+from an agent shell reach it through `Win32_Process`, or use the Actions page). CI runs the smoke leg once, so a red CI
+run may name a test that is fine, and a green one is one run, not the two the gate asks for.
 
 ### Rules that bit this project (read before acting)
 
@@ -372,6 +374,7 @@ Google Business Profile API for complete review history (needs Google approval);
 ## 6. Known limits today
 
 - A WhatsApp read takes the newest N chats, where N is the setting `settings.readLimits.whatsappChats` (Settings › "Chats each WhatsApp read takes in"; default 500, range 100–2,000; the owner's PC is set to 1,000). Instagram takes the top 15 threads of Primary. Anything older is not counted, and a read that stopped at N does not yet say so (5.10).
+- The smoke suite's test at `tests/smoke.spec.ts:142` (a chat alerts once, across passes and a restart) fails about one full-suite run in two: the relaunched copy draws its screen and asserts correctly, then goes away within six seconds. Cause unknown; 31 isolated rounds passed, so it needs the suite around it. Since 77ce76b, `UM_SMOKE_KEEP_ON_FAIL=1 npm run smoke` keeps a failing run's data folder so its `app.log` can be read. Until it is found, two green smoke runs clear a change, not one (lesson `v6-the-quit-wait-is-fixed-and-one-relaunch-race-is-left`). On a machine with other sessions working, other tests fail too and differ run to run (2026-11-07/08: :549, :618, :2095 at today's line numbers); those are not evidence about the app until one repeats on a quiet machine.
 - Instagram previews are always empty on this route (thread metadata only).
 - Notifications fire on the owner's PC (seen 2026-09-13 after 11 am; Windows lists the app as UnifiedMessenger.v6). Quiet hours came across from v5 as 9 pm to 11 am. Instagram counts every unread thread as waiting, so one busy Instagram account produced 13 near-target and 10 hour alerts in about 15 minutes, all for real chats: whether to rate-limit or summarise per account is an owner decision (§5).
 - A quit once left the main process alive after logging `quit`, and the installer, which checks for any process with the app's name, then installed nothing without a message (lesson `v6-quit-can-leave-a-husk-that-blocks-install`). Cause unknown. Worth making the installer say when it gives up, and checking `startup` in the log after every install.

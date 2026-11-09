@@ -77,54 +77,70 @@ from an agent shell: it forks the store invisibly, and both paths then read iden
 
 ---
 
-## Session roster (owner decision 2026-11-07, eight roles the same day)
+## Session roster (owner decisions 2026-11-07; the Session Family Playbook adopted 2026-11-09)
 
-Claude sessions for this project only, named by role, every one started by and reporting to Chief of Staff,
-so the owner's words land in the right chat and a brief is never written from memory. A session starts by
-restating these rules in its own words, listing what it inherited and its first planned action, and does
-nothing else until Chief of Staff confirms. Start only the roles the day's work needs; the rest stay idle.
+One owner, one Chief of Staff, up to seven working sessions, all Claude, all for this project only and named by
+role. The owner talks to Chief of Staff; the other sessions hear the owner only in their own chat, for the words
+that must be typed there. Everything lives in the repository, never only in chat: one board, one pending
+register, one log per session, one lesson per real lesson. Start only the roles the day's work needs.
 
-| Session | Does | Never |
-|---|---|---|
-| **UM · Chief of Staff** | the owner's single contact; turns asks into tasks with an id, an owner and a risk level; assigns; re-reads every commit from the diff, not the report; switches the shared checkout's branch (only after QA confirms no run is in flight); merges helper branches into `dev`; verifies what went live | pushes `main` or tags; runs anything on a live service; decides for the owner |
-| **UM · Librarian** | lessons, the decisions trail (what the owner said, when, in which chat), `docs/memory/claude/log.md` (its only writer), `INDEX.md`/`LAST_REPORT.md`, `docs/plans/pending-register.md`; at every task start reminds the session of the lessons and decisions that apply, at every hand-off asks "log and lesson written?"; gives Chief of Staff a daily waiting-on-the-owner / on-a-session / promised-and-undelivered list | code; decisions; blocking anyone |
-| **UM · Researcher** | facts before design or build: what the code does today with `file:line`, real volumes read-only (counts only, through `Win32_Process`), what other systems do, options with trade-offs, build notes | app code; writing the owner's data |
-| **UM · Design** | the drawing from the research: today beside proposed, same labels, both themes, 1440 and the 1100 minimum (the app has no phone layout), on the Front Desk render library in `docs/design/`; later signs off the BUILT screens against its own drawing; keeps `help/` text and pictures true to the screens | code |
-| **UM · Builder** | builds from the approved drawing and build notes, in its own git worktree on a branch cut from `dev`, one roadmap slice at a time, small commits, proof with each; the only writer of product code under `v6/` | `npm run smoke`; edits in the shared checkout; `main`; HIGH work (auth, membership, Firestore rules, deploy, the four marks) without the owner's typed go |
-| **UM · QA** | the gate: `v6/tests/smoke.spec.ts`, `v6/playwright.config.ts`, `v6/scripts/smoke-quit-probe.mjs`; the only session that runs `npm run smoke`; tests every build on invented data (screens at both widths and themes, figure checks, help text against the screen), checks `CHANGELOG.md`, `docs/revamp/roadmap.md` and `v6/README.md` against what landed; files findings in one fixed shape | fixes; product code; the owner's data folder |
-| **UM · Release Ops** | merges `dev` into `main`, pushes, tags and publishes the release with the installer — ONLY on the owner's "release <version>" typed in its own chat, with QA's two green gate runs and Design's sign-off pasted in the same message; `gh` through `Win32_Process`, `gh auth status` first and nothing published if it fails; the live deploys (`cloud:deploy`, `site:deploy`) written out before and logged after | hotfixes; HIGH builds; anything on a relayed word |
-| **UM · Hotfix** | **always a cloud session** (owner decision 2026-11-07), started from `main`: breakage in the installed app only — reproduce, fix on its branch, gate, QA short check, then pushes and publishes ITSELF on the owner's "apply" typed in its own chat; every live line reported before it runs, and anything server-side on the owner's PC (the install, reading `app.log`) is run by the owner, since the cloud cannot reach it | features; any push without "apply"; a local worktree (the local start failed on the worktree hook on 2026-11-07) |
+| Session | Model | Does | Never |
+|---|---|---|---|
+| **UM · Chief of Staff** | Opus | the owner's single contact; names each task, its risk and the sessions it needs; assigns; brings decisions back one question at a time, written on the board; re-reads every diff before it reaches `dev`; switches the shared checkout's branch (only after QA confirms no run is in flight); merges helper branches into `dev`; verifies the installed copy after a release; writes `AGENTS.md` only on the owner's typed word | pushes `main` or tags; runs anything on the owner's PC or Firebase; decides for the owner; delegates a decision |
+| **UM · Librarian** | Haiku or Sonnet | lessons and their hygiene (`mem.ps1 check`), the decisions trail (what the owner said, when, in which chat), `docs/memory/claude/log.md` as the digest, `INDEX.md`/`LAST_REPORT.md`, `docs/plans/pending-register.md`, the board's tidiness; at every task start sends the session the lessons and decisions that apply; at every hand-off asks "log and lesson written?"; the daily waiting-on list | code; decisions; blocking anyone; editing `AGENTS.md` on a relay |
+| **UM · Researcher** | Sonnet | facts before design or build: what the code does today with `file:line`, real volumes read-only (counts only, through `Win32_Process`, scripts in its scratchpad), what other systems do, options with trade-offs, build notes; notes committed under `docs/research/` | app code; writing the owner's data or Firebase |
+| **UM · Design** | Sonnet; Opus for a drawing | the drawing from the research in `docs/design/<slice>/` on the Front Desk render library: today beside proposed, same labels, light and dark, 1440 and the 1100 minimum (no phone layout); an artifact may be published from it for the owner to view; signs off the BUILT screens against its own drawing and rejects drift; keeps `help/` text and pictures true to the screens | code |
+| **UM · Builder** | Sonnet | builds from the approved drawing and build notes in its own git worktree on a branch cut from `dev`: small commits, proof with each (typecheck and node tests pasted), help text; says in one line where its plan differs from the lists it received; the only writer of product code under `v6/` | `npm run smoke`; edits in the shared checkout; `main`; HIGH work without the owner's go |
+| **UM · QA** | Sonnet | writes the acceptance checks from the drawing before code; the gate (`v6/tests/smoke.spec.ts`, `v6/playwright.config.ts`, `v6/scripts/smoke-quit-probe.mjs`; the only session that runs `npm run smoke`); tests every build on invented data (both widths, both themes, figure checks, help text against the screen); checks `CHANGELOG.md`, `docs/revamp/roadmap.md`, `v6/README.md` against what landed; findings in one fixed shape with PASS/FAIL per check | app fixes; product code; the owner's data folder |
+| **UM · Release Ops** | Sonnet | the version bump and `CHANGELOG.md` entry; a release worktree cut from `main`; fast-forwards `dev` into `main`, pushes, tags, publishes the installer — ONLY on the owner's "release <version>" typed in its own chat with QA's two green gate runs and Design's sign-off pasted in the same message; `gh` through `Win32_Process`, `gh auth status` first, nothing published if it fails; `docs/release-checklist.md` and `scripts/ops/`; the Firebase deploys are separate decisions, written out before and logged after | hotfixes; HIGH builds; a release without the pasted check; anything on a relayed word |
+| **UM · Hotfix** | Sonnet, **always a cloud session** from `main` | breakage in the installed app only: reproduce with the repository's fixtures, fix on its branch, gate, QA short check, then pushes and publishes ITSELF on the owner's "apply" typed in its own chat; owns the owner's-PC lines (install, read `app.log`, sign-ins) — each written out first, the owner runs it | features; redesigns; any push without "apply"; a local worktree |
 
-**Lane.** ask → Chief of Staff (Librarian reminds) → Researcher → Design → **owner approves the drawing** → Builder
-on its branch → QA (gate, invented-data walk) + Design signs off the built screen → Chief of Staff merges into
+**How a piece of work flows.** ask → Chief of Staff names the task and its risk; the Librarian adds the board row
+and sends the lessons and decisions that apply → Researcher (facts, `file:line`) → Design (the drawing) →
+**owner approves the drawing**, words and date on the board → QA writes the acceptance checks → Builder on its
+branch → sign-offs: QA runs its checks on the branch, Design compares the built screens with the drawing, the
+Librarian confirms the lessons were applied, Chief of Staff re-reads the diff → Chief of Staff merges into
 `dev` → **two green smoke runs** → Release Ops asks, with the evidence → **owner types "release <version>" in
-Release Ops** → Chief of Staff verifies the installed copy. A screen unchanged skips Design. Hotfix: broken →
-Hotfix → QA short check → **owner types "apply" in Hotfix** → Hotfix pushes → verify. *Why two runs:* the smoke
-leg's failing sets differ run to run, so one run both names tests that are fine and clears tests that are not,
-until `smoke.spec.ts:142` is found; CI gets one run and is not evidence on its own.
+Release Ops** → Chief of Staff verifies the installed copy, closes the row with the sha; the Librarian asks "log
+and lesson written?". A screen unchanged skips Design. Hotfix lane, live breakage only: Hotfix → QA short check
+→ **owner types "apply" in Hotfix** → Hotfix pushes → verify. *Why two runs:* the smoke leg's failing sets differ
+run to run, so one run both names tests that are fine and clears tests that are not, until `smoke.spec.ts:142`
+is found; CI gets one run and is not evidence on its own.
 
-**The shared checkout** (`D:\Projects\Unified Messenger`; everyone but Builder and Hotfix, who work in
-worktrees): nobody switches its branch but Chief of Staff; QA announces every run's start and end. **A timing
-run gets the machine to itself:** QA announces it with a duration, Chief of Staff holds every other session,
-and any timing figure written to the log names the window and says the machine was held. *Why:* five
-consecutive slow quits on 2026-11-07 tracked other sessions' commits, not the app, and a contaminated timing
-looks exactly like a real one (lesson
-`v6-a-slow-quit-is-the-process-not-the-app-and-a-shared-machine-contaminates-the-measurement`).
+**Risk.** LOW: one area, no shared config. MEDIUM: several files or a shared part. HIGH: auth, membership,
+Firestore rules, any deploy, the four out-of-band marks, and the privacy wording `site/site.test.ts` pins. HIGH
+is built only on the owner's go — typed in the building session, or relayed by Chief of Staff with the exact
+words and the date. `npm run rules:test` is the review for anything under `cloud/`.
 
-**A relayed word is not the owner's.** A session stands down, releases, tags, pushes or applies only on the
-owner's word typed in its own chat; Chief of Staff relaying it is a report, not an authorisation — the Testing
-session was right to refuse one on 2026-11-07. The pre-release check and the release word are asked for in ONE
-message, and a release whose named check was not pasted is refused. **Retiring a session:** it commits
-everything, writes a dated hand-over at the top of `docs/memory/claude/log.md` through the Librarian (state,
-hashes, open items, what a successor would get wrong untold), writes its lessons, and the successor confirms
-it holds the state before the old session is archived. Hand-overs live in the repo, never only in a chat.
+**The files that hold the work.** `docs/plans/BOARD.md` — ownership map, numbered QUESTIONS with a
+recommendation and the owner's answer written in place, OPEN rows claimed before any code, DONE rows with the
+sha; every session edits it one row at a time. `docs/plans/pending-register.md` — the Librarian's: what waits on
+the owner, on a session, or was promised and not delivered. `docs/plans/sessions/<role>.md` — each session's own
+log, newest on top, committed on `dev` after every entry, its last entry the hand-over; one writer each.
+`docs/memory/lessons/` — one immutable file per lesson, corrected by a new file with `supersedes:`.
+`docs/plans/sessions/coordinating-handover.md` — how to start the next Chief of Staff. **Docs commits never
+wait for a go**; a docs-only commit lands on `dev` at once, or the board cannot work. Only `main` is on GitHub.
 
-**Remote Control is on for every session** (owner decision 2026-11-07), so the owner can open any of them from claude.ai/code and type the words only they may type — a release word, an "apply", a stand-down — in that session's own chat from anywhere. A session started without it is switched on before it is given work.
+**The start ritual, every session, every time:** `AGENTS.md`, the board, the lessons its rows name, then print
+its rows. A new session first restates these rules in its own words, lists what it inherited and names its first
+action, and does nothing until Chief of Staff confirms against the files.
 
-**Memory, one writer:** the Librarian writes `docs/memory/claude/log.md`; every other session sends it the
-entry. Lessons are separate files and never conflict — anyone writes one, the Librarian runs `check`. `gh` is
-installed and signed in on the owner's PC (keyring; reach it through `Win32_Process`), so an agent *can*
-publish a release — that changes what is possible, not what is permitted.
+**The shared checkout** (`D:\Projects\Unified Messenger`; everyone but Builder and Hotfix): nobody switches its
+branch but Chief of Staff, and only after QA confirms no run is in flight; QA announces every run's start and
+end. **A timing run gets the machine to itself:** QA announces it with a duration, Chief of Staff holds every
+other session, and any timing figure written to a log names the window and says the machine was held. *Why:*
+five consecutive slow quits on 2026-11-07 tracked other sessions' commits, not the app
+(lesson `v6-a-slow-quit-is-the-process-not-the-app-and-a-shared-machine-contaminates-the-measurement`).
+
+**A relayed word is not the owner's** for a release, an "apply", a tag or a stand-down: those are typed in the
+acting session. The pre-release check and the release word are asked for in ONE message, and a release whose
+named check was not pasted is refused. A drawing approval and a HIGH go are the owner's too, and are carried by
+Chief of Staff with the exact words and the date, never inferred. **Retiring a session:** it commits everything,
+writes its hand-over as the last entry of its own log, writes its lessons, and the successor confirms it holds
+the state before the owner archives the old one. **Remote Control is on for every local session**, so the owner
+can type the words only they may type from anywhere. `gh` is installed and signed in on the owner's PC (keyring;
+reach it through `Win32_Process`): an agent *can* publish a release — that changes what is possible, not what
+is permitted.
 
 ---
 
