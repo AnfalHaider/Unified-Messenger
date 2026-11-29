@@ -31,7 +31,7 @@ exact words and date.
 | Q4 | 2026-11-07 | The timing-hold protocol in AGENTS.md stands on Chief of Staff's ruling, not the owner's. Keep it, or pass/fail-only timings? | Keep it. | — |
 | Q5 | 2026-11-07 | `SessionStart` wiring for `.claude/hooks/sync-claude-md.sh` in `.claude/settings.local.json` (agent refused: self-modification). | Add it by hand: copy the `WorktreeCreate` entry under `SessionStart`. | — |
 | Q6 | 2026-09-24 | Roadmap §5.10(a): raise the WhatsApp read cap to 1,500 for one pass — one press of + under Settings › Reading on the owner's PC. | Yes, once; it shows in `app.log` a minute later. | — |
-| Q7 | 2026-09-24 | Roadmap §5.11: the three Google accounts are still signed out (re-checked 2026-11-07; `reviews-read` has never logged). Sign in on the three Google pages in the app (start the app first). | Owner's PC, no code. | — |
+| Q7 | 2026-09-24 | Roadmap §5.11: the three Google accounts are still signed out (re-checked 2026-11-07; `reviews-read` has never logged). Sign in on the three Google pages in the app (start the app first). | Owner's PC, no code. | Owner, 2026-11-29, in the Chief of Staff chat: "Not yet". Stays open; ask again when the owner raises reviews. |
 | Q8 | 2026-09-24 | Roadmap §5.9: Meta's API — start Business Verification, look at Messenger volume, then decide. | Start verification; it costs nothing and decides nothing. | — |
 | Q9 | 2026-09-24 | Roadmap §5.3: holiday dates (none recorded; the reply clock runs through every public holiday). | Owner supplies dates; Settings › Opening hours. | — |
 | Q10 | 2026-09-20 | Roadmap §5.2 / §5.7: old Co-Authored-By trailers; v5 history import into Reports. | Leave both. | — |
