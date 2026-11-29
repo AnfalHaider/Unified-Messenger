@@ -24,8 +24,11 @@ its files, which remain useful reading.
   not oversight data, and nothing else goes there. **The one exception, and it is the only one:** in a
   workspace, the four out-of-band marks (handled, snoozed, not-a-customer, and the put-back that undoes them)
   carry the conversation's key, which for WhatsApp is the customer's number. *(Owner decision 2026-09-24,
-  scoped to those four marks.)* No name, no message and no figure goes with them; `site/privacy.html` and
-  Settings › Privacy say so, and `site/site.test.ts` pins it. Do not widen this. The update check (7.3) is a
+  scoped to those four marks.)* **Widened once, by the owner, 2026-11-29 (board Q13, for R11):** in a
+  workspace, each conversation's key, *who wrote last* and *when* may travel between members' PCs so that the
+  latest observation from any member's PC wins. No name, no message and no figure goes with any of it;
+  `site/privacy.html` and Settings › Privacy say so (to be reworded with R11's release, and `site/site.test.ts`
+  re-pinned before it). Do not widen this further. The update check (7.3) is a
   plain GET to GitHub carrying no identifier. A page the owner deliberately opens in the app is their own
   traffic, not app-originated exfiltration — but oversight data must never reach such a page.
 - **The app never sends.** Automation is read-only.
