@@ -79,7 +79,7 @@ function line(e: ReadEvent, count: number): TimelineItem {
     // A capped read is a good read (tone ok). A run of them is its own group, so the title can say so of all of them.
     case 'read': return count > 1
       ? { at: e.at, tone: 'ok', title: e.capped ? `${count} good reads, all stopped at the limit` : `${count} good reads`, detail: `The last saw ${readDetail(e).toLowerCase()}` }
-      : { at: e.at, tone: 'ok', title: 'Good read', detail: sentence(readDetail(e)) };
+      : { at: e.at, tone: 'ok', title: e.capped ? 'Good read, stopped at the limit' : 'Good read', detail: sentence(readDetail(e)) };
     case 'signed-out': return { at: e.at, tone: 'late', title: 'Sign-in screen', detail: 'The login screen replaced the page. Marked as needing a sign-in, and its figures are hidden rather than counted as zero.' };
     case 'signed-in': return { at: e.at, tone: 'ok', title: 'Signed in again', detail: 'The page is being read again.' };
     case 'not-ready': return { at: e.at, tone: 'due', title: count > 1 ? `Not ready, ${count} times` : 'Reader not ready', detail: e.stage ? STOPPED[e.stage] ?? `The reader stopped at ${e.stage}.` : 'The reader was not ready yet.' };

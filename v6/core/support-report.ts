@@ -5,7 +5,7 @@
 // locations. Never a customer's name or number, never message or review text, never a login, never an address
 // a person could be found by. `report()` is given only what it is allowed to say, and `SAFE` pins it.
 import type { Settings } from './config.ts';
-import { capReadWords, type ReadCap } from './read-cap.ts';
+import type { ReadCap } from './read-cap.ts';
 
 export interface SupportInput {
   version: string;
@@ -69,7 +69,9 @@ export function supportReport(input: SupportInput): string {
   for (const a of accounts) {
     const state = a.signedOut ? 'SIGNED OUT' : a.awake ? 'awake' : 'asleep';
     line(`  ${a.name} — ${a.channel} at ${a.location} — ${state}`);
-    const seen = a.chats === null ? '' : a.capped ? ` · ${capReadWords(a.capped)}, ${a.waiting} waiting · stopped at the limit` : ` · ${a.chats} chats, ${a.waiting} waiting`;
+    // Bare numbers, like app.log: the report is machine-readable text, and the screen alone carries separators.
+    const figure = a.capped ? (a.capped.held === null ? `at least ${a.capped.limit}` : `${a.capped.limit} of ${a.capped.held}`) : null;
+    const seen = a.chats === null ? '' : figure ? ` · ${figure} chats, ${a.waiting} waiting · stopped at the limit` : ` · ${a.chats} chats, ${a.waiting} waiting`;
     line(`    id ${a.id} · last read ${when(a.lastReadAt, now)}${seen}`);
     if (a.recent.length) line(`    recent: ${a.recent.join(' ')}`);
   }
