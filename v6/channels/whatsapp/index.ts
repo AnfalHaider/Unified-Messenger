@@ -7,7 +7,21 @@
 //   - the user agent fix, which lives in the shell: WhatsApp refuses a browser whose agent carries the
 //     Electron token and shows "update your browser" instead of the app.
 import { parseConversations } from '../../core/chat-entry.ts';
+import { readCap, type ReadCap } from '../../core/read-cap.ts';
 import { EMPTY, type ChannelModule } from '../types.ts';
+
+interface Diag { stage?: string; source?: string; limit?: number; held?: number; more?: boolean }
+
+/**
+ * Whether the read stopped at the limit, from what the page said (core/read-cap.ts). The store bridge counts the
+ * whole inbox before it cuts, so it gives `held`; the saved-list fallback reads one row past the limit and can only
+ * say `more`. A page that said neither (an older script, or rubbish) gives undefined: nothing is guessed from a count.
+ */
+function capOf(diag: Diag | undefined): ReadCap | null | undefined {
+  if (!diag || typeof diag.limit !== 'number') return undefined;
+  if (diag.source === 'indexeddb') return typeof diag.more === 'boolean' ? (diag.more ? { limit: diag.limit, held: null } : null) : undefined;
+  return typeof diag.held === 'number' ? readCap(diag.limit, diag.held) : undefined;
+}
 
 /** Same surrogate-safe cut as v5's adapter-core, which the store bridge calls into. */
 const TRUNCATE =
@@ -40,13 +54,14 @@ export const whatsapp: ChannelModule = {
       const result = parseConversations(root);
       // The bridge names why it found nothing. WhatsApp Web builds its stores a few seconds after the page
       // loads, so "no store" and "no models" mean too early, not broken.
-      const diag = (root as { diag?: { stage?: string; source?: string } })?.diag;
+      const diag = (root as { diag?: Diag })?.diag;
       // A read from the saved list says so, so the log and the reading record show the fallback is in use.
       const stage = diag?.source === 'indexeddb' && diag.stage === 'done' ? 'saved-list' : diag?.stage;
       if (!result.entries.length && (stage === 'no-store' || stage === 'no-models' || stage === 'start')) {
         return { ...result, notReady: true, stage };
       }
-      return { ...result, stage };
+      const capped = capOf(diag);
+      return { ...result, stage, ...(capped === undefined ? {} : { capped }) };
     } catch {
       // The page returned something that is not the scan's shape. That is one bad read, not a broken app.
       return { entries: [], skipped: 1, awaitingInferred: 0 };

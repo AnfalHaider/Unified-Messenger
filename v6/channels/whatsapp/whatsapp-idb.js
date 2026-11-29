@@ -40,7 +40,8 @@
   }
 
   async function readSaved(max) {
-    var diag = { stage: 'start', source: 'indexeddb', chats: 0, withLastMessage: 0 };
+    max = max > 0 ? Math.floor(max) : 1000;
+    var diag = { stage: 'start', source: 'indexeddb', chats: 0, withLastMessage: 0, limit: max, more: false };
     var fail = function (stage) { diag.stage = stage; return { ok: false, conversations: [], diag: diag }; };
     if (!window.indexedDB || !indexedDB.databases) return fail('no-indexeddb');
     if (!signedIn()) return fail('signed-out');
@@ -66,8 +67,12 @@
         });
       }
 
-      var chats = await request(db.transaction('chat', 'readonly').objectStore('chat').getAll(null, 1000));
+      // One row past the owner's limit, still one bounded getAll (never a cursor: a long one aborts the transaction).
+      // The extra row is the only way this reader can tell "the saved list holds more than the limit" from "that was
+      // the end"; it cannot count the rest, so the app says "at least" and never a total.
+      var chats = await request(db.transaction('chat', 'readonly').objectStore('chat').getAll(null, max + 1));
       diag.chats = (chats || []).length;
+      diag.more = (chats || []).length > max;
       var own = '';
       try { var wid = (window.localStorage.getItem('last-wid-md') || '').replace(/"/g, '').match(/(\d{6,})/); own = wid ? wid[1] : ''; } catch (e) { own = ''; }
 
