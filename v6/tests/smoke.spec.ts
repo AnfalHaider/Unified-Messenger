@@ -1353,6 +1353,8 @@ test('help screenshots', async () => {
     locations: [{ name: 'Main branch' }, { name: 'North branch' }],
     settings: {
       notCustomers: { words: ['Staff'], numbers: [] },
+      // The read limit the capped account below is measured against, so Settings › Reading shows the same 1,000.
+      readLimits: { whatsappChats: 1000 },
       savedReplies: [
         { title: 'Opening hours', body: 'We are open 11 am to 9 pm, Monday to Saturday.' },
         { title: 'Prices', body: 'Our current price list is attached. Let us know which option suits you.' },
@@ -1364,7 +1366,11 @@ test('help screenshots', async () => {
     awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '', ...o,
   });
   writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
-    'main-wa': { capturedAt: now, chats: [
+    // `capped`: this account's last read stopped at its limit (1,000 of 1,412), so the Accounts grid, the account's
+    // figures, Settings › Reading and Needs you pictures show the read-limit mark (docs/design/v6-read-cap). The
+    // field is inert until the build that reads it is merged. The reading record's capped group is seeded in
+    // events.json below.
+    'main-wa': { capturedAt: now, capped: { limit: 1000, held: 1412 }, chats: [
       chat('a@c.us', 'Sample Customer A', 3, 'Do you have space on Friday afternoon?'),
       chat('b@c.us', 'Sample Customer B', 12, 'What time do you open tomorrow?'),
       chat('c@c.us', 'Sample Customer C', 26, 'Can I change my booking to next week?'),
@@ -1379,6 +1385,21 @@ test('help screenshots', async () => {
       chat('k@c.us', 'Sample Customer K', 3 * H, 'Hello, anyone there?'),
     ] },
   }));
+  // The reading record the drawing shows (docs/design/v6-read-cap, the record board): a run of good reads that
+  // reached the end, then a run that each stopped at the limit, which the record groups on its own and titles
+  // "N good reads, all stopped at the limit". Field names are core/events.ts's ReadEvent, `capped` as in the
+  // snapshot above; `capped: null` is a read that reached the end. 48 events in all: the record keeps only the
+  // newest 60 per account (KEEP_EVENTS), and the app's own passes during the shoot add a few, so a seed the size of
+  // the drawing's figures (104 and 214) would be cut and the uncapped run would vanish from the picture.
+  const readEvent = (minutesAgo: number, chats: number, waiting: number, capped: { limit: number; held: number } | null) =>
+    ({ account: 'main-wa', channel: 'whatsapp', at: now - minutesAgo * 60_000, outcome: 'read', chats, waiting, stage: null, capped });
+  writeFileSync(join(data, 'events.json'), JSON.stringify({
+    'main-wa': [
+      ...Array.from({ length: 16 }, (_, i) => readEvent(48 - i, 998, 7, null)),
+      ...Array.from({ length: 32 }, (_, i) => readEvent(32 - i, 1000, 8, { limit: 1000, held: 1412 })),
+    ],
+  }));
+
   // A fortnight of invented days and replies, so Reports has something to draw.
   const days = Array.from({ length: 14 }, (_, i) => {
     const at = new Date(now - (13 - i) * D * 60_000);
@@ -2117,7 +2138,10 @@ test('an invitation names the accounts: the member gets only those, and loses on
     await rail.getByRole('button', { name: 'Settings', exact: true }).click();
     await win.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Workspace' }).click();
   };
-  const staffAccounts = () => JSON.parse(readFileSync(join(staffPc, 'config.json'), 'utf8')).accounts.map((a: { id: string }) => a.id).sort();
+  // `?? []`: the staff PC's config has no `accounts` key until the workspace's setup has been written to it, and
+  // a callback that throws ends `expect.poll` at once instead of retrying. An empty list keeps the poll polling
+  // until the accounts arrive, or until its 30 s run out and it fails on the real question.
+  const staffAccounts = () => (JSON.parse(readFileSync(join(staffPc, 'config.json'), 'utf8')).accounts ?? []).map((a: { id: string }) => a.id).sort();
 
   cloud.o.user = OWNER;
   let { app, win } = await open(ownerPc, env);
