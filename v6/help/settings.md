@@ -14,7 +14,12 @@ Everything that changes how the app counts, reads and tells you things. Changes 
 - **Read each account every**: how often each page is read. Reading is quiet and never opens a chat.
 - **Chats each WhatsApp read takes in**: how far back a read looks, from 100 chats to 2,000. Higher sees older
   conversations and costs a little more time on every pass. Instagram has no such setting: its page holds only
-  the top threads of Primary, so that number is Instagram's, not the app's.
+  the top threads of Primary, so that number is Instagram's, not the app's. While an account's last read
+  stopped at this number, the row says so: it names the account, how many chats its inbox holds, and the
+  setting that would take all of them in ("one step up", or "2,000"). An inbox of more than 2,000 chats is
+  more than any read can take, and the row says how many stay out at any setting. When the app is reading
+  WhatsApp's saved list it cannot count the inbox, and the row says that instead of a number. This setting is
+  kept on this PC and is not part of the workspace's shared setup.
 - **Backlog after**: a customer waiting longer than this leaves the line and is counted as backlog in Reports.
 - **Leave out chats that ended themselves**: a last message like "ok thanks" is not someone waiting. Those chats are listed in [Set aside](help:set-aside).
 - **Not customers**: words that mark staff names ("Staff", "Team", "Supplier") and the team's own numbers. Chats they match are never counted, anywhere. A word must stand on its own: "Staff" catches "Bilal Staff" but not "Staffordshire". Numbers can be typed any way: +92 300…, 0300….

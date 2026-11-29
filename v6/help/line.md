@@ -8,6 +8,11 @@ Everyone waiting for a reply across every account, longest wait first. This is t
 
 How many customers are waiting, how many are past your target, and how many will pass it in the next five minutes. Below it, today's measured replies: the share answered within target and the median first reply.
 
+When a WhatsApp account is read up to its limit and its inbox holds more, the headline says so in one
+sentence: which account, how many chats a read takes in, and how many of its oldest conversations are not on
+the line. The sentence follows the location filter in the title bar: it is absent when you are looking at
+another location.
+
 ## The six figures
 
 - **Waiting now**: customers waiting for a reply, with how many on each channel.
@@ -56,7 +61,10 @@ All of these are listed in [Set aside](help:set-aside), with the reason.
 
 ## Needs you, and the search
 
-- **Needs you** in the title bar lists accounts that need signing in again and channel readers that are not working, each with a button to fix it.
+- **Needs you** in the title bar lists accounts that need signing in again, channel readers that are not
+  working, and, under **Read limit**, any WhatsApp account whose last read stopped at the limit, with how
+  many chats its inbox holds. Each has a button to fix it: **Sign in**, the reader's history, or **Settings**.
+  The list shows every account whatever location the title bar is filtered to.
 - `Ctrl K` finds any customer on the line, any account, any screen, and a few actions such as **Read every account now**.
 
 ![Needs you](shot:needs)

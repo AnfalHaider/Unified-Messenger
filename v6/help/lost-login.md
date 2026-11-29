@@ -8,7 +8,10 @@ What an account's reads have been doing, kept so a lost login can be explained i
 
 A timeline, newest at the bottom:
 
-- **Good reads**, with how many chats the last one saw. Runs of the same result are shown as one line ("12 good reads").
+- **Good reads**, with how many chats the last one saw. Runs of the same result are shown as one line ("12 good
+  reads"). A run of reads that each stopped at the limit is its own line, "214 good reads, all stopped at the
+  limit", and its detail gives the inbox size: "The last saw 1,000 of 1,412 chats read, 8 waiting." A read
+  that reached the end of the inbox is never shown as one that stopped.
 - **Page reloaded** or **Page closed itself**: the page restarted without being asked.
 - **Reader not ready**: the page was open but its data was not built yet, usually just after it loads.
 - **Nothing came back**: the page answered with no chats. Figures are hidden rather than shown as zero.
