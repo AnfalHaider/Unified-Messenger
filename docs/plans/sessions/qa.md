@@ -13,9 +13,12 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   machine not quiet enough for an answer of its own). Condition: the branch carries e1a2224 before those runs
   (Builder merges dev); otherwise two runs on dev afterwards.
 - Chief of Staff's ruling on where the R1 runs execute recorded at 4532fc2 (Builder's worktree, Builder held).
-- Builder asked for `capped: { limit: 1000, held: 1412 }` on the 'main-wa' entry of the help-screenshots seed
-  in smoke.spec.ts (its snapshot shape, commit 2 on its branch), so `npm run help:shots` shows the mark. Mine
-  to do; after its commit 3 lands.
+- Help-pictures seed, two `v6:` commits on dev at Builder's and Chief of Staff's ask: f02db50 — 'main-wa'
+  snapshot gains `capped: { limit: 1000, held: 1412 }`, settings gain `readLimits.whatsappChats = 1000`;
+  814455e — events.json for 'main-wa': 16 reads `capped: null` (998 chats, 7 waiting) then 32 reads capped
+  (1,000, 8 waiting), ReadEvent shape, same `capped` object. Counts are 16/32, not the drawing's 104/214:
+  KEEP_EVENTS is 60 and the shoot's own passes push more, so a bigger seed would be cut and the uncapped run
+  lost. Design must hear this before it signs the lost-login picture (told Chief of Staff). typecheck 0 on both.
 
 ## 2026-11-29 — Re-briefed under the playbook; R1 acceptance checks written before the code
 
