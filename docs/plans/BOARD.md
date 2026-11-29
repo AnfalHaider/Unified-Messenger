@@ -27,7 +27,7 @@ exact words and date.
 |---|---|---|---|---|
 | Q1 | 2026-11-07 | Approve the WhatsApp read-cap drawing, as walked and signed by Design (`um-builder-read-cap` @ 301dd06, `docs/design/v6-read-cap/`)? | Yes: it is the "a figure that could be wrong says what is missing" rule made visible, with nothing undecided left in it. | Owner, 2026-11-29, in the Chief of Staff chat: "Yes, build it". |
 | Q2 | 2026-11-08 | QA's `:2095` test fix — `expect.poll` reads `.accounts` before the workspace config is written and the thrown callback ends the poll; read `.accounts ?? []` so it keeps polling. A test-only change in QA's file, run twice. | Yes. | Owner, 2026-11-29, in the Chief of Staff chat: "Yes, fix it". |
-| Q3 | 2026-11-07 | Archive `UM · Review` and `UM · Testing (outgoing)`? Both handed over, hold nothing. | Yes. | — |
+| Q3 | 2026-11-07 | Archive `UM · Review` and `UM · Testing (outgoing)`? Both handed over, hold nothing. | Yes. | Owner, 2026-11-29, in the Chief of Staff chat: "Yes, archive both". Review archived the same day; the outgoing Testing was already archived. |
 | Q4 | 2026-11-07 | The timing-hold protocol in AGENTS.md stands on Chief of Staff's ruling, not the owner's. Keep it, or pass/fail-only timings? | Keep it. | — |
 | Q5 | 2026-11-07 | `SessionStart` wiring for `.claude/hooks/sync-claude-md.sh` in `.claude/settings.local.json` (agent refused: self-modification). | Add it by hand: copy the `WorktreeCreate` entry under `SessionStart`. | — |
 | Q6 | 2026-09-24 | Roadmap §5.10(a): raise the WhatsApp read cap to 1,500 for one pass — one press of + under Settings › Reading on the owner's PC. | Yes, once; it shows in `app.log` a minute later. | — |
