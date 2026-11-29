@@ -2117,7 +2117,10 @@ test('an invitation names the accounts: the member gets only those, and loses on
     await rail.getByRole('button', { name: 'Settings', exact: true }).click();
     await win.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Workspace' }).click();
   };
-  const staffAccounts = () => JSON.parse(readFileSync(join(staffPc, 'config.json'), 'utf8')).accounts.map((a: { id: string }) => a.id).sort();
+  // `?? []`: the staff PC's config has no `accounts` key until the workspace's setup has been written to it, and
+  // a callback that throws ends `expect.poll` at once instead of retrying. An empty list keeps the poll polling
+  // until the accounts arrive, or until its 30 s run out and it fails on the real question.
+  const staffAccounts = () => (JSON.parse(readFileSync(join(staffPc, 'config.json'), 'utf8')).accounts ?? []).map((a: { id: string }) => a.id).sort();
 
   cloud.o.user = OWNER;
   let { app, win } = await open(ownerPc, env);
