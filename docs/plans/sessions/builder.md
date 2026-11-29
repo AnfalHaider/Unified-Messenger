@@ -4,6 +4,33 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-11-29 — Read-cap slice built (R1): four code commits, help text in, pictures waiting on QA's seed
+
+- Q1 approved: owner, 2026-11-29, in the Chief of Staff chat, "Yes, build it" (board Q1). Start ritual done:
+  dev merged at a21be8a, roster and board read, `npm install` in the worktree (QA's runs were over).
+- Commits on `um-builder-read-cap`, each with typecheck and `node --test` in its body:
+  0e67f9a reader (core/read-cap.ts; bridge `held`/`limit` before the cut; fallback `max + 1`; `capped` on
+  ReadResult) · c707df7 main (snapshot keeps the cap, undefined = unknown; reading record groups capped reads;
+  app.log `limit`/`held` counts only; support report) · 99cd66b screens (view model `readCaps` rows with every
+  surface's words; headline follows the filter, Needs you "Read limit" does not; Accounts cell; figure
+  "1,000 of 1,412"; fourth health line with the three-dot mark; Settings sentence per account;
+  app/view-model.test.ts new) · 1d8df1a help text (Design's lines verbatim in accounts, account-detail,
+  settings, line, lost-login). Last proof: typecheck exit 0, tests 410 pass 410, vite build ok.
+- Where the build differs from the lists: the fallback's sentences for the headline, cell, Needs you detail
+  and health line are derived from Design's rule ("the saved list holds more than this"), not given word for
+  word; the fallback's figure tile reads "1,000 · at least, in the last read". Two of my own tests from
+  aa54dd2 were tightened (explicit null for reached-the-end; case-insensitive "at least"). All in
+  core/read-cap.ts and view-model.ts, one line each to change at Design's sign-off.
+- Open: the five help pictures (`npm run help:shots`) need one capped WhatsApp account in QA's
+  help-screenshots seed (tests/smoke.spec.ts ~1367, `'main-wa'`: add `capped: { limit: 1000, held: 1412 }`;
+  a few `read` events with the same object would show the capped group on the reading record). Asked QA
+  2026-11-29; no reply yet. Then: QA's checks, Design's sign-off against docs/design/v6-read-cap, Librarian's
+  lessons check, Chief of Staff's diff read, merge to dev.
+- What a successor would get wrong untold: `AccountSnapshot.capped` absent means unknown and must stay
+  absent (never default it to null); the Needs you badge counts `readCaps` from the whole queue, not the
+  60 drawn rows; the help never says "cap"; the line boards in docs/design/v6-read-cap still show the old
+  lib.js sample strings (df7a985) and are retaken only after merge, as agreed.
+
 ## 2026-11-08 — Read-cap slice: drawing signed, tests first, no product code
 
 - Worktree `.claude/worktrees/um-builder-read-cap`, branch `um-builder-read-cap` cut from dev @ ff2869a,
