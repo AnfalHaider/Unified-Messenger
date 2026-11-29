@@ -113,8 +113,13 @@ The tests exist on the branch before the code; the check is that they are unchan
 | F4 | `npm run smoke`, run 2 | same; both green clears; otherwise the failing sets are named and compared with {:142} {} {:549,:2095} {:618,:2095} | — | |
 | F5 | QA's own smoke test for this slice (written by QA from the built code, in `tests/smoke.spec.ts`) | seeds the table above and walks B1, B3, B5, B7, B10, B12, B13, B19, B20, C1, C2 in one test, the way the break test walks "says so everywhere"; the machine is not held, so no time is quoted | — | |
 
-**Where the runs execute** is Chief of Staff's call: the shared checkout switched to `um-builder-read-cap`
-after QA confirms no run is in flight, or QA inside Builder's worktree with Builder idle.
+**Where the runs execute** (Chief of Staff's ruling, 2026-11-29): inside Builder's worktree
+`.claude/worktrees/um-builder-read-cap`, with Builder held idle for the duration; QA announces start and end as
+usual. The shared checkout stays on `dev` so the docs work there is not moved. `vite build` writes `dist-ui`
+into the worktree, which is Builder's to clean or keep, and the run report says so. The three gate files are
+read from the worktree's copy of the branch; it carries 77ce76b (verified 2026-11-29: the branch at 0e67f9a
+has 77ce76b as an ancestor, `UM_SMOKE_KEEP_ON_FAIL` at `tests/smoke.spec.ts:180`, `timeout: 180_000` at
+`playwright.config.ts:11`, and the probe script present). Re-verify before run 1.
 
 ---
 
