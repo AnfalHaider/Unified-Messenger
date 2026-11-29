@@ -61,7 +61,7 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
                           : personal ? <p>A personal account: its page stays open, and nobody on it is counted.</p>
                           : broken ? <p>Its page cannot be read right now, so its customers are not being counted. This is not zero.</p>
                           : a.waiting === null ? <p>This channel has no reader yet, so it shows no figures rather than zeroes.</p>
-                            : <span className="big num">{a.waiting}<small>waiting</small></span>}
+                            : <><span className="big num">{a.waiting}<small>waiting</small></span>{a.capNote && <p>{a.capNote}</p>}</>}
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           <Btn icon={a.signedOut ? 'qr' : 'open'} kind={a.signedOut ? 'primary' : undefined} onClick={() => nav.go('dock', a.id)}>{a.signedOut ? 'Sign in' : 'Open page'}</Btn>
                           {a.waiting !== null && !a.signedOut && <Btn kind="quiet" onClick={() => nav.go('account-detail', a.id)}>Figures</Btn>}
@@ -113,7 +113,7 @@ export function AccountDetailScreen({ state, nav }: ScreenProps) {
           </Panel>
           <Panel title="Is it being read?">
             <div className="checks">
-              {d.health.map((h) => <Check key={h.title} tone={h.tone} icon={h.tone === 'ok' ? 'check' : h.tone === 'late' ? 'alert' : h.tone === 'due' ? 'clock' : 'lock'} title={h.title}>{h.detail}</Check>)}
+              {d.health.map((h) => <Check key={h.title} tone={h.tone} icon={h.icon ?? (h.tone === 'ok' ? 'check' : h.tone === 'late' ? 'alert' : h.tone === 'due' ? 'clock' : 'lock')} title={h.title}>{h.detail}</Check>)}
             </div>
           </Panel>
         </div>

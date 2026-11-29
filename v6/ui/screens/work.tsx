@@ -130,6 +130,8 @@ export function LineScreen({ state, nav, scope }: ScreenProps & { scope: string 
         {late > 0 ? <b className="late">{late} {late === 1 ? 'is' : 'are'} past your {target}-minute target</b> : <b>Nobody is past your {target}-minute target</b>}
         {due > 0 ? `, ${due} more pass it in the next five minutes.` : '.'}
         {onTime && onTime.value !== '—' && firstReply && <> Today {onTime.value}% of measured replies were within target, with a median first reply of {firstReply.value} minutes.</>}
+        {/* A read that stopped at its limit, said after the figures that are right. Follows the title bar's filter. */}
+        {state.readCaps.filter((r) => r.inScope).map((r) => <span key={r.accountId}> <b style={{ whiteSpace: 'nowrap' }}>{r.accountName}</b>{r.headline}</span>)}
       </Headline>
       <Facts facts={lineFacts(state, rows, scope, target)} />
       <TheLine rows={rows} locations={lanes} target={target} selected={selected}

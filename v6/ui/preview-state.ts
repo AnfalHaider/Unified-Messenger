@@ -79,7 +79,8 @@ export const PREVIEW_STATE: UiState = {
     { id: 'a4', name: 'Instagram', channel: 'instagram', location: 'DHA Phase 2', waiting: 2, signedOut: false, asleep: false, reads: true, counted: true },
     { id: 'a5', name: 'WhatsApp · Front desk', channel: 'whatsapp', location: 'Gulberg', waiting: 0, signedOut: false, asleep: true, reads: true, counted: true },
     { id: 'a6', name: 'Instagram', channel: 'instagram', location: 'Gulberg', waiting: null, signedOut: true, asleep: false, reads: true, counted: true },
-  ],
+  ].map((a) => ({ ...a, capNote: null })),
+  readCaps: [],
   reads: true,
   detail: {
     id: 'a1', name: 'WhatsApp · Bookings', location: 'F-11 Markaz', channel: 'whatsapp',
