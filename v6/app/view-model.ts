@@ -670,7 +670,8 @@ function health(channel: string, reads: boolean, signedOut: boolean, asleep: boo
     : { tone: 'ok', title: 'Signed in on this PC', detail: 'The login is kept in this account\'s own session and survives a restart.' });
   lines.push(freshness?.isStale
     ? { tone: 'due', title: 'Reads are behind', detail: `${freshness.text}. If this persists, the reader may have stopped working.` }
-    : { tone: freshness ? 'ok' : 'neutral', title: freshness ? 'Reader working' : 'Never read yet', detail: freshness ? `${cap ? chats.toLocaleString('en-GB') : chats} chats in the last read${cap ? ', the most one read takes' : ''} · ${freshness.text.toLowerCase()}` : 'This account has not been read since it was added.' });
+    // A capped read took exactly the limit, so the limit is the figure here: "the most one read takes" is its meaning.
+    : { tone: freshness ? 'ok' : 'neutral', title: freshness ? 'Reader working' : 'Never read yet', detail: freshness ? `${cap ? cap.limit.toLocaleString('en-GB') : chats} chats in the last read${cap ? ', the most one read takes' : ''} · ${freshness.text.toLowerCase()}` : 'This account has not been read since it was added.' });
   // A note, not a fault: the reader is working and nobody here is late, so the mark is the three-dot sign in ink.
   if (cap) lines.push({ tone: 'neutral', icon: 'more', title: CAP_HEALTH_TITLE, detail: capHealthDetail(cap) });
   lines.push(asleep

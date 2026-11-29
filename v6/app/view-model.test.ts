@@ -64,7 +64,7 @@ test('the account’s figures say “of 1,412” and the panel gains the read-li
   assert.equal(line.tone, 'neutral');
   assert.equal(line.icon, 'more');
   assert.match(line.detail, /The inbox holds 1,412 chats; the read took the newest 1,000\. The 412 oldest are not counted: not waiting, not backlog, not in reports\./);
-  assert.match(state.detail!.health[1].detail, /1 chats in the last read, the most one read takes/);
+  assert.match(state.detail!.health[1].detail, /^1,000 chats in the last read, the most one read takes · /, 'the limit is the figure, not the seeded snapshot’s length');
   assert.equal(state.detail!.health[1].tone, 'ok', 'a capped read is a good read');
 });
 
