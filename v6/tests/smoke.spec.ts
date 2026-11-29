@@ -1368,8 +1368,8 @@ test('help screenshots', async () => {
   writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
     // `capped`: this account's last read stopped at its limit (1,000 of 1,412), so the Accounts grid, the account's
     // figures, Settings › Reading and Needs you pictures show the read-limit mark (docs/design/v6-read-cap). The
-    // field is inert until the build that reads it is merged; the seed writes no events.json, so the reading
-    // record's "all stopped at the limit" group is not seeded here.
+    // field is inert until the build that reads it is merged. The reading record's capped group is seeded in
+    // events.json below.
     'main-wa': { capturedAt: now, capped: { limit: 1000, held: 1412 }, chats: [
       chat('a@c.us', 'Sample Customer A', 3, 'Do you have space on Friday afternoon?'),
       chat('b@c.us', 'Sample Customer B', 12, 'What time do you open tomorrow?'),
@@ -1385,6 +1385,21 @@ test('help screenshots', async () => {
       chat('k@c.us', 'Sample Customer K', 3 * H, 'Hello, anyone there?'),
     ] },
   }));
+  // The reading record the drawing shows (docs/design/v6-read-cap, the record board): a run of good reads that
+  // reached the end, then a run that each stopped at the limit, which the record groups on its own and titles
+  // "N good reads, all stopped at the limit". Field names are core/events.ts's ReadEvent, `capped` as in the
+  // snapshot above; `capped: null` is a read that reached the end. 48 events in all: the record keeps only the
+  // newest 60 per account (KEEP_EVENTS), and the app's own passes during the shoot add a few, so a seed the size of
+  // the drawing's figures (104 and 214) would be cut and the uncapped run would vanish from the picture.
+  const readEvent = (minutesAgo: number, chats: number, waiting: number, capped: { limit: number; held: number } | null) =>
+    ({ account: 'main-wa', channel: 'whatsapp', at: now - minutesAgo * 60_000, outcome: 'read', chats, waiting, stage: null, capped });
+  writeFileSync(join(data, 'events.json'), JSON.stringify({
+    'main-wa': [
+      ...Array.from({ length: 16 }, (_, i) => readEvent(48 - i, 998, 7, null)),
+      ...Array.from({ length: 32 }, (_, i) => readEvent(32 - i, 1000, 8, { limit: 1000, held: 1412 })),
+    ],
+  }));
+
   // A fortnight of invented days and replies, so Reports has something to draw.
   const days = Array.from({ length: 14 }, (_, i) => {
     const at = new Date(now - (13 - i) * D * 60_000);
