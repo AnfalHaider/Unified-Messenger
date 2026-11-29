@@ -4,6 +4,45 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-11-29 (later) — intermittent use: R9 back-fill, R12/R13 re-derivation, R11 budget and rules
+
+- On the owner's decisions relayed by Chief of Staff ("Yes, latest observation wins"; "the app should be designed
+  around intermittent use"). Code only; no owner data read for this note; no manager's log (not permitted).
+- Note: `docs/research/intermittent-use-2026-11-29.md`. Board: R9, R11, R12, R13 state lines extended.
+- One line each. R9: `whatsapp-messages.js:18-39` already yields direction + timestamp per message for whatever
+  WhatsApp holds per chat (depth unmeasured; one page call per chat); first replies, customers-wrote, reopened,
+  missed calls can be back-filled honestly, waiting-over-a-day cannot, nothing from the fallback or Instagram;
+  `recordHistory` credits only today/yesterday (`history.ts:81`); the chart's 0% is `dailyResponse`'s placeholder.
+  R13: on WhatsApp the sticky carry engages only for a revoked last message — the first read after a gap already
+  re-derives; Instagram is what the rule is for. R12: the snapshot's `capturedAt` is the only per-account last-read
+  that survives a restart; `lastRead` is memory-only. R11: changed-since ≈ 2,000–4,000 reads/day for 4 PCs; full
+  list ≈ 209,000 on the owner's PC alone; writes 300–1,800/day if "changed" is judged against the workspace's
+  record, ~11,000 if against this PC's last read; rules mirror the marks rule plus "may only raise `at`";
+  composite index (accountId, at) for restricted members.
+- Needed from the owner: whether one read-only page call per chat may measure message depth on their PC; Q13.
+- Not done: message depth, state changes per day (no complete recorded day), listener pricing not re-read.
+
+## 2026-11-29 — R8 (stale reads between PCs) and R4 (marks `list 429`): research note written
+
+- On the owner's typed word (relayed by Chief of Staff 2026-11-29: "yes, put Researcher on it"). Read-only, counts
+  and timestamps only, through Win32_Process (`reads-and-marks.ps1`, `runs.ps1` in the session scratchpad); nothing
+  written under the owner's data folder; ids only.
+- Note: `docs/research/stale-reads-and-marks-sync-2026-11-29.md`. Board: R4 state updated, R8 added.
+- Findings in one line each. (A) Inside a run every WhatsApp/Instagram account is read every 60 s with no account
+  behind the others; the app ran 20 min (11-25), 20 min (11-28, ended with no quit line) and 33 min (11-29) in 14
+  days; a failed read never touches the snapshot (`main.ts:435-500`), the screen says "behind" only after 30 min
+  (`freshness.ts:5`), the line's freshness is the newest capture across accounts (`view-model.ts:350`), a chat once
+  waiting stays waiting 7 days unless a read sees our reply (`snapshot.ts:66-73`); the log cannot tell a page that is
+  behind from a reader that failed; the check is the newest `lastActivity` against `capturedAt` per account in
+  `snapshot.json` (1–7 min today at 16:44). b87bf7cd still at the 1,000 cap on 62 of 66 reads. (B) 1,053 × `list 429`
+  from 09-29 to 11-07 in day-long blocks, 34 × `fetch failed`, one `marks-pushed` ever (2026-09-24 13:40 local);
+  every PC lists the whole marks collection every 2 min (`workspace.ts:55`, `:606-608`), one read per mark against
+  the project's 50,000 free reads/day (reset ~midnight Pacific = midday PKT); `list` drops Firestore's status word;
+  no `nextPageToken`; a quiet success logs nothing.
+- Needed from the owner: which lane for R4 (seven options in B.4, all but two HIGH); whether a manager's `app.log`
+  may be read the same way; whether to run the A.5 check at the next disagreement.
+- Not done: Firestore itself (mark count, usage graph), any manager's PC.
+
 ## 2026-11-07 — §5.11: all three Google accounts still signed out
 
 - Read-only, counts and stages only, through Win32_Process; scripts in the session scratchpad.

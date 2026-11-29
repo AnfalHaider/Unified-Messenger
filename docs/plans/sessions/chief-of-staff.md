@@ -11,3 +11,20 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   the Librarian's. Re-briefing the seven existing sessions with the full rules rather than restarting them.
 - State inherited: `dev` 22 docs commits + 77ce76b ahead of `main` (50f8605 = origin). Builder's branch
   `um-builder-read-cap` @ 301dd06 holds the signed drawing and failing-first tests. Q1–Q11 open on the board.
+## 2026-11-29 — The owner's two problems become R8, R9, R10 and Q12; Researcher assigned
+
+- Discussion with the owner, one question at a time: managers reply from the same branch account (phone or
+  app) and their PCs show replied while the owner's PC shows pending, persistently; the owner has all twelve
+  accounts signed in, managers only theirs. Reports after days off show unrecorded days as 0%.
+- Owner 2026-11-29: "yes, put Researcher on it, i want the application refined, tested, and seamless."
+  Researcher briefed: stale/failed reads per account from app.log and the snapshot code path (R8), plus R4
+  (marks-sync 429), read-only, one note under docs/research/. R9 (reports gaps, back-fill of reply times),
+  R10 (chart labels) and Q12 (each PC honest vs owner as source of truth) added to the board.
+- Nothing landed on dev between 2026-11-09 and today; dev is 27 commits ahead of main (50f8605).
+## 2026-11-29 (later) — Intermittent use is the principle; R12, R13 added; Researcher's R8/R4 facts in
+
+- Researcher (2c24228): the owner's app ran ~75 min in 14 days; within a run reads are healthy and the
+  pages current; the marks sync lists the whole collection every 2 min from every PC and has pushed once in
+  its life (1,053 × list 429 against the 50,000 reads/day free quota). Owner: no PC is on all day, and the
+  app is to be designed around intermittent use (Q14). R9 becomes central (back-fill); R12 startup honesty
+  and R13 the sticky verdict added. Q13 (privacy widening for R11) still open.
