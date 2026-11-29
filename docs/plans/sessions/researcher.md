@@ -4,6 +4,24 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-11-29 (later) — intermittent use: R9 back-fill, R12/R13 re-derivation, R11 budget and rules
+
+- On the owner's decisions relayed by Chief of Staff ("Yes, latest observation wins"; "the app should be designed
+  around intermittent use"). Code only; no owner data read for this note; no manager's log (not permitted).
+- Note: `docs/research/intermittent-use-2026-11-29.md`. Board: R9, R11, R12, R13 state lines extended.
+- One line each. R9: `whatsapp-messages.js:18-39` already yields direction + timestamp per message for whatever
+  WhatsApp holds per chat (depth unmeasured; one page call per chat); first replies, customers-wrote, reopened,
+  missed calls can be back-filled honestly, waiting-over-a-day cannot, nothing from the fallback or Instagram;
+  `recordHistory` credits only today/yesterday (`history.ts:81`); the chart's 0% is `dailyResponse`'s placeholder.
+  R13: on WhatsApp the sticky carry engages only for a revoked last message — the first read after a gap already
+  re-derives; Instagram is what the rule is for. R12: the snapshot's `capturedAt` is the only per-account last-read
+  that survives a restart; `lastRead` is memory-only. R11: changed-since ≈ 2,000–4,000 reads/day for 4 PCs; full
+  list ≈ 209,000 on the owner's PC alone; writes 300–1,800/day if "changed" is judged against the workspace's
+  record, ~11,000 if against this PC's last read; rules mirror the marks rule plus "may only raise `at`";
+  composite index (accountId, at) for restricted members.
+- Needed from the owner: whether one read-only page call per chat may measure message depth on their PC; Q13.
+- Not done: message depth, state changes per day (no complete recorded day), listener pricing not re-read.
+
 ## 2026-11-29 — R8 (stale reads between PCs) and R4 (marks `list 429`): research note written
 
 - On the owner's typed word (relayed by Chief of Staff 2026-11-29: "yes, put Researcher on it"). Read-only, counts
