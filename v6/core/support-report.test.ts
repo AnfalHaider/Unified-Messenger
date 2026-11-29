@@ -30,6 +30,17 @@ test('the report says what support needs: the build, each account, each reader, 
   assert.match(text, /500 chats per WhatsApp read/, 'the read limit explains a slow pass');
 });
 
+test('a read that stopped at the limit says so, and the fallback says at least, never a total', () => {
+  const capped = supportReport(input({ accounts: [{ ...input().accounts[0], chats: 1000, waiting: 145, capped: { limit: 1000, held: 1412 } }] }));
+  assert.match(capped, /1,000 of 1,412 chats read, 145 waiting · stopped at the limit/);
+  const fallback = supportReport(input({ accounts: [{ ...input().accounts[0], chats: 1000, waiting: 145, capped: { limit: 1000, held: null } }] }));
+  assert.match(fallback, /at least 1,000 chats read, 145 waiting · stopped at the limit/);
+  assert.doesNotMatch(fallback, /of \d/);
+  const full = supportReport(input({ accounts: [{ ...input().accounts[0], capped: null }] }));
+  assert.match(full, /500 chats, 51 waiting/);
+  assert.doesNotMatch(full, /limit\b.*waiting|stopped at the limit/);
+});
+
 test('an account that has not read yet says so, rather than reading as a quiet one', () => {
   const text = supportReport(input({ accounts: [{ ...input().accounts[0], lastReadAt: null, chats: null, waiting: null, signedOut: true }] }));
   assert.match(text, /SIGNED OUT/);

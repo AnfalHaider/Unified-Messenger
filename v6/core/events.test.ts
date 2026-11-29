@@ -117,7 +117,7 @@ test('a run of capped reads is its own group and says so; an uncapped run keeps 
 test('a capped read from the fallback reader says at least, never a total', () => {
   const events = add({}, event('wa', NOW - MIN, 'read', { chats: 1000, waiting: 8, capped: { limit: 1000, held: null } }));
   const [item] = lostLoginTimeline(events, 'wa', NOW, 5);
-  assert.match(item.detail, /at least 1,000/);
+  assert.match(item.detail, /at least 1,000/i);
   assert.doesNotMatch(item.detail, /of \d/);
 });
 

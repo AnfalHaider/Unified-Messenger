@@ -5,6 +5,7 @@
 // locations. Never a customer's name or number, never message or review text, never a login, never an address
 // a person could be found by. `report()` is given only what it is allowed to say, and `SAFE` pins it.
 import type { Settings } from './config.ts';
+import { capReadWords, type ReadCap } from './read-cap.ts';
 
 export interface SupportInput {
   version: string;
@@ -34,6 +35,8 @@ export interface SupportAccount {
   lastReadAt: number | null;
   chats: number | null;
   waiting: number | null;
+  /** Whether the last read stopped at the owner's limit (core/read-cap.ts). Counts only, like the rest. */
+  capped?: ReadCap | null;
   /** The outcomes on record, newest last: 'read read failed failed'. Outcomes only, no figures. */
   recent: string[];
 }
@@ -66,7 +69,8 @@ export function supportReport(input: SupportInput): string {
   for (const a of accounts) {
     const state = a.signedOut ? 'SIGNED OUT' : a.awake ? 'awake' : 'asleep';
     line(`  ${a.name} — ${a.channel} at ${a.location} — ${state}`);
-    line(`    id ${a.id} · last read ${when(a.lastReadAt, now)}${a.chats === null ? '' : ` · ${a.chats} chats, ${a.waiting} waiting`}`);
+    const seen = a.chats === null ? '' : a.capped ? ` · ${capReadWords(a.capped)}, ${a.waiting} waiting · stopped at the limit` : ` · ${a.chats} chats, ${a.waiting} waiting`;
+    line(`    id ${a.id} · last read ${when(a.lastReadAt, now)}${seen}`);
     if (a.recent.length) line(`    recent: ${a.recent.join(' ')}`);
   }
   line();

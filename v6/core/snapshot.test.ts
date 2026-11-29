@@ -229,8 +229,12 @@ test('a read keeps its cap in the snapshot, and a read that reached the end keep
   const s: Snapshots = {};
   recordRead(s, emptyResponseTimes(), 'inst', [chat('a')], NOW, NOW, { limit: 1000, held: 1412 });
   assert.deepEqual(s.inst.capped, { limit: 1000, held: 1412 });
-  recordRead(s, emptyResponseTimes(), 'inst', [chat('a')], NOW, NOW);
+  recordRead(s, emptyResponseTimes(), 'inst', [chat('a')], NOW, NOW, null);
   assert.equal(s.inst.capped, null, 'reaching the end is recorded as such, so a cap never outlives the read that saw it');
+  // A page that said nothing about the cap (an older script) leaves the snapshot unknown, not "not capped".
+  recordRead(s, emptyResponseTimes(), 'inst', [chat('a')], NOW, NOW);
+  assert.equal(s.inst.capped, undefined);
+  assert.equal(capState(s.inst), 'unknown');
 });
 
 test('a snapshot saved before the cap existed loads as unknown, never as “not capped”', () => {
