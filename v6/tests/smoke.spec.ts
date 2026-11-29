@@ -1353,6 +1353,8 @@ test('help screenshots', async () => {
     locations: [{ name: 'Main branch' }, { name: 'North branch' }],
     settings: {
       notCustomers: { words: ['Staff'], numbers: [] },
+      // The read limit the capped account below is measured against, so Settings › Reading shows the same 1,000.
+      readLimits: { whatsappChats: 1000 },
       savedReplies: [
         { title: 'Opening hours', body: 'We are open 11 am to 9 pm, Monday to Saturday.' },
         { title: 'Prices', body: 'Our current price list is attached. Let us know which option suits you.' },
@@ -1364,7 +1366,11 @@ test('help screenshots', async () => {
     awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '', ...o,
   });
   writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
-    'main-wa': { capturedAt: now, chats: [
+    // `capped`: this account's last read stopped at its limit (1,000 of 1,412), so the Accounts grid, the account's
+    // figures, Settings › Reading and Needs you pictures show the read-limit mark (docs/design/v6-read-cap). The
+    // field is inert until the build that reads it is merged; the seed writes no events.json, so the reading
+    // record's "all stopped at the limit" group is not seeded here.
+    'main-wa': { capturedAt: now, capped: { limit: 1000, held: 1412 }, chats: [
       chat('a@c.us', 'Sample Customer A', 3, 'Do you have space on Friday afternoon?'),
       chat('b@c.us', 'Sample Customer B', 12, 'What time do you open tomorrow?'),
       chat('c@c.us', 'Sample Customer C', 26, 'Can I change my booking to next week?'),
