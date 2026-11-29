@@ -4,6 +4,19 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-11-29 (later) — Q2 landed: the :2095 poll keeps polling
+
+- e1a2224: `tests/smoke.spec.ts:2120` reads `.accounts ?? []`, so a staff PC config without the key yet keeps
+  `expect.poll` polling instead of throwing. Test-only, one line and its comment. Owner: "Yes, fix it", typed
+  in the Chief of Staff chat 2026-11-29 (Q2). typecheck exit 0; node --test 391 pass, 0 fail.
+- The two confirming smoke runs are folded into the R1 runs on Builder's branch (QA's call: Builder mid-build,
+  machine not quiet enough for an answer of its own). Condition: the branch carries e1a2224 before those runs
+  (Builder merges dev); otherwise two runs on dev afterwards.
+- Chief of Staff's ruling on where the R1 runs execute recorded at 4532fc2 (Builder's worktree, Builder held).
+- Builder asked for `capped: { limit: 1000, held: 1412 }` on the 'main-wa' entry of the help-screenshots seed
+  in smoke.spec.ts (its snapshot shape, commit 2 on its branch), so `npm run help:shots` shows the mark. Mine
+  to do; after its commit 3 lands.
+
 ## 2026-11-29 — Re-briefed under the playbook; R1 acceptance checks written before the code
 
 - Start ritual run: AGENTS.md roster on dev (a71b3c3), the board (Q1 answered "Yes, build it", 2026-11-29),
