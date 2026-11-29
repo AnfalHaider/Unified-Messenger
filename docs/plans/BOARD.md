@@ -36,6 +36,7 @@ exact words and date.
 | Q9 | 2026-09-24 | Roadmap §5.3: holiday dates (none recorded; the reply clock runs through every public holiday). | Owner supplies dates; Settings › Opening hours. | — |
 | Q10 | 2026-09-20 | Roadmap §5.2 / §5.7: old Co-Authored-By trailers; v5 history import into Reports. | Leave both. | — |
 | Q11 | 2026-11-09 | Model routing per the playbook: helpers on Sonnet, Librarian on Haiku/Sonnet, Chief of Staff on Opus. Yesterday two Opus helpers hit the 5-hour limit. | Adopt. | — |
+| Q12 | 2026-11-29 | When PCs disagree (R8): should every PC show its *own* figures, honest about what it did and did not observe (last good read per account, accounts not signed in here, days not recorded) — or should the owner's PC become the source of truth for the workspace, which means oversight data travelling between PCs and a deliberate change to the privacy promise? | Each PC honest about itself. It keeps the hard constraint, and the disagreement becomes explainable on screen. | — |
 
 ## OPEN
 
@@ -48,6 +49,9 @@ exact words and date.
 | R5 Title bar wraps at the 1100 minimum (library and app; app ~200 px over with three locations + Find + Help) | LOW | Researcher → Design → Builder | — | Design's walk note is the research start. Waits for the owner to want it. |
 | R6 Release scripts `release-publish.ps1`, `release-install.ps1` untested until the first real release (UNKNOWN) | LOW | Release Ops | 2026-11-07 | Read-only three tested against v6.2.1 and fixed (1363801). |
 | R7 Reports/digest footnote for the read cap, if the owner wants one | LOW | Design | — | Deferred by design; not asked. |
+| R8 Two PCs disagree: the owner (all 12 accounts signed in) sees chats pending that a manager's PC (branch accounts only) shows replied, from the same branch account, persistently. One manager once saw a phone reply not appear in the app. | MEDIUM | Researcher (facts: stale or failed reads per account from `app.log`; how old a snapshot may be before the screen says so) → Design → Builder | 2026-11-29 | Owner 2026-11-29: "put Researcher on it, i want the application refined, tested, and seamless." Research in flight with R4. Likely outcomes: the screen says how old each account's last good read is and names accounts not signed in on this PC. |
+| R9 Reports after days off: unrecorded days show as 0% answered (the 7-day chart read 6% with Mon–Wed flat, 17 replies measured, median 1,386 min). | MEDIUM | Researcher (what each figure is computed from) → Design → Builder | 2026-11-29 | Two parts: days with no read are shown as *not recorded*, with "recorded N of 7 days" ("empty is not zero"); first-reply times back-filled from message timestamps on the first read after a gap, where the page still holds them. Waiting-at-the-morning-read cannot be reconstructed and is not to be invented. |
+| R10 Reports day chart: location labels collide at the last day ("F-11 0%" drawn over "Men-DHA-2 0%", Sunday). | LOW | Design → Builder | 2026-11-29 | Seen in the owner's screenshot 2026-11-29. Fix with R9's drawing. |
 
 ## DONE
 
