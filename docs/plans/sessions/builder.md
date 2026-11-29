@@ -4,6 +4,28 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-11-29 (later) — Usage limit reached mid-step: pictures not yet committed
+
+- Since the entry below: dev merged twice (dbc0a68 with QA's seed f02db50/814455e, e1a2224 and the acceptance
+  list d462f72; 7d1778f with Design's help-wording e08ee87). 69501d9: Design's three sign-off words (fallback
+  health line "older conversations"; single capped read "Good read, stopped at the limit"; lost-login help
+  examples 16 and 32) and acceptance A11/C3 (support report bare numbers: "1000 of 1412 chats, 145 waiting ·
+  stopped at the limit"). 786780e: two things the first pictures showed — the Settings sentence's account
+  name inline (the row's bold is block-level), and the Reader working line counts the limit, not the seeded
+  snapshot's length. Last proof: typecheck exit 0; npm test 410/410. Tip 786780e, tree clean.
+- **Left undone: the five help pictures.** `npm run help:shots` ran twice. The first set was right except the
+  two fixes above (the lost-login picture reads "16 good reads" then "32 good reads, all stopped at the
+  limit · The last saw 1,000 of 1,412 chats read, 8 waiting."; the Needs you, Accounts and account pictures
+  show the mark). The second set, after the fixes, captured "Choose an account" for account-detail.jpg (the
+  shoot raced the detail screen; it finished in 4.6 s against 10 s), so the whole set was discarded with
+  `git checkout -- v6/help/shots`, nothing committed. Next session: run `npm run help:shots` once more, open
+  account-detail.jpg, settings-look-and-reading.jpg, needs.jpg, accounts.jpg and lost-login.jpg before
+  committing, and commit all retaken pictures in one commit; then typecheck and node --test pasted, tip to
+  Chief of Staff, then HOLD for QA's two runs in this worktree.
+- What a successor would get wrong untold: do not commit a picture set without looking at account-detail.jpg
+  first; `npm run help:shots` is not `npm run smoke` and is Builder's to run; the fallback wording and the
+  tile's "at least, in the last read" are accepted deviations noted for Design.
+
 ## 2026-11-29 — Read-cap slice built (R1): four code commits, help text in, pictures waiting on QA's seed
 
 - Q1 approved: owner, 2026-11-29, in the Chief of Staff chat, "Yes, build it" (board Q1). Start ritual done:
