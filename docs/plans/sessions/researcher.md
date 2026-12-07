@@ -4,6 +4,24 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-07 — R14 (Q16): the Cloud API route, wacrm as the WhatsApp module — research note written
+
+- On the owner's words relayed by Chief of Staff 2026-12-07 ("Yes, analyze it … research first"). Web reads plus counts
+  from the owner's `history.json` and `response-times.json` through Win32_Process (`volumes.ps1` in the scratchpad;
+  first run failed because the file is `response-times.json`, not `times.json`); nothing written but the note, this log
+  and the board line.
+- Note: `docs/research/cloud-api-wacrm-2026-12-07.md`; board R14 line added.
+- One line each. Pricing: Pakistan USD list rates read from Meta's own file (effective 2026-10-01): marketing 0.0473,
+  utility/authentication/service 0.015, auth-international 0.075; PKR not billable; 1,000 free service messages per
+  number a month. Volume (lower bounds): about 250–300 customers write a week across the three numbers; 286 of 1,317
+  first replies took over 24 h (about 22 a week); estimate about $6–125 a month, driven by messages per customer, which
+  is unmeasured. Coexistence: needs a Solution Partner or Tech Provider; direct single-business use and Pakistan
+  eligibility UNKNOWN; plain route deletes the number's history. Hosting: nothing read is free, business-permitted and
+  always on. wacrm: MIT, one effective maintainer (788 of 931 commits), 24-hour window UI-only, phone-sent messages
+  not handled, no read-only mode, no PWA, no push, no telemetry found in the files read.
+- Needed from the owner: Q16. Not done: Pakistan volume tiers, Business Verification documents and time, display-name
+  review time, whether a direct developer may use coexistence, most of wacrm's 60 migrations.
+
 ## 2026-11-29 (later) — intermittent use: R9 back-fill, R12/R13 re-derivation, R11 budget and rules
 
 - On the owner's decisions relayed by Chief of Staff ("Yes, latest observation wins"; "the app should be designed
