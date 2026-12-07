@@ -28,3 +28,11 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   its life (1,053 × list 429 against the 50,000 reads/day free quota). Owner: no PC is on all day, and the
   app is to be designed around intermittent use (Q14). R9 becomes central (back-fill); R12 startup honesty
   and R13 the sticky verdict added. Q13 (privacy widening for R11) still open.
+## 2026-12-07 — wacrm and the Cloud API route: R14 researched before Q16; R11 paused
+
+- The owner asked how github.com/ArnasDon/wacrm could be incorporated (a web-fetch read: MIT, Next.js +
+  Supabase, official WhatsApp Cloud API, sends, hosted database, affiliate-linked paid hosting). My first
+  answer — different product class, close with a note — was too quick: the owner pointed out it would solve
+  the sync problem outright (one always-on server by webhook), which is true. Owner: "research first",
+  leaning to replacing the whole WhatsApp module with it. R14 and Q16 on the board; R11 paused; Researcher
+  briefed for the migration-and-cost analysis with sources and dates.
