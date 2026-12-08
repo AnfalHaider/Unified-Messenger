@@ -4,6 +4,21 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 — R1 complete on the branch: five help pictures in, holding for QA's runs
+
+- 0964d4f: the five help pictures (accounts, account-detail, settings-look-and-reading, needs, lost-login),
+  retaken with `npm run help:shots` from QA's seed and each looked at before the commit. The shoot did not race
+  this time (account-detail shows the account, not "Choose an account"). The lost-login picture shows "16 good
+  reads" then "32 good reads, all stopped at the limit · The last saw 1,000 of 1,412 chats read, 8 waiting."
+  The other seventeen pictures the shoot rewrites differ only by re-encoding and were discarded.
+- Code tip before this log commit: 786780e, plus the pictures. Proof on the final tree: typecheck exit 0; npm test
+  410/410 (pasted to Chief of Staff). Holding for QA's checks and two smoke runs; no writes in the worktree.
+- Notes for QA and Design, not changes: the Settings stepper still reads "1000 chats" (its own format, from before
+  this slice, no separator); line.jpg also changed with the headline sentence and was left out because Design's
+  list names five pictures.
+- Deviations from the lists, unchanged, all one line each at Design's sign-off: the fallback sentences are derived
+  from Design's rule in core/read-cap.ts; the fallback figure tile reads "1,000 · at least, in the last read".
+
 ## 2026-11-29 (later) — Usage limit reached mid-step: pictures not yet committed
 
 - Since the entry below: dev merged twice (dbc0a68 with QA's seed f02db50/814455e, e1a2224 and the acceptance
