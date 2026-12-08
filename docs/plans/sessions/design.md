@@ -4,6 +4,24 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 — R1 sign-off at 1578cd8 (signed; 1100 and dark UNKNOWN)
+
+- Read only committed files (`git show 1578cd8:<path>`), not the held worktree: the words in `core/read-cap.ts`,
+  `core/events.ts`, `app/view-model.ts`, the five help pages and the six help pictures, against the drawing's
+  word table (README at 7a3cd37). No drift rejected.
+- Signed for 1440 light: Accounts cell, account figures and health line, Settings sentence, Needs you under
+  "Read limit", the reading record "16 good reads" then "32 good reads, all stopped at the limit", and the scope
+  rule (headline follows the title-bar filter, Needs you does not; pinned by a test).
+- Ruling: `line.jpg` joins the set (six pictures), because `help/line.md` now describes the headline sentence and
+  the committed old picture does not show it. Builder commits the retaken one.
+- Re-wording sent to Builder: the fallback tile's unit becomes "in the last read; the saved list holds more".
+- UNKNOWN: the built screens at 1100x700 and in dark. Asked QA for the account-detail, Needs you and Settings
+  screens at 1100, light and dark, from the same help-shots seed; I rule on those six files. I did not start the
+  app or a preview while QA held the machine.
+- Noted, no action: the Settings stepper reads "1000 chats" as the app always has; my drawing drew "1,000 chats"
+  for today as well. The drawing was wrong about today; the build is right.
+- Needed from the owner: nothing. The R1 row stays open until the 1100 and dark files are ruled on.
+
 ## 2026-11-29 — Woken for the R1 sign-off; help wording in the repo; fallback words checked
 
 - Start ritual under the playbook (the 9 Nov re-brief was cut by the usage limit): `AGENTS.md` roster on dev,
