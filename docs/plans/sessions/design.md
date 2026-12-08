@@ -4,6 +4,23 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 (later) — R1 at 1100 and in dark: signed except the Chats read tile and one string
+
+- Looked at QA's six built pictures at 1100x700 (account-detail, Needs you, Settings; light and dark).
+- SIGNED, agree with the drawing: Needs you (light, dark) and Settings (light, dark). No new colour; the
+  three-dot sign is ink in both themes; the account name does not break.
+- REJECTED (drift): the account-detail "Chats read" tile at 1100 wraps "1,000 of 1,412 in the last" / "read" (an
+  orphan word); the drawing's 1100 board has "1,000 of 1,412" over "in the last read · stopped at the limit set in
+  Settings". Ruling (QA-R1-1): the drawing stands, one wording at every width. Known: unit `of 1,412`, note
+  `in the last read · stopped at the limit set in Settings`. Fallback: unit `at least`, note `in the last read; the
+  saved list holds more`. This supersedes the 1440 account-detail cell's longer unit; no redraw.
+- Ruling (QA-R1-4): the path is "Settings › Look and reading" (the section's nav name, `SETTINGS_SECTIONS`); the
+  screen's `capHealthDetail` string said "Settings › Reading" and changes; the help stays as written.
+- Sent exact text to Builder (applies after QA's runs end), the full ruling to Chief of Staff, and to QA: retake
+  the 1100 account-detail picture; fix `r1-acceptance.md` D5 (214 → 32).
+- Still pending before R1 is fully signed: the retaken 1100 tile and the five help pictures plus `line.jpg`.
+- Needed from the owner: nothing. R5 (title bar at 1100) still waits for the owner; R7, R10 not started.
+
 ## 2026-12-08 — R1 sign-off at 1578cd8 (signed; 1100 and dark UNKNOWN)
 
 - Read only committed files (`git show 1578cd8:<path>`), not the held worktree: the words in `core/read-cap.ts`,
