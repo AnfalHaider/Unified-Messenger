@@ -86,7 +86,7 @@ export function capNeedsDetail(cap: ReadCap): string {
 export const CAP_HEALTH_TITLE = 'Read stopped at its limit';
 export function capHealthDetail(cap: ReadCap): string {
   const beyond = capBeyond(cap);
-  const where = 'Raise Chats each WhatsApp read takes in under Settings › Reading.';
+  const where = 'Raise Chats each WhatsApp read takes in under Settings › Look and reading.';
   return beyond === null
     ? `The saved list holds more than the ${n(cap.limit)} the read took; how many more is not known. The older conversations are not counted: not waiting, not backlog, not in reports. ${where}`
     : `The inbox holds ${n(cap.held!)} chats; the read took the newest ${n(cap.limit)}. The ${n(beyond)} oldest are not counted: not waiting, not backlog, not in reports. ${where}`;

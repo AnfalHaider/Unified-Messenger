@@ -646,9 +646,10 @@ function detailFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
       { label: 'First reply', value: stats.hasData ? stats.medianMinutes.toFixed(0) : '—', unit: 'min median', note: stats.hasData ? `${stats.sampleCount} replies measured` : 'No replies measured yet', tone: !stats.hasData ? 'neutral' : stats.medianMinutes <= target ? 'ok' : 'late' },
       { label: 'Within target', value: stats.hasData ? String(stats.slaPercent) : '—', unit: '%', note: `Target is ${target} minutes`, tone: !stats.hasData ? 'neutral' : stats.slaPercent >= 90 ? 'ok' : stats.slaPercent >= 80 ? 'due' : 'late' },
       // A read that stopped at the limit says what the inbox held ("1,000 of 1,412"), or "at least" when the fallback
-      // could not count it. The tone stays neutral: the mark is words, not a colour.
+      // could not count it. One wording at every width (Design's ruling): the figure's unit is short enough never to
+      // wrap, and the note carries the rest. The tone stays neutral: the mark is words, not a colour.
       cap
-        ? { label: 'Chats read', value: figure(cap.limit), unit: cap.held === null ? 'in the last read; the saved list holds more' : `of ${figure(cap.held)} in the last read`, note: 'Stopped at the limit set in Settings', tone: 'neutral' }
+        ? { label: 'Chats read', value: figure(cap.limit), unit: cap.held === null ? 'at least' : `of ${figure(cap.held)}`, note: cap.held === null ? 'in the last read; the saved list holds more' : 'in the last read · stopped at the limit set in Settings', tone: 'neutral' }
         : { label: 'Chats read', value: String(snap?.chats.length ?? 0), unit: 'in the last read', note: snap ? describeFreshness(snap.capturedAt, ctx.now).text : 'Never read', tone: 'neutral' },
     ] : [],
     daily: reads ? dailyResponse(times, [account.id], target, { days: 7, now: ctx.now }).map((d) => ({ label: d.label, median: Math.round(d.medianMinutes), count: d.count })) : [],

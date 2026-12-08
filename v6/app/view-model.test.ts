@@ -55,8 +55,9 @@ test('the account’s figures say “of 1,412” and the panel gains the read-li
   const state = build(snapshots(), ctx({ route: 'account-detail', visible: 'f11' }));
   const chats = state.detail!.figures.find((f) => f.label === 'Chats read')!;
   assert.equal(chats.value, '1,000');
-  assert.equal(chats.unit, 'of 1,412 in the last read');
-  assert.equal(chats.note, 'Stopped at the limit set in Settings');
+  // One wording at every width (Design): the unit is short so it never wraps; the note carries the rest.
+  assert.equal(chats.unit, 'of 1,412');
+  assert.equal(chats.note, 'in the last read · stopped at the limit set in Settings');
   assert.equal(chats.tone, 'neutral');
   const titles = state.detail!.health.map((h) => h.title);
   assert.deepEqual(titles, ['Signed in on this PC', 'Reader working', 'Read stopped at its limit', 'Awake']);
@@ -64,6 +65,7 @@ test('the account’s figures say “of 1,412” and the panel gains the read-li
   assert.equal(line.tone, 'neutral');
   assert.equal(line.icon, 'more');
   assert.match(line.detail, /The inbox holds 1,412 chats; the read took the newest 1,000\. The 412 oldest are not counted: not waiting, not backlog, not in reports\./);
+  assert.match(line.detail, /Raise Chats each WhatsApp read takes in under Settings › Look and reading\.$/, 'the section’s own name (Design, QA-R1-4)');
   assert.match(state.detail!.health[1].detail, /^1,000 chats in the last read, the most one read takes · /, 'the limit is the figure, not the seeded snapshot’s length');
   assert.equal(state.detail!.health[1].tone, 'ok', 'a capped read is a good read');
 });
@@ -73,8 +75,8 @@ test('the fallback reader’s cap says at least, never a total', () => {
   s.f11.capped = { limit: 1000, held: null };
   const state = build(s, ctx({ route: 'account-detail', visible: 'f11' }));
   const chats = state.detail!.figures.find((f) => f.label === 'Chats read')!;
-  assert.equal(`${chats.value} ${chats.unit}`, '1,000 in the last read; the saved list holds more', 'Design’s unit for the fallback tile');
-  assert.equal(chats.note, 'Stopped at the limit set in Settings');
+  assert.equal(`${chats.value} ${chats.unit}`, '1,000 at least', 'Design’s unit for the fallback tile');
+  assert.equal(chats.note, 'in the last read; the saved list holds more');
   assert.doesNotMatch(JSON.stringify(state.readCaps), /of \d/);
   assert.match(state.readCaps[0].settings, /how many more its inbox holds is not known/);
 });

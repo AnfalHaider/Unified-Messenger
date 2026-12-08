@@ -40,19 +40,25 @@ export function buildFacts(s: SummaryInput, now: Date, maxCustomers = 25): Fact[
   const fig = (label: string) => s.figures.find((f) => f.label === label);
   const facts: string[] = [];
   const add = (text: string) => facts.push(text);
+  // An account read only to its limit has not been seen whole, so every "none" and "zero" fact below is a claim about
+  // an inbox nobody looked at in full, and is not made while any account is capped. The per-account fact stands alone
+  // (core/read-cap.ts capFact), as a signed-out account's line does. What WAS seen is still said: a positive count is true.
+  const unseen = (s.readCaps ?? []).length > 0;
 
   add(`The current time is ${now.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true })}, and the figures were ${s.freshness.text.toLowerCase()}.`);
   add(`The reply target is ${target} minutes.`);
-  add(`${plural(s.queueTotal, 'customer is', 'customers are')} waiting for a reply.`);
+  if (s.queueTotal || !unseen) add(`${plural(s.queueTotal, 'customer is', 'customers are')} waiting for a reply.`);
   for (const [channel, name] of Object.entries(CHANNEL)) {
     const n = s.queue.filter((r) => r.channel === channel).length;
-    if (n || channel !== 'whatsappbusiness') add(`${plural(n, 'customer is', 'customers are')} waiting on ${name}.`);
+    if ((n || channel !== 'whatsappbusiness') && (n || !unseen)) add(`${plural(n, 'customer is', 'customers are')} waiting on ${name}.`);
   }
-  add(late.length ? `${plural(late.length, 'customer is', 'customers are')} past the ${target}-minute target: ${list(late)}.` : `Nobody is past the ${target}-minute target.`);
-  add(due.length ? `${plural(due.length, 'customer', 'customers')} will pass the target within 5 minutes: ${list(due)}.` : 'Nobody will pass the target in the next 5 minutes.');
-  add(within.length ? `${plural(within.length, 'customer is', 'customers are')} still within the target: ${list(within)}.` : 'Nobody waiting is still within the target.');
+  // `addOr` says the positive fact when there is one, and the "none" fact only when everything was seen.
+  const addOr = (positive: string | null, none: string) => { if (positive) add(positive); else if (!unseen) add(none); };
+  addOr(late.length ? `${plural(late.length, 'customer is', 'customers are')} past the ${target}-minute target: ${list(late)}.` : null, `Nobody is past the ${target}-minute target.`);
+  addOr(due.length ? `${plural(due.length, 'customer', 'customers')} will pass the target within 5 minutes: ${list(due)}.` : null, 'Nobody will pass the target in the next 5 minutes.');
+  addOr(within.length ? `${plural(within.length, 'customer is', 'customers are')} still within the target: ${list(within)}.` : null, 'Nobody waiting is still within the target.');
   const longest = s.queue[0];
-  add(longest ? `The longest wait is ${longest.customer}, ${durationText(longest.waited)}, on ${longest.accountName} at ${where(longest.location)}.` : 'Nobody is waiting.');
+  addOr(longest ? `The longest wait is ${longest.customer}, ${durationText(longest.waited)}, on ${longest.accountName} at ${where(longest.location)}.` : null, 'Nobody is waiting.');
 
   const onTime = fig('Answered on time'), reply = fig('First reply'), caught = fig('Caught up');
   add(onTime && onTime.value !== '—' ? `Today ${onTime.value}% of measured replies were within the target (${onTime.note}).` : 'No replies have been measured yet today, so there is no on-time figure.');
