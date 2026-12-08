@@ -303,3 +303,12 @@ resizes on the owner's PC; a second live PC (R8 and R11 stay partly UNKNOWN unti
 2. **Reviewing the scrubber.** The one piece whose failure leaks data is `liveEval`'s scrubber. I would want it
    read by Chief of Staff, and ideally by a session that did not write it, before the first live run.
 3. **Is the port exposure acceptable?** It is how Q15's route worked; this document only says so plainly.
+
+**Answered by Chief of Staff, 2026-12-08** (after 39ef70a):
+1. Hotfix owns the owner's-PC lines (the `--quit` and the flagged start), each written out first; the owner runs
+   them; Researcher's lines from 2026-11-29 are the text. QA writes the harness and the lines it needs, and does
+   not run anything on the owner's PC.
+2. Chief of Staff reads the scrubber and the probe registry before any live probe runs; QA sends the paths when
+   they exist.
+3. Port 9222 on loopback for a short window is accepted (the owner approved the route in Q15 and Q18), with the
+   port off straight after. Whether the agent shell reaches loopback is step 0 and stays UNKNOWN until it runs.
