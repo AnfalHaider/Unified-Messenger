@@ -4,6 +4,22 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 (later) — R1 checks A–F run on 1578cd8; two green smoke runs; not clear on one tile
+
+- Chief of Staff's "Builder held, tip 1578cd8" arrived; worktree clean at 1578cd8 at the start, middle and end,
+  carrying 77ce76b, e1a2224, f02db50, 814455e. Announced both smoke runs' start and end.
+- A: typecheck exit 0; `npm test` 410 pass, 0 fail. B/C/D/E: walked on invented data in light and dark at 1440
+  and 1100 (script in the scratchpad, not the repo); help blocks matched Design's wording verbatim; axe 0
+  violations on the six capped boards × four cells (the suite's own a11y test does not seed a capped account).
+- Smoke run 1: `1 skipped`, `36 passed (3.6m)`, exit 0. Run 2: `1 skipped`, `36 passed (3.7m)`, exit 0. :2095 and
+  :142 passed in both. Machine not held: durations, not timings. `dist-ui` was written in Builder's worktree.
+- Findings in `docs/plans/r1-qa-results-2026-12-08.md`: QA-R1-1 FIX BEFORE MERGE (1100 "Chats read" tile),
+  QA-R1-2 FIX BEFORE MERGE (`roadmap.md:376`), four NOTEs. Six 1100 pictures for Design are in the scratchpad
+  (paths in the results file), not in the repo.
+- F5 (my smoke test for the slice) is written in the scratchpad and not run as a spec; waiting on Chief of Staff
+  to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
+  reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
+
 ## 2026-12-08 — R1 checklist lines fixed; R17 test design written (designed, not run)
 
 - d14828e: `docs/plans/r1-acceptance.md` cites Design's wording from the repository (e08ee87) and D5 expects the
