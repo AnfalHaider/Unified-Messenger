@@ -36,3 +36,13 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   the sync problem outright (one always-on server by webhook), which is true. Owner: "research first",
   leaning to replacing the whole WhatsApp module with it. R14 and Q16 on the board; R11 paused; Researcher
   briefed for the migration-and-cost analysis with sources and dates.
+## 2026-12-08 — Owner shutting down; where to resume
+
+- R1 (read cap) is on `um-builder-read-cap` @ 06ab317, worktree `.claude/worktrees/um-builder-read-cap`, tree clean,
+  typecheck 0, node --test 413/413. Sign-offs: Design signed at 06ab317 (a4d3086), Librarian "applied, with one fact
+  added" (3c0200f; lesson df07014), Chief of Staff diff read done, merge-tree clean against dev. **Open:** QA's two smoke
+  runs on 06ab317 — run 1 was in progress when the owner shut down; both runs must be re-done from the start. Then
+  merge into dev, add the sha to roadmap §5.10, QA lands its F5 smoke test on dev, R18 goes to Release Ops.
+- Plan v1 (19bf8f0) waits on the owner's approval (R16); Q21 (start with Windows) open; Q15's port lines wait for an
+  evening the owner chooses. Researcher, Design, Builder, Librarian idle; Release Ops and Hotfix need waking under the
+  playbook when R18 starts.
