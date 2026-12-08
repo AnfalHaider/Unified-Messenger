@@ -4,6 +4,21 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 — R1 checklist lines fixed; R17 test design written (designed, not run)
+
+- d14828e: `docs/plans/r1-acceptance.md` cites Design's wording from the repository (e08ee87) and D5 expects the
+  help-pictures seed's 16 and 32, not the drawing's 214 (Chief of Staff's two lines).
+- `docs/plans/test-design-2026-12-08.md` (R17, owner: "design tests accordingly"; Q18 guardrails): three tiers,
+  what each proves and cannot, coverage table for R1/R4/R8/R9/R11/R12/R13, the live tier's mechanics (loopback
+  `connectOverCDP`, a reviewed probe registry, a scrubber that fails the run on any free string, hostname-only
+  page classes, pairing by logged counts and UNKNOWN on a tie, stop conditions, rehearsal on invented data with
+  refused cases first), pre-registered expectations, the owner's-PC request shape. Nothing built, nothing run on
+  the owner's installation, no live probe written yet.
+- Builder reports the R1 branch final at 1578cd8, clean, held. I wait for Chief of Staff's "Builder held, tip
+  <hash>" before A–F and the two smoke runs in its worktree; told Chief of Staff what Builder said.
+- Open for Chief of Staff: who runs the owner's-PC start/stop lines; a second reader for the scrubber before any
+  live run; step 0 (loopback reachable from the agent shell?) is UNKNOWN until run.
+
 ## 2026-11-29 (later) — Q2 landed: the :2095 poll keeps polling
 
 - e1a2224: `tests/smoke.spec.ts:2120` reads `.accounts ?? []`, so a staff PC config without the key yet keeps
