@@ -4,6 +4,16 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 (final) — R1 SIGNED at 06ab317
+
+- Read the committed files at 06ab317 (`git show`), no launch: `view-model.ts` tile strings, `read-cap.ts` path
+  "Settings › Look and reading", `help/accounts.md`, and the retaken `account-detail.jpg` and `line.jpg`.
+- Tile reads "1,000 of 1,412" first line, note on two lines, no orphan word; line.jpg shows the headline sentence.
+  No drift remains. 1100 and dark rest on QA's six files and my ruling above.
+- Notes, no action for R1: `read-cap.ts:39` comment still says "Settings › Reading row"; the "Target 15 min"
+  label overlapping the Tue bar in `account-detail.jpg` is R10's collision.
+- Needed from the owner: nothing. R5 waits for the owner; R7 and R10 not started.
+
 ## 2026-12-08 (later) — R1 at 1100 and in dark: signed except the Chats read tile and one string
 
 - Looked at QA's six built pictures at 1100x700 (account-detail, Needs you, Settings; light and dark).
