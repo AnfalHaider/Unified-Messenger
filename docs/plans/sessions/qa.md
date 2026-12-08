@@ -20,6 +20,17 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-08 (after the results) — decisions and what is next
+
+- Chief of Staff accepted the R1 results (2259852). F5 lands on `dev` right after the merge, runs once alone, and
+  R18's two green runs include it. Builder's post-hold commit changes code, so its final tip gets two fresh runs
+  on Chief of Staff's "Builder held, tip <hash>"; QA then re-checks B8 and E2 on it, no full re-walk unless
+  something else changed. The axe gap in the suite's a11y test is written into the results file for Phase 4.
+- R17 answers (Hotfix owns the owner's-PC lines; Chief of Staff reads the scrubber and registry first; port 9222
+  on loopback accepted for a short window) are in the test design's §9 (2265208). Nothing in the live tier built.
+- Waiting for "Builder held, tip <hash>". The walk, axe and Design-pictures scripts are in the scratchpad
+  (`r1-walk*.mjs`, `axe-tail.mjs`) and F5 in `f5-test.ts.txt`; none is in the repository.
+
 ## 2026-12-08 — R1 checklist lines fixed; R17 test design written (designed, not run)
 
 - d14828e: `docs/plans/r1-acceptance.md` cites Design's wording from the repository (e08ee87) and D5 expects the

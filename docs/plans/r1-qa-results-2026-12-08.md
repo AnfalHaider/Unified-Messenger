@@ -132,6 +132,16 @@ screenshots, not laid over the drawing, so Design's own look at them is the sign
 QA-R1-1. The full walk's 24 boards (six boards × four cells) are in `scratchpad/r1-out2/`, named
 `s1__<board>__<width>-<theme>.png`.
 
+## Gap in the suite, for Phase 4
+
+The suite's own a11y test ("every main screen and a dialog pass the WCAG 2.1 AA checks") seeds no capped account,
+so it does not cover any element a cap adds (the Needs you **Read limit** heading, the fourth health line, the
+Accounts cell mark, the Settings sentence, the grouped record line). QA covered B24 here with the same axe rules
+on a script of its own (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, legacy mode; six boards × four cells, 0
+violations); that script is not in the repository. A state the suite does not seed is a state it does not check:
+the fix is to seed the capped account (and the old-snapshot and fallback variants) in the a11y test itself.
+Chief of Staff, 2026-12-08: noted for Phase 4.
+
 ## Open for Chief of Staff
 
 1. **F5 (QA's smoke test for this slice) is written but not in any repository.** It is in the scratchpad
