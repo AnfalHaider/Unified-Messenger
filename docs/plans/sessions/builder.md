@@ -4,6 +4,22 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 (after QA's runs) — Design's and QA's follow-ups in one commit; two items wait on Design
+
+- d6767c8, on top of 1578cd8 (QA's two runs green there: typecheck 0, node 410/410, smoke 36 passed twice, axe 0):
+  the assistant fact per capped account (`capFact` in core/read-cap.ts, `readCaps[].fact` on the view model,
+  core/assistant-summary.ts adds it under the account's location and no longer says "nobody is waiting" of that
+  location; unknown or no cap adds nothing; two new tests); the fallback tile unit "in the last read; the saved
+  list holds more" with its test; line.jpg retaken as the sixth picture; roadmap.md §5.10 marked built in R1 and
+  the §6 sentence rewritten (QA-R1-2; Chief of Staff adds the merge sha); the Settings stepper reads STEPS.
+  Proof: typecheck exit 0; npm test 412/412.
+- **Waiting on Design, not done:** QA-R1-1 (the 1100 "Chats read" tile breaks "…in the last / read / Stopped…"; the
+  exact break comes from Design) and the "Settings › Reading" (screen, view model, boards) against "Settings ›
+  Look and reading" (help/accounts.md) wording. Apply both as one more small commit when the rulings arrive.
+- What a successor would get wrong untold: the assistant's global facts ("Nobody is waiting.", "Nobody is past the
+  target") are unchanged and ignore the cap, exactly as they ignore a signed-out account; the cap fact sits
+  under the location only.
+
 ## 2026-12-08 — R1 complete on the branch: five help pictures in, holding for QA's runs
 
 - 0964d4f: the five help pictures (accounts, account-detail, settings-look-and-reading, needs, lost-login),
