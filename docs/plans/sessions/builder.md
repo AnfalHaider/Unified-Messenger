@@ -4,6 +4,18 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 (rulings applied) — Design's tile and wording rulings, and the assistant's "nobody" facts
+
+- The commit after d6767c8: QA-R1-1 the Chats read tile, one wording at every width (known: unit "of 1,412", note
+  "in the last read · stopped at the limit set in Settings"; fallback: unit "at least", note "in the last read; the
+  saved list holds more"); QA-R1-4 the health line says "Settings › Look and reading"; the assistant makes none of
+  its "nobody"/zero facts while any account is capped (the per-account fact stands alone; positive counts still
+  said; control test); account-detail.jpg retaken. Proof: typecheck exit 0; npm test 413/413. Nothing waits on
+  Design any more.
+- Not decided here: the assistant treats "any account capped" as in scope for every global fact; it has no location
+  filter, as the signed-out line has none. If Design wants the zero facts to return for a location whose accounts are
+  all uncapped, that is a per-location rule and a new decision.
+
 ## 2026-12-08 (after QA's runs) — Design's and QA's follow-ups in one commit; two items wait on Design
 
 - d6767c8, on top of 1578cd8 (QA's two runs green there: typecheck 0, node 410/410, smoke 36 passed twice, axe 0):
