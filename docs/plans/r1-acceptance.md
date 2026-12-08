@@ -2,7 +2,7 @@
 
 Written by UM · QA on 2026-11-29, before Builder's code, from the signed drawing at `um-builder-read-cap`
 @ 301dd06 (`docs/design/v6-read-cap/README.md`, its word table and the eight boards under `shots/`) and
-Design's help lines (shared note `design-read-cap-help-wording-2026-11-07.md`). Owner approved the drawing on
+Design's help lines (in the repository since e08ee87: `docs/design/v6-read-cap-help/help-wording.md`). Owner approved the drawing on
 2026-11-29 ("Yes, build it", in the Chief of Staff chat; board Q1). This is the list Builder builds towards and
 the list QA runs on Builder's branch before anything reaches `dev`. Every check gets PASS, FAIL or UNKNOWN,
 with the evidence beside it; a FAIL becomes a numbered finding in the shape at the end.
@@ -89,7 +89,7 @@ The tests exist on the branch before the code; the check is that they are unchan
 | D2 | `help/account-detail.md` | first bullet gains "1,000 of 1,412" / "at least 1,000"; third bullet gains the **Read stopped at its limit** fourth line, "a note, not a fault" | — | |
 | D3 | `help/settings.md` | the **Chats each WhatsApp read takes in** bullet replaced with Design's: by case, "one step up" or "2,000", over 2,000 stays out, saved list not counted, kept on this PC | — | |
 | D4 | `help/line.md` | the headline paragraph and the **Needs you** bullet gaining **Read limit** and "whatever location the title bar is filtered to" | — | |
-| D5 | `help/lost-login.md` | the **Good reads** bullet: "214 good reads, all stopped at the limit", the detail, "never shown as one that stopped" | — | |
+| D5 | `help/lost-login.md` | the **Good reads** bullet: the example "16 good reads" and "32 good reads, all stopped at the limit" (the help-pictures seed's counts, 814455e; if the shoot's own passes change the picture's figures, the help takes the picture's figure and Builder says so), the detail, "never shown as one that stopped" | — | |
 | D6 | Words kept out of help | `grep -i "cap\b\|capped\|truncat\|instance" help/*.md` = 0 new hits (the screen and the help both say "read stopped at its limit") | — | |
 | D7 | Pictures | `npm run help:shots` retakes `accounts`, `account-detail`, `settings-look-and-reading`, `needs`, `lost-login` from invented data with one capped WhatsApp account; each shows the mark; no real name or number | — | |
 | D8 | Help test | the suite's help test still finds every page and loads every picture | — | |
