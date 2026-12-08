@@ -55,6 +55,16 @@ export function capHeadline(accountName: string, cap: ReadCap): string {
     : `${accountName} is read up to ${n(cap.limit)} chats, so its ${n(beyond)} oldest conversations are not on this line.`;
 }
 
+/** The assistant's fact for a capped account, in the shape of its signed-out line: what is read, and what is not
+ *  counted. The assistant chooses among facts and the app shows them word for word, so a location whose account was
+ *  read to its limit cannot be answered "nobody is waiting" as if the whole inbox had been seen. */
+export function capFact(accountName: string, cap: ReadCap): string {
+  const beyond = capBeyond(cap);
+  return beyond === null
+    ? `${accountName} is read up to ${n(cap.limit)} chats, and its saved list holds more than this; the older conversations are not counted.`
+    : `${accountName} is read up to ${n(cap.limit)} chats, so its ${n(beyond)} oldest conversations are not counted.`;
+}
+
 /** The Accounts grid cell, under "N waiting". */
 export function capCell(cap: ReadCap): string {
   const beyond = capBeyond(cap);

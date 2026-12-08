@@ -24,7 +24,7 @@ import type { History } from '../core/history.ts';
 import { buildReport, weekEnding, type Report } from '../core/report.ts';
 import { explain } from '../core/reply-need.ts';
 import { awaitingChats, awaitingSplit, lastCaptured, notCustomerWhy, setAside, type Judge, type Snapshots } from '../core/snapshot.ts';
-import { CAP_HEALTH_TITLE, capCell, capHeadline, capHealthDetail, capNeedsDetail, capNeedsTitle, capSentence, capState, type ReadCap } from '../core/read-cap.ts';
+import { CAP_HEALTH_TITLE, capCell, capFact, capHeadline, capHealthDetail, capNeedsDetail, capNeedsTitle, capSentence, capState, type ReadCap } from '../core/read-cap.ts';
 import type { Overrides } from '../core/awaiting-overrides.ts';
 import type { CloudState } from '../core/cloud-auth.ts';
 import type { OwnerView, WorkspaceState } from './workspace.ts';
@@ -244,6 +244,8 @@ export interface ReadCapRow {
   settings: string;
   needsTitle: string;
   needsDetail: string;
+  /** The assistant's fact for this account (core/read-cap.ts), whole: it names the account itself. */
+  fact: string;
 }
 
 export interface UiState {
@@ -399,7 +401,7 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
     return [{
       accountId: a.id, accountName: a.name, location: a.location, inScope: inScope(a.location, ctx.scope ?? null),
       headline: capHeadline(a.name, cap).slice(a.name.length), settings: capSentence(a.name, cap).slice(a.name.length),
-      needsTitle: capNeedsTitle(a.name, cap), needsDetail: capNeedsDetail(cap),
+      needsTitle: capNeedsTitle(a.name, cap), needsDetail: capNeedsDetail(cap), fact: capFact(a.name, cap),
     }];
   });
 
@@ -646,7 +648,7 @@ function detailFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
       // A read that stopped at the limit says what the inbox held ("1,000 of 1,412"), or "at least" when the fallback
       // could not count it. The tone stays neutral: the mark is words, not a colour.
       cap
-        ? { label: 'Chats read', value: figure(cap.limit), unit: cap.held === null ? 'at least, in the last read' : `of ${figure(cap.held)} in the last read`, note: 'Stopped at the limit set in Settings', tone: 'neutral' }
+        ? { label: 'Chats read', value: figure(cap.limit), unit: cap.held === null ? 'in the last read; the saved list holds more' : `of ${figure(cap.held)} in the last read`, note: 'Stopped at the limit set in Settings', tone: 'neutral' }
         : { label: 'Chats read', value: String(snap?.chats.length ?? 0), unit: 'in the last read', note: snap ? describeFreshness(snap.capturedAt, ctx.now).text : 'Never read', tone: 'neutral' },
     ] : [],
     daily: reads ? dailyResponse(times, [account.id], target, { days: 7, now: ctx.now }).map((d) => ({ label: d.label, median: Math.round(d.medianMinutes), count: d.count })) : [],

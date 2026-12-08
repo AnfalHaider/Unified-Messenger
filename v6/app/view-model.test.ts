@@ -73,7 +73,8 @@ test('the fallback reader’s cap says at least, never a total', () => {
   s.f11.capped = { limit: 1000, held: null };
   const state = build(s, ctx({ route: 'account-detail', visible: 'f11' }));
   const chats = state.detail!.figures.find((f) => f.label === 'Chats read')!;
-  assert.equal(`${chats.value} ${chats.unit}`, '1,000 at least, in the last read');
+  assert.equal(`${chats.value} ${chats.unit}`, '1,000 in the last read; the saved list holds more', 'Design’s unit for the fallback tile');
+  assert.equal(chats.note, 'Stopped at the limit set in Settings');
   assert.doesNotMatch(JSON.stringify(state.readCaps), /of \d/);
   assert.match(state.readCaps[0].settings, /how many more its inbox holds is not known/);
 });

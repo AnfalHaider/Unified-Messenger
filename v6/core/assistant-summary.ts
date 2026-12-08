@@ -17,6 +17,9 @@ export interface SummaryInput {
   setAside: { why: string }[];
   setAsideTotal: number;
   accounts: { name: string; channel: string; location: string; signedOut: boolean; counted: boolean; reads: boolean }[];
+  /** Accounts whose last read stopped at the owner's limit (core/read-cap.ts), each with its fact already made. Absent
+   *  or empty means none is known to be capped: an old snapshot is unknown and says nothing. */
+  readCaps?: { accountName: string; location: string; fact: string }[];
   modules: { name: string; status: string; tone: string }[];
 }
 
@@ -71,9 +74,12 @@ export function buildFacts(s: SummaryInput, now: Date, maxCustomers = 25): Fact[
   });
   for (const { loc, here, late: l } of perLocation) {
     const channels = [...new Set(here.map((r) => r.channel))].map((c) => `${here.filter((r) => r.channel === c).length} on ${CHANNEL[c] ?? c}`).join(', ');
-    add(here.length
-      ? `${loc}: ${plural(here.length, 'customer', 'customers')} waiting (${channels}), ${l} past the target; the longest wait there is ${here[0].customer}, ${durationText(here[0].waited)}.`
-      : `${loc}: nobody is waiting.`);
+    // An account read only to its limit has not been seen whole, so "nobody is waiting" cannot be said of its location:
+    // the chats read have nobody waiting, and the older ones were never looked at. One fact per capped account says so.
+    const capped = (s.readCaps ?? []).filter((r) => where(r.location) === loc);
+    if (here.length) add(`${loc}: ${plural(here.length, 'customer', 'customers')} waiting (${channels}), ${l} past the target; the longest wait there is ${here[0].customer}, ${durationText(here[0].waited)}.`);
+    else if (!capped.length) add(`${loc}: nobody is waiting.`);
+    for (const r of capped) add(`${loc}: ${r.fact}`);
   }
   if (perLocation.length > 1) {
     const most = [...perLocation].sort((a, b) => b.here.length - a.here.length)[0];
