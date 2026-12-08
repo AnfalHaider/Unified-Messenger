@@ -46,7 +46,6 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97` and the sessi
 | R1 | "Log and lesson written?" asked of Builder at the R1 hand-off (Builder's log names no lesson yet) | UM · Librarian |
 | R7 | A Reports/digest footnote for the read cap, only if the owner wants one; deferred by design | UM · Design |
 | R5 | The title bar at 1100 (drawn before built); waits for the owner to want it | UM · Researcher → Design → Builder |
-| — | Three lessons from the month nobody had written: the marks sync that listed the whole collection (R4); a figure in a picture must come from data that survives the shoot (QA's seed); a shared file committed with another session's edits in it (the board collision) | UM · Librarian |
 
 ## Not on the board yet (for Chief of Staff to row or strike)
 
@@ -107,4 +106,5 @@ words in the Answer column.
 | Researcher at the usage limit; §5.11 | Researcher's note 2026-11-07; the owner line is Q7 |
 | Title bar wraps at 1100 | R5 |
 | Salon wording in the render library | `df7a985`, `b253350` |
+| Three lessons from the month nobody had written | `5281263` (a poll that lists the whole collection, R4), `02ffbe6` (a figure in a picture must survive the shoot), `acd993e` (a shared file is re-read and diffed before it is committed) |
 | Re-read Meta's per-message charge | R14 read Meta's own file (`bf728bc`); see "Not on the board yet" for the roadmap text |

@@ -4,6 +4,27 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 — Re-brief, R1 lessons check, register audit, digest, three lessons
+
+- Woken by Chief of Staff (the 9 Nov re-brief was cut by the usage limit); start ritual run, rules restated in one
+  paragraph, no second confirmation. Four docs commits and three lesson files, each its own commit, none pushed.
+- R1 sign-off sent to Chief of Staff against `1578cd8` on `um-builder-read-cap` (read-only; I ran no tests): nine
+  lessons applied, one gap (`line.jpg`, which Design has since ruled joins the set), one miss (the assistant's facts in
+  `core/assistant-summary.ts` do not name a capped account while saying "nobody is waiting"; Chief of Staff rules
+  whether it is added in R1 or becomes its own row).
+- `434bd91`: the register audited against the board: every line a board row or question, three owner questions that
+  sit in logs with no board question listed for Chief of Staff, the owner's answers of 29 Nov and 7-8 Dec in a
+  decisions trail with their words and dates, and the closed lines with evidence.
+- `b1455ac`: the digest entry for 29 Nov to 8 Dec in `docs/memory/claude/log.md`. `mem.ps1 check` before it: CHECK OK.
+- Lessons: `5281263` (the whole-collection poll and the free quota, R4), `02ffbe6` (a figure in a help picture must
+  survive the shoot), `acd993e` (re-read and diff a shared file before committing it; the duplicate R8 rows). The third
+  rests on the duplicate rows in git; the sweep-in commit Chief of Staff described is not in the repository as far as I
+  could find, and the lesson says so. `check` after them: CHECK OK, 122 lessons.
+- Open for me: ask "log and lesson written?" of Builder at the R1 hand-off; send each working session the lessons and
+  decisions that apply at its next task start. Nothing needed from the owner.
+- What a successor would get wrong untold: the register is now an index into the board (no line without a row or a
+  question); the owner's words in it were typed in the Chief of Staff chat and relayed, never read by this session.
+
 ## 2026-11-07 — Register, hand-overs, lessons
 
 - b6151a0 register rewritten; Review's hand-over logged. b104950, d5bb48b (owner words as relayed; the
