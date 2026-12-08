@@ -1,12 +1,11 @@
 # Pending register
 
 Kept by UM · Librarian for UM · Chief of Staff. From 2026-12-08 the register is an index into `docs/plans/BOARD.md`:
-every line names a board row or a question (Q#, R#), or it is struck below with its evidence. A line with no board
-row is listed under "Not on the board yet" for Chief of Staff to row or strike. Words the owner typed are quoted
+every line names a board row or a question (Q#, R#), or it is struck below with its evidence. Words the owner typed are quoted
 in the decisions trail, with the date and the chat they were typed in; every one was typed in the Chief of Staff
 chat and carried here by Chief of Staff, so this session has not read the chats themselves.
 
-Audited 2026-12-08 by the Librarian against the board at `b71ea97` and the session logs under `docs/plans/sessions/`.
+Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought level with the board at `4684119` (Q19, Q20, R18, R19 added by Chief of Staff from the audit) and the session logs under `docs/plans/sessions/`.
 
 ## Waiting on the owner
 
@@ -19,7 +18,8 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97` and the sessi
 | Q9 | Roadmap §5.3: holiday dates (none recorded; the reply clock runs through every public holiday) | Settings › Opening hours |
 | Q10 | Roadmap §5.2 and §5.7: the old Co-Authored-By trailers; the v5 history import into Reports. Recommendation: leave both. | owner |
 | Q17 | A fifth shared mark, *assigned to*, built with R11 once the marks sync (R4) is fixed | owner |
-| R4 | Which lane for the marks sync (`list 429`): seven options in `docs/research/stale-reads-and-marks-sync-2026-11-29.md` B.4. The board says "the owner decides the lane" but holds no question for it. | owner, via Chief of Staff |
+| Q19 | R4's lane: the marks sync rebuilt as a changed-since query with back-off on 429 (Phase 3a of the improvement plan). HIGH: needs the owner's go, typed in Builder's chat or relayed with the exact words and date. Recommendation: approve with the plan (R16); first build after R1. | owner |
+| Q20 | May a manager's `app.log` be read the same way as the owner's, and may the A.5 check run on the owner's PC at the next disagreement between PCs? Recommendation: the check yes (Q18); a manager's log only with that manager's consent | owner |
 | R16 | Approve the improvement plan (`docs/plans/improvement-plan-2026-12.md`, v0; v1 follows R15) | owner |
 
 ## Waiting on a session
@@ -32,6 +32,8 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97` and the sessi
 | R1 | The Librarian's sign-off (sent 2026-12-08: nine applied, one gap, one miss) is accepted by Chief of Staff: the assistant fact for a capped account goes into R1 in Builder's post-hold commit, and `line.jpg` is Design's ruling. The Librarian records the sign-off as "applied, with one fact added in the slice" when Chief of Staff sends that commit's hash | Chief of Staff (hash), UM · Librarian (record), UM · Builder (commit) |
 | R2, R3 | `smoke.spec.ts:142` still open; the `:2095` fix landed (e1a2224); the confirming runs are folded into R1's two runs | UM · QA |
 | R6 | `release-publish.ps1` and `release-install.ps1` are UNKNOWN until the first real release | UM · Release Ops |
+| R18 | The release of `dev` into `main` with R1 and the month's docs: two green smoke runs and Design's sign-off pasted, then the owner's "release <version>" typed in Release Ops' chat. Waits for R1's merge and its two green runs. | UM · Release Ops |
+| R19 | Roadmap §5.9's Meta figure brought to R14's rate file (effective 2026-10-01), pointing at the research note | UM · QA |
 | R15 | The application audit (reader, snapshot and freshness, reports, marks sync, startup, logging, the smoke suite, performance, cookies and privacy), with `file:line` and `app.log` counts | UM · Researcher |
 | R16 | v1 of the improvement plan, after R15 | Chief of Staff |
 | R17 | Test design: written, not run (`docs/plans/test-design-2026-12-08.md`). Open for Chief of Staff: who runs the owner's-PC start and stop lines; a second reader for the live tier's scrubber before any live run; step 0 (is the loopback port reachable from the agent shell?) is UNKNOWN until run | UM · QA, Chief of Staff |
@@ -46,14 +48,6 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97` and the sessi
 | R1 | "Log and lesson written?" asked of Builder at the R1 hand-off (Builder's log names no lesson yet) | UM · Librarian |
 | R7 | A Reports/digest footnote for the read cap, only if the owner wants one; deferred by design | UM · Design |
 | R5 | The title bar at 1100 (drawn before built); waits for the owner to want it | UM · Researcher → Design → Builder |
-
-## Not on the board yet (for Chief of Staff to row or strike)
-
-| What | Source |
-|---|---|
-| The merge of `dev` into `main` and the next release, with two green smoke runs beside it. Promised since 2026-11-07; no row. | this register, 2026-11-07 |
-| Owner questions that sit in Researcher's log with no board question: whether a manager's `app.log` may be read the same way as the owner's; whether to run the A.5 check (newest `lastActivity` against `capturedAt` per account in `snapshot.json`) at the next disagreement between PCs | `sessions/researcher.md`, 2026-11-29 |
-| Roadmap §5.9 still carries the September Meta figure; R14 (`bf728bc`) read Meta's own rate file, effective 2026-10-01 (Pakistan USD list rates). Whether §5.9 should cite it is for QA's roadmap check. | `sessions/researcher.md`, 2026-12-07 |
 
 ## Risks
 
@@ -107,4 +101,4 @@ words in the Answer column.
 | Title bar wraps at 1100 | R5 |
 | Salon wording in the render library | `df7a985`, `b253350` |
 | Three lessons from the month nobody had written | `5281263` (a poll that lists the whole collection, R4), `02ffbe6` (a figure in a picture must survive the shoot), `acd993e` (a shared file is re-read and diffed before it is committed) |
-| Re-read Meta's per-message charge | R14 read Meta's own file (`bf728bc`); see "Not on the board yet" for the roadmap text |
+| Re-read Meta's per-message charge | R14 read Meta's own file (`bf728bc`); the roadmap text is board row R19 |
