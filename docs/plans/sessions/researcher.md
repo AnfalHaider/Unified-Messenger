@@ -4,6 +4,26 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 — R15: application audit written (feeds R16)
+
+- On the owner's typed word relayed by Chief of Staff 2026-12-08 ("research the current application, identify all
+  weaklinks and issues"). Read-only. Five code readers (readers; figures; sync and membership; lifecycle, logging and
+  privacy; smoke suite) plus my own `app.log` counts and data-folder sizes through Win32_Process (`log-*.ps1`,
+  `datafolder.ps1`, `orphans.ps1` in the scratchpad); ids only, counts only; no manager's log; nothing written under
+  the owner's data folder.
+- Note: `docs/research/app-audit-2026-12-08.md`. Board: R15 line added. I re-read the code behind the items marked ✔
+  (RD1, SN5, FG1, FG4, SY3, SY10, SY11); the rest are the readers' reports with their cited lines.
+- One line each. The owner PC's app watched about 68 hours in 79 days (113 starts, median 19.7 min, 35 with no quit
+  line): "reports empty after days off" is the normal state (FG1–FG3, LC5). Instagram answered threads stay "waiting"
+  up to 7 days (RD1). The line is cut to 60 rows before the location filter (SN5). "Today" tiles are lifetime figures
+  (FG4). Marks: `list 429` 1,178 plus a second 429 path in the workspace check (594), only 300 marks read, a failed
+  read blocks the push, nothing on screen (SY1–SY4). A limited-access admin's push can wipe other PCs' logins (SY10).
+  Four removed accounts left partition folders (about 87 MB, LC18). The suspended-workspace poll runs every minute
+  (SY15). The `:142` flake still has no known cause (TS1). The "44 and 46 empty reads" were not reproduced.
+- Needed from the owner: nothing new; Q20 (a manager's log) still decides how far the marks items can be weighed.
+- Not done: memory and per-read duration on 12 accounts (Q18 guardrails), the orphan partitions' contents, Firestore's
+  real mark count, Q15 depth measurement (parked).
+
 ## 2026-12-07 — R14 (Q16): the Cloud API route, wacrm as the WhatsApp module — research note written
 
 - On the owner's words relayed by Chief of Staff 2026-12-07 ("Yes, analyze it … research first"). Web reads plus counts
