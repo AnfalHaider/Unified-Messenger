@@ -4,6 +4,16 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 (later) — R1 lessons sign-off closed: applied, with one fact added in the slice
+
+- Final tip `06ab317` on `um-builder-read-cap`, read in the diff against `1578cd8` (I ran no tests; Builder's log pastes
+  typecheck 0 and `npm test` 413/413, QA's two runs on the tip are the last gate). The miss is closed: `capFact` in
+  `core/read-cap.ts`, one fact per capped account in `core/assistant-summary.ts` under its location, and every
+  "nobody"/zero fact withheld while any account is capped, with three tests (a capped account gets a fact and its
+  location is never told "nobody is waiting"; no zero fact while any is capped; an unknown cap adds none). `line.jpg` is
+  in and Design signed. Builder noted the one thing left undecided: the withholding is global, not per location.
+- "Log and lesson written?" sent to Builder. Its slice log is the top of `docs/plans/sessions/builder.md`.
+
 ## 2026-12-08 — Re-brief, R1 lessons check, register audit, digest, three lessons
 
 - Woken by Chief of Staff (the 9 Nov re-brief was cut by the usage limit); start ritual run, rules restated in one

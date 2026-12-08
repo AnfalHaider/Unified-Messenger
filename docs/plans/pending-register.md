@@ -26,10 +26,9 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 
 | Board | What | Session |
 |---|---|---|
-| R1 | Retake and commit `line.jpg` (Design's ruling, 2026-12-08: it joins the set, six pictures, because `help/line.md` describes the headline sentence) | UM · Builder |
 | R1 | The built screens at 1100 × 700 and in dark: account-detail, Needs you and Settings, light and dark, from the help-shots seed, for Design to rule on (Design signed 1440 light; 1100 and dark UNKNOWN) | UM · QA, then UM · Design |
 | R1 | Acceptance checks A–F and the two smoke runs in Builder's worktree, after Chief of Staff says "Builder held, tip <hash>" (Builder reports the branch final at 1578cd8) | UM · QA |
-| R1 | The Librarian's sign-off (sent 2026-12-08: nine applied, one gap, one miss) is accepted by Chief of Staff: the assistant fact for a capped account goes into R1 in Builder's post-hold commit, and `line.jpg` is Design's ruling. The Librarian records the sign-off as "applied, with one fact added in the slice" when Chief of Staff sends that commit's hash | Chief of Staff (hash), UM · Librarian (record), UM · Builder (commit) |
+| R1 | Lessons-applied sign-off: **applied, with one fact added in the slice** (Librarian, 2026-12-08, against the final tip `06ab317` on `um-builder-read-cap`: `capFact` in `core/read-cap.ts`, `core/assistant-summary.ts`, three new tests; `line.jpg` in, Design signed). QA's two runs on `06ab317` are the last gate before Chief of Staff merges | UM · QA, Chief of Staff |
 | R2, R3 | `smoke.spec.ts:142` still open; the `:2095` fix landed (e1a2224); the confirming runs are folded into R1's two runs | UM · QA |
 | R6 | `release-publish.ps1` and `release-install.ps1` are UNKNOWN until the first real release | UM · Release Ops |
 | R18 | The release of `dev` into `main` with R1 and the month's docs: two green smoke runs and Design's sign-off pasted, then the owner's "release <version>" typed in Release Ops' chat. Waits for R1's merge and its two green runs. | UM · Release Ops |
@@ -45,7 +44,7 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 | Board | Promise | By |
 |---|---|---|
 | R1 | Merge `um-builder-read-cap` into `dev` after QA, Design, the Librarian and Chief of Staff's own diff read | Chief of Staff |
-| R1 | "Log and lesson written?" asked of Builder at the R1 hand-off (Builder's log names no lesson yet) | UM · Librarian |
+| R1 | "Log and lesson written?" asked of Builder 2026-12-08 at the R1 hand-off (its slice log is written; a lesson, if any, is Builder's to name) | UM · Builder |
 | R7 | A Reports/digest footnote for the read cap, only if the owner wants one; deferred by design | UM · Design |
 | R5 | The title bar at 1100 (drawn before built); waits for the owner to want it | UM · Researcher → Design → Builder |
 
