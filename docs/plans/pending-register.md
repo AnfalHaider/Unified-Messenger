@@ -5,7 +5,7 @@ every line names a board row or a question (Q#, R#), or it is struck below with 
 in the decisions trail, with the date and the chat they were typed in; every one was typed in the Chief of Staff
 chat and carried here by Chief of Staff, so this session has not read the chats themselves.
 
-Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought level with the board at `4684119` (Q19, Q20, R18, R19 added by Chief of Staff from the audit) and the session logs under `docs/plans/sessions/`. Refreshed 2026-12-09 at `2bf5c66`: R1 merged (`acc4d3f`), R16 approved, R18 prepared by Release Ops (`9589a8c`), Phase 1 starting.
+Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought level with the board at `4684119` (Q19, Q20, R18, R19 added by Chief of Staff from the audit) and the session logs under `docs/plans/sessions/`. Refreshed 2026-12-09 at `361cb6b`: R1 merged (`acc4d3f`), R16 approved, 6.3.0 published (`b25df00`), the Phase 1 drawing approved (Q22) and the build (R20) started.
 
 ## Waiting on the owner
 
@@ -20,19 +20,16 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 | Q17 | A fifth shared mark, *assigned to*, built with R11 once the marks sync (R4) is fixed | owner |
 | Q19 | R4's lane: the marks sync rebuilt as a changed-since query with back-off on 429 (Phase 3a of the improvement plan). HIGH: needs the owner's go, typed in Builder's chat or relayed with the exact words and date. Recommendation: approve with the plan (R16); first build after R1. | owner |
 | Q20 | May a manager's `app.log` be read the same way as the owner's, and may the A.5 check run on the owner's PC at the next disagreement between PCs? Recommendation: the check yes (Q18); a manager's log only with that manager's consent | owner |
-| Q21 | Start with Windows, hidden to the tray, switchable, on every member's PC (audit LC5; Phase 0 and Phase 1 of the improvement plan name it). Recommendation: yes, with a Settings switch | owner |
-| R18 | "release v6.3.0", typed in Release Ops' chat with QA's two green runs and Design's sign-off pasted in the same message. Not yet asked: those texts are not in yet | owner, in Release Ops' chat |
-| R16 Phase 1 | Approve the Phase 1 drawing (honesty on screen, one round), once Design has drawn it. Not yet drawn | owner, relayed by Chief of Staff |
+| Q21 | Start with Windows, hidden to the tray, switchable, on every member's PC (audit LC5; Phase 0 and Phase 1 of the improvement plan name it). Recommendation: yes, with a Settings switch | owner. Fact (Chief of Staff, 2026-12-09): the app had not run on the owner's PC from 29 Nov until the 6.3.0 install | owner |
 
 ## Waiting on a session
 
 | Board | What | Session |
 |---|---|---|
-| R1 (F5) | F5 landed on `dev` as `fecbb25`; R18's run A is in progress, and two green runs are the bar (`smoke.spec.ts:142` is still unexplained) | UM · QA |
 | R2, R3 | `smoke.spec.ts:142` still open; the `:2095` fix landed (e1a2224); the confirming runs are folded into R18's two runs | UM · QA |
 | R6 | `release-publish.ps1` and `release-install.ps1` are UNKNOWN until the first real release | UM · Release Ops |
-| R18 | Release v6.3.0 in flight: Release Ops bumped the version and wrote the CHANGELOG (`9589a8c`), checklist A–B prepared, nothing released. Waits for QA's two green runs on F5's commit, Design's "R1 SIGNED at 06ab317, no drift left", then the owner's typed word (above). | UM · Release Ops |
-| Phase 1 | Design's drawing of the honesty-on-screen round (improvement plan, Phase 1), both themes, 1440 and 1100; the Librarian sends the lessons and decisions at task start | UM · Design |
+| R18 | Release v6.3.0 is published (`main` `b25df00`, tag `v6.3.0`; Release Ops' commit `173cfdd` says all proof passed) and installed on the owner's PC. Closes when Researcher confirms the live read lines in `app.log` read from the installed copy | UM · Researcher, then Chief of Staff |
+| R20 | Phase 1 build, honesty on screen (MEDIUM), from the approved drawing: Builder on its branch from `dev`, then QA and Design sign-offs, the Librarian's lessons line, Chief of Staff's diff read, the merge, two green runs. QA's red baseline is `f70f4bb`; the Librarian sent Builder ten lessons and Q12, Q14, Q22 at its task start | UM · Builder, UM · QA, UM · Design |
 | R19 | Roadmap §5.9's Meta figure brought to R14's rate file (effective 2026-10-01), pointing at the research note | UM · QA |
 | R17 | Test design: written, not run (`docs/plans/test-design-2026-12-08.md`). Open for Chief of Staff: who runs the owner's-PC start and stop lines; a second reader for the live tier's scrubber before any live run; step 0 (is the loopback port reachable from the agent shell?) is UNKNOWN until run | UM · QA, Chief of Staff |
 | R8, R9, R12, R13 | Design's drawings from Researcher's notes (`docs/research/intermittent-use-2026-11-29.md`). R9 depends on Q15's depth measurement, answered "Yes, once"; no result is recorded yet. | UM · Design, UM · Researcher |
@@ -60,6 +57,7 @@ words in the Answer column.
 
 | Date | Owner's words | Decides | Board |
 |---|---|---|---|
+| 2026-12-09 | "Yes, build it" | The Phase 1 drawing, honesty on screen (`docs/design/v6-phase1-honesty/`, 15 boards, README word table with Design's five decisions and the integrity-failure rule) is approved; Builder builds it as drawn (R20) | Q22, R20 |
 | 2026-12-09 | "Yes, approve it" | Improvement plan v1 (`docs/plans/improvement-plan-2026-12.md`) approved: Phase 0 finishes what is in flight; Phase 1 (honesty on screen) starts with Design's drawing, which the owner approves before any build; later phases follow their own questions (Q15, Q19, Q21). Recorded on the board at `b54a421` | R16 |
 | 2026-12-08 | "you can use my local installation to test since it have whatsapp logged in, so the tests are realistic." | Tests may run against the owner's installation, under the guardrails as recommended (read-only through the debugging port the owner starts, after opening hours, counts and states only, nothing written under the owner's data folder, every live check written out before and logged after, no real-data picture in the repo) | Q18 |
 | 2026-12-08 | "design tests accordingly" | The test design: three tiers | R17 |
@@ -109,3 +107,4 @@ words in the Answer column.
 | Risk: Builder stopped once by the usage limit with the pictures uncommitted | The branch was read in the diff, not trusted; merged after the Chief of Staff diff read |
 | R16: v1 of the improvement plan, and the owner's approval | v1 `19bf8f0`; approved 2026-12-09, `b54a421` |
 | R15: the application audit | Done at `27859c5` (about 120 weak links in 11 areas, evidence and the ranked ten); board line and Researcher's log committed with it |
+| R16 Phase 1: the drawing approval | Q22, "Yes, build it", 2026-12-09 (`361cb6b`) |
