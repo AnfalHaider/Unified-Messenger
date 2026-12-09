@@ -103,6 +103,29 @@ One word per thing, the same on every screen, in the support report and in what 
 - **After waking from sleep:** reads and alerts wait until the store reports ready, **60 s at least and 90 s at most**
   before the 5-minute not-ready clock may start. "Reading in a minute" must stay true if the store takes two.
 
+## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
+
+**N and the backoff.** N = 5 minutes, one constant, and a failure is declared when the episode has lasted *at least* N
+(exactly N is a failure). A page that did not load, or crashed, is reopened after 15 s, then 1 min, then every 5 min
+(the ceiling); never two reloads inside one interval; a good load resets the ladder and the clock; a sleeping account
+has no timers; quitting cancels them. "Not ready" (signed in, store not built) is not on the ladder: it is the same N,
+counted in read cycles, started after the wake wait. Every Electron crash reason reloads except `clean-exit`.
+
+| Where | Words |
+|---|---|
+| Accounts, a page that did not load, counting | **Page did not load, 3 min**, ring, ink. "This PC could not reach WhatsApp. Is it online? The app tries again every minute, and after 5 minutes it counts as a failure." |
+| Accounts, the failure (load) | **Page did not load, 6 min**, warn tone. "This PC could not reach WhatsApp for 6 minutes, so its customers are not being counted. The app keeps trying every 5 minutes." |
+| Accounts, the failure (not ready) | **Reader stopped**, warn tone (drawn). The cause is in the detail. Rule: the state names what is broken: the page when the page is, the reader when the page is fine. |
+| Needs you, Readers | "**<account>: page did not load**" / "**<account>: reader stopped**" with the detail above and, for a load failure, "Last read Fri 12:21 pm." (drawn). One item per episode, and it clears on the first good read. |
+| Reading record, a load failure | **Page did not load** (×N: "Page did not load, 3 times"), tone due. "This PC could not reach the page. The app will try again in 15 seconds." |
+| Reading record, the failure | **Page did not load for 5 minutes**, tone late. "Counted as a failure. The app keeps trying every 5 minutes, and its customers are not being counted." |
+| Reading record, a retry | **Page reloaded by the app**, tone due. "The page had not loaded, or had stopped, so the app opened it again (try 2; the next is in 1 minute)." Different from today's "Page reloaded", whose "the app did not ask it to" stays true of a page that reloaded itself. |
+| Reading record, a crash, reopened | **Page stopped and reopened**, tone due. "The page stopped running, and the app opened it again." Today's "…and was opened again" is only ever true on this line. |
+| Reading record, a crash, not reopened | **Page stopped**, tone late. "The page stopped running and has not been opened again. The app will try in 15 seconds." After N: "…Counted as a failure." |
+| Health line, direction unknown (RD6) | **Not ready: who wrote last is not known yet**, never "Reader working". "WhatsApp has not said who wrote last in 12 chats, so they are not counted as waiting or as answered." The state on Accounts reads **Not ready, 2 min**, ring, like an unbuilt store, and it is the same N. |
+| Figures, a chat whose direction is unknown | Counted as neither waiting nor replied. The count carries "+" ("5+ waiting", "At least 5 customers are waiting") and the sentence says why: "**12 chats are not counted yet:** WhatsApp has not said who wrote last." The account detail's Chats read tile note reads "12 not counted yet". It never reads "caught up" while the number is above zero. |
+| Support report | `12 chats direction unknown` on the account's line, counts only. |
+
 ## Not on a screen, and must carry the same marks (non-visual surfaces)
 
 A mark that reaches the screen and not these still lets the app say "nobody" on a figure it never measured.
