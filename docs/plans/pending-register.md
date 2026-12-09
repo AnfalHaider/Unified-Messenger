@@ -5,7 +5,7 @@ every line names a board row or a question (Q#, R#), or it is struck below with 
 in the decisions trail, with the date and the chat they were typed in; every one was typed in the Chief of Staff
 chat and carried here by Chief of Staff, so this session has not read the chats themselves.
 
-Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought level with the board at `4684119` (Q19, Q20, R18, R19 added by Chief of Staff from the audit) and the session logs under `docs/plans/sessions/`.
+Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought level with the board at `4684119` (Q19, Q20, R18, R19 added by Chief of Staff from the audit) and the session logs under `docs/plans/sessions/`. Refreshed 2026-12-09 at `2bf5c66`: R1 merged (`acc4d3f`), R16 approved, R18 prepared by Release Ops (`9589a8c`), Phase 1 starting.
 
 ## Waiting on the owner
 
@@ -20,21 +20,21 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 | Q17 | A fifth shared mark, *assigned to*, built with R11 once the marks sync (R4) is fixed | owner |
 | Q19 | R4's lane: the marks sync rebuilt as a changed-since query with back-off on 429 (Phase 3a of the improvement plan). HIGH: needs the owner's go, typed in Builder's chat or relayed with the exact words and date. Recommendation: approve with the plan (R16); first build after R1. | owner |
 | Q20 | May a manager's `app.log` be read the same way as the owner's, and may the A.5 check run on the owner's PC at the next disagreement between PCs? Recommendation: the check yes (Q18); a manager's log only with that manager's consent | owner |
-| R16 | Approve the improvement plan (`docs/plans/improvement-plan-2026-12.md`, v0; v1 follows R15) | owner |
+| Q21 | Start with Windows, hidden to the tray, switchable, on every member's PC (audit LC5; Phase 0 and Phase 1 of the improvement plan name it). Recommendation: yes, with a Settings switch | owner |
+| R18 | "release v6.3.0", typed in Release Ops' chat with QA's two green runs and Design's sign-off pasted in the same message. Not yet asked: those texts are not in yet | owner, in Release Ops' chat |
+| R16 Phase 1 | Approve the Phase 1 drawing (honesty on screen, one round), once Design has drawn it. Not yet drawn | owner, relayed by Chief of Staff |
 
 ## Waiting on a session
 
 | Board | What | Session |
 |---|---|---|
-| R1 | The built screens at 1100 × 700 and in dark: account-detail, Needs you and Settings, light and dark, from the help-shots seed, for Design to rule on (Design signed 1440 light; 1100 and dark UNKNOWN) | UM · QA, then UM · Design |
-| R1 | Acceptance checks A–F and the two smoke runs in Builder's worktree, after Chief of Staff says "Builder held, tip <hash>" (Builder reports the branch final at 1578cd8) | UM · QA |
-| R1 | Lessons-applied sign-off: **applied, with one fact added in the slice** (Librarian, 2026-12-08, against the final tip `06ab317` on `um-builder-read-cap`: `capFact` in `core/read-cap.ts`, `core/assistant-summary.ts`, three new tests; `line.jpg` in, Design signed). QA's two runs on `06ab317` are the last gate before Chief of Staff merges | UM · QA, Chief of Staff |
-| R2, R3 | `smoke.spec.ts:142` still open; the `:2095` fix landed (e1a2224); the confirming runs are folded into R1's two runs | UM · QA |
+| R1 (F5) | QA's smoke test for the read-cap slice, written in the shared checkout and not committed (93 lines in `v6/tests/smoke.spec.ts`, per Release Ops' log); lands on `dev`, runs once alone, then R18's two green runs include it | UM · QA |
+| R2, R3 | `smoke.spec.ts:142` still open; the `:2095` fix landed (e1a2224); the confirming runs are folded into R18's two runs | UM · QA |
 | R6 | `release-publish.ps1` and `release-install.ps1` are UNKNOWN until the first real release | UM · Release Ops |
-| R18 | The release of `dev` into `main` with R1 and the month's docs: two green smoke runs and Design's sign-off pasted, then the owner's "release <version>" typed in Release Ops' chat. Waits for R1's merge and its two green runs. | UM · Release Ops |
+| R18 | Release v6.3.0 in flight: Release Ops bumped the version and wrote the CHANGELOG (`9589a8c`), checklist A–B prepared, nothing released. Waits for QA's two green runs on F5's commit, Design's "R1 SIGNED at 06ab317, no drift left", then the owner's typed word (above). | UM · Release Ops |
+| Phase 1 | Design's drawing of the honesty-on-screen round (improvement plan, Phase 1), both themes, 1440 and 1100; the Librarian sends the lessons and decisions at task start | UM · Design |
 | R19 | Roadmap §5.9's Meta figure brought to R14's rate file (effective 2026-10-01), pointing at the research note | UM · QA |
 | R15 | The application audit (reader, snapshot and freshness, reports, marks sync, startup, logging, the smoke suite, performance, cookies and privacy), with `file:line` and `app.log` counts | UM · Researcher |
-| R16 | v1 of the improvement plan, after R15 | Chief of Staff |
 | R17 | Test design: written, not run (`docs/plans/test-design-2026-12-08.md`). Open for Chief of Staff: who runs the owner's-PC start and stop lines; a second reader for the live tier's scrubber before any live run; step 0 (is the loopback port reachable from the agent shell?) is UNKNOWN until run | UM · QA, Chief of Staff |
 | R8, R9, R12, R13 | Design's drawings from Researcher's notes (`docs/research/intermittent-use-2026-11-29.md`). R9 depends on Q15's depth measurement, answered "Yes, once"; no result is recorded yet. | UM · Design, UM · Researcher |
 | R11 | Resumed after Q16. Researcher's write budget is in; blocked on R4's lane and on the privacy page and `site/site.test.ts` being re-pinned before any code | UM · Researcher → Design |
@@ -43,8 +43,7 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 
 | Board | Promise | By |
 |---|---|---|
-| R1 | Merge `um-builder-read-cap` into `dev` after QA, Design, the Librarian and Chief of Staff's own diff read | Chief of Staff |
-| R1 | "Log and lesson written?" asked of Builder 2026-12-08 at the R1 hand-off (its slice log is written; a lesson, if any, is Builder's to name) | UM · Builder |
+| Phase 4 | Align `package-lock.json`'s own version field once, deliberately (Release Ops' 6.3.0 Phase A; carried by the plan in `2bf5c66`) | UM · Builder, in Phase 4 |
 | R7 | A Reports/digest footnote for the read cap, only if the owner wants one; deferred by design | UM · Design |
 | R5 | The title bar at 1100 (drawn before built); waits for the owner to want it | UM · Researcher → Design → Builder |
 
@@ -53,7 +52,6 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 | Board | Risk | Watched by |
 |---|---|---|
 | R2 | `smoke.spec.ts:142` is unexplained, so one green smoke run clears nothing; two are the bar (`v6-the-quit-helper-has-57-call-sites-across-37-tests`) | UM · QA |
-| R1 | Builder's log (2026-11-29, "Usage limit reached mid-step") shows the build stopped once by the usage limit, with the pictures uncommitted; the branch reads clean at 1578cd8, and a commit made after a limit stop is read in the diff, not trusted | Chief of Staff |
 
 ## Decisions trail
 
@@ -63,6 +61,7 @@ words in the Answer column.
 
 | Date | Owner's words | Decides | Board |
 |---|---|---|---|
+| 2026-12-09 | "Yes, approve it" | Improvement plan v1 (`docs/plans/improvement-plan-2026-12.md`) approved: Phase 0 finishes what is in flight; Phase 1 (honesty on screen) starts with Design's drawing, which the owner approves before any build; later phases follow their own questions (Q15, Q19, Q21). Recorded on the board at `b54a421` | R16 |
 | 2026-12-08 | "you can use my local installation to test since it have whatsapp logged in, so the tests are realistic." | Tests may run against the owner's installation, under the guardrails as recommended (read-only through the debugging port the owner starts, after opening hours, counts and states only, nothing written under the owner's data folder, every live check written out before and logged after, no real-data picture in the repo) | Q18 |
 | 2026-12-08 | "design tests accordingly" | The test design: three tiers | R17 |
 | 2026-12-08 | "draft a detailed plan for improvement, including what we just discussed and sync" | The improvement plan | R16 |
@@ -101,3 +100,12 @@ words in the Answer column.
 | Salon wording in the render library | `df7a985`, `b253350` |
 | Three lessons from the month nobody had written | `5281263` (a poll that lists the whole collection, R4), `02ffbe6` (a figure in a picture must survive the shoot), `acd993e` (a shared file is re-read and diffed before it is committed) |
 | Re-read Meta's per-message charge | R14 read Meta's own file (`bf728bc`); the roadmap text is board row R19 |
+
+## Closed 2026-12-09, with evidence
+
+| Was | Closed because |
+|---|---|
+| R1: Design's rulings at 1100 and dark; QA's acceptance checks A–F and two runs; the lessons-applied sign-off; Chief of Staff's diff read; the merge | Merged into `dev` as `acc4d3f`; board R1 DONE and roadmap §5.10 carry the sha (`fd44a97`); sign-off line "applied, with one fact added" is in `3c0200f`, the lesson in `df07014`. The two smoke runs that count now are R18's |
+| "Log and lesson written?" asked of Builder at the R1 hand-off | Builder's slice log is written and it named the lesson, `v6-a-read-completeness-mark-must-reach-every-surface-that-says-nobody` (`df07014`) |
+| Risk: Builder stopped once by the usage limit with the pictures uncommitted | The branch was read in the diff, not trusted; merged after the Chief of Staff diff read |
+| R16: v1 of the improvement plan, and the owner's approval | v1 `19bf8f0`; approved 2026-12-09, `b54a421` |
