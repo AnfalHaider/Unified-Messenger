@@ -106,11 +106,13 @@ function Palette({ state, nav }: ScreenProps) {
 // ---- needs you ----------------------------------------------------------------------------------------------
 
 export const needsCount = (state: ScreenProps['state']) =>
-  state.accounts.filter((a) => a.signedOut).length + state.modules.filter((m) => m.tone === 'late').length;
+  state.accounts.filter((a) => a.signedOut).length + state.modules.filter((m) => m.tone === 'late').length + state.readCaps.length;
 
 function NeedsYou({ state, nav }: ScreenProps) {
   const signedOut = state.accounts.filter((a) => a.signedOut);
   const broken = state.modules.filter((m) => m.tone === 'late' || m.tone === 'due');
+  // Every capped account, whatever location the title bar is filtered to, as the sign-ins are. Ink, not a colour.
+  const caps = state.readCaps;
   return (
     <aside className="drawer" aria-label="Needs you">
       <h3>Needs you</h3>
@@ -130,7 +132,15 @@ function NeedsYou({ state, nav }: ScreenProps) {
           <Btn onClick={() => { nav.open(null); nav.go('reader', null, m.id); }}>Details</Btn>
         </div>
       ))}
-      {signedOut.length === 0 && broken.length === 0 && (
+      {caps.length > 0 && <h4>Read limit</h4>}
+      {caps.map((r) => (
+        <div key={r.accountId} className="todo">
+          <span style={{ color: 'var(--ink-2)' }}><Icon name="more" size={18} /></span>
+          <span><b>{r.needsTitle}</b><span>{r.needsDetail}</span></span>
+          <Btn onClick={() => { nav.open(null); nav.go('settings', null, 'Look and reading'); }}>Settings</Btn>
+        </div>
+      ))}
+      {signedOut.length === 0 && broken.length === 0 && caps.length === 0 && (
         <div className="todo" style={{ gridTemplateColumns: '22px 1fr' }}><span style={{ color: 'var(--ok)' }}><Icon name="check" size={18} /></span><span><b>Nothing needs you</b><span>Every account is signed in and every reader is working.</span></span></div>
       )}
     </aside>

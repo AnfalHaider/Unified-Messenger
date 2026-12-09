@@ -2,6 +2,7 @@
 // of guessing. Counts and outcomes only: never a customer name, a number or message text — this is the same rule as
 // `app.log`, because these lines are shown on screen and could be read out to support.
 import { durationText } from './duration.ts';
+import { capReadWords, type ReadCap } from './read-cap.ts';
 
 export type Outcome = 'read' | 'empty' | 'not-ready' | 'signed-out' | 'signed-in' | 'failed' | 'awake' | 'asleep' | 'reload' | 'page-gone';
 
@@ -15,6 +16,8 @@ export interface ReadEvent {
   waiting: number | null;
   /** Where the reader stopped, in the reader's own words: 'no-store', 'bridge-absent', 'empty'. */
   stage: string | null;
+  /** Whether a good read stopped at the owner's limit (core/read-cap.ts). Absent when the page said nothing. */
+  capped?: ReadCap | null;
 }
 
 export type Events = Record<string, ReadEvent[]>;
@@ -57,9 +60,12 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const minutesText = durationText;
 
 function readDetail(e: ReadEvent): string {
-  const chats = e.chats === null ? 'The page answered' : `${plural(e.chats, 'chat')} read`;
+  // A read that stopped at the limit says what the inbox held ("1,000 of 1,412 chats read"), or "at least" when the
+  // fallback reader could not count it; a read that reached the end is never shown as one that stopped.
+  const chats = e.capped ? capReadWords(e.capped) : e.chats === null ? 'The page answered' : `${plural(e.chats, 'chat')} read`;
   return e.waiting === null ? `${chats}.` : `${chats}, ${e.waiting} waiting.`;
 }
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const STOPPED: Record<string, string> = {
   'no-store': 'The page was signed in, but its own data had not been built yet.',
@@ -70,9 +76,10 @@ const STOPPED: Record<string, string> = {
 /** One event as a line. `count` is how many identical reads it stands for. */
 function line(e: ReadEvent, count: number): TimelineItem {
   switch (e.outcome) {
+    // A capped read is a good read (tone ok). A run of them is its own group, so the title can say so of all of them.
     case 'read': return count > 1
-      ? { at: e.at, tone: 'ok', title: `${count} good reads`, detail: `The last saw ${readDetail(e).toLowerCase()}` }
-      : { at: e.at, tone: 'ok', title: 'Good read', detail: readDetail(e) };
+      ? { at: e.at, tone: 'ok', title: e.capped ? `${count} good reads, all stopped at the limit` : `${count} good reads`, detail: `The last saw ${readDetail(e).toLowerCase()}` }
+      : { at: e.at, tone: 'ok', title: e.capped ? 'Good read, stopped at the limit' : 'Good read', detail: sentence(readDetail(e)) };
     case 'signed-out': return { at: e.at, tone: 'late', title: 'Sign-in screen', detail: 'The login screen replaced the page. Marked as needing a sign-in, and its figures are hidden rather than counted as zero.' };
     case 'signed-in': return { at: e.at, tone: 'ok', title: 'Signed in again', detail: 'The page is being read again.' };
     case 'not-ready': return { at: e.at, tone: 'due', title: count > 1 ? `Not ready, ${count} times` : 'Reader not ready', detail: e.stage ? STOPPED[e.stage] ?? `The reader stopped at ${e.stage}.` : 'The reader was not ready yet.' };
@@ -90,7 +97,8 @@ function collapse(list: ReadEvent[]): TimelineItem[] {
   const items: TimelineItem[] = [];
   for (let i = 0; i < list.length;) {
     let n = 1;
-    while (i + n < list.length && list[i + n].outcome === list[i].outcome && list[i + n].stage === list[i].stage) n++;
+    // Capped and uncapped reads never share a group, so "all stopped at the limit" is true by construction.
+    while (i + n < list.length && list[i + n].outcome === list[i].outcome && list[i + n].stage === list[i].stage && !list[i + n].capped === !list[i].capped) n++;
     items.push(line(list[i + n - 1], n));
     i += n;
   }

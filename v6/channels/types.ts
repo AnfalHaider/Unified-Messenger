@@ -4,6 +4,7 @@
 // A module is deliberately data, not behaviour: strings of page script plus a pure parser. It touches no
 // files, no network and no Electron, which is what makes it testable against made-up page output.
 import type { ChatEntry } from '../core/chat-entry.ts';
+import type { ReadCap } from '../core/read-cap.ts';
 
 export interface ReadResult {
   entries: ChatEntry[];
@@ -18,6 +19,11 @@ export interface ReadResult {
   notReady?: boolean;
   /** What the page said about its own state, for the log. A stage name, never anything a customer wrote. */
   stage?: string;
+  /**
+   * Whether the read stopped at the owner's limit (core/read-cap.ts): the cap when it did, null when the page said
+   * it reached the end, and absent when the page said nothing either way, so nothing is guessed from a count.
+   */
+  capped?: ReadCap | null;
 }
 
 /** What the page said about being signed in. Asked only when a read comes back empty. */

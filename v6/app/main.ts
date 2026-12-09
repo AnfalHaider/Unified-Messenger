@@ -27,6 +27,7 @@ import { eventsFor, readersStopped, recordEvent, type Events, type Outcome } fro
 import { forgetAccountCustomers, pruneCustomers, recordCustomers, setNote, toggleTag, type Customers } from '../core/customers.ts';
 import { addAccount, editAccount, forgetAccount, removeAccount, type AccountEdit, type NewAccount } from '../core/accounts.ts';
 import { awaitingChats, distrustColdScan, notCustomerWhy, recordRead, type Snapshots } from '../core/snapshot.ts';
+import type { ReadCap } from '../core/read-cap.ts';
 import { importFromV5 } from './first-run.ts';
 import { Engine, type ChatMessage } from './assistant.ts';
 import { MODELS } from '../core/assistant.ts';
@@ -262,7 +263,7 @@ const views = new Map<string, WebContentsView>();
 const lastReadAt: Record<string, number> = {};
 const lastUsedAt: Record<string, number> = {};
 /** What the previous read of this account saw, so a lost login can say what happened just before it. */
-const lastRead: Record<string, { chats: number; awaiting: number; at: number }> = {};
+const lastRead: Record<string, { chats: number; awaiting: number; at: number; capped?: ReadCap | null }> = {};
 /** Accounts whose last read found a sign-in screen. Their figures are hidden on screen, never guessed. */
 const signedOut = new Set<string>();
 /** Per channel, not per account: a reader that breaks breaks for every account on that channel. */
@@ -417,10 +418,11 @@ function plainError(e: unknown): string {
 /** One line of an account's own record of what its reads did. Counts and outcomes only, like `app.log`, because
  *  these lines are shown on the lost-login and reader screens. Saved as it goes, so a sign-out at midnight is still
  *  explained in the morning. */
-function remember(a: Account, outcome: Outcome, o: { chats?: number | null; waiting?: number | null; stage?: string | null } = {}) {
+function remember(a: Account, outcome: Outcome, o: { chats?: number | null; waiting?: number | null; stage?: string | null; capped?: ReadCap | null } = {}) {
   recordEvent(events, {
     account: a.id, channel: a.channel, at: Date.now(), outcome,
     chats: o.chats ?? null, waiting: o.waiting ?? null, stage: o.stage ?? null,
+    ...(o.capped === undefined ? {} : { capped: o.capped }),
   });
   saveJson(FILE.events, events);
 }
@@ -434,11 +436,12 @@ async function readAccount(a: Account, reason: string) {
   try {
     const raw = await pageAnswer<unknown>(view, module.scan(config.settings.readLimits));
     // parse never throws: a page that changed shape costs this read, and the loop moves to the next account.
-    const { entries, skipped, awaitingInferred, notReady, stage } = module.parse(raw);
+    const { entries, skipped, awaitingInferred, notReady, stage, capped } = module.parse(raw);
     lastReadAt[a.id] = now;
     if (entries.length) {
       const prior = snapshots[a.id]?.chats;
-      recordRead(snapshots, times, a.id, entries, now);
+      // The cap travels as the page reported it: the cap, null for reached-the-end, absent when it said nothing.
+      recordRead(snapshots, times, a.id, entries, now, now, capped);
       // The day's record, by the same waiting rule as the line: overrides and the closed-chat setting apply.
       // A history file edited into a strange shape costs the day's record, never the read or the reader's health.
       try {
@@ -463,10 +466,13 @@ async function readAccount(a: Account, reason: string) {
       signedOut.delete(a.id);
       recordHealth(a.channel, true);
       const waiting = entries.filter((c) => c.awaiting).length;
-      lastRead[a.id] = { chats: entries.length, awaiting: waiting, at: now };
+      lastRead[a.id] = { chats: entries.length, awaiting: waiting, at: now, capped };
       if (wasSignedOut) remember(a, 'signed-in');
-      remember(a, 'read', { chats: entries.length, waiting });
-      log({ event: 'read', account: a.id, channel: a.channel, reason, chats: entries.length, awaiting: waiting, skipped, awaitingInferred, ...(stage === 'saved-list' ? { source: 'saved-list' } : {}) });
+      remember(a, 'read', { chats: entries.length, waiting, capped });
+      // A read that stopped at the limit says so in the log too, as counts: the limit and what the inbox held (null
+      // when the fallback could only say "more"). A read that reached the end carries neither.
+      log({ event: 'read', account: a.id, channel: a.channel, reason, chats: entries.length, awaiting: waiting, skipped, awaitingInferred,
+        ...(stage === 'saved-list' ? { source: 'saved-list' } : {}), ...(capped ? { limit: capped.limit, held: capped.held } : {}) });
       saveJson(FILE.snapshot, snapshots);
       saveJson(FILE.times, times);
       saveJson(FILE.history, history);
@@ -1167,7 +1173,7 @@ app.whenReady().then(async () => {
           return {
             id: a.id, name: a.name, channel: a.channel, location: a.location,
             awake: views.has(a.id), signedOut: signedOut.has(a.id),
-            lastReadAt: last?.at ?? null, chats: last?.chats ?? null, waiting: last?.awaiting ?? null,
+            lastReadAt: last?.at ?? null, chats: last?.chats ?? null, waiting: last?.awaiting ?? null, capped: last?.capped,
             recent: eventsFor(events, a.id).slice(-12).map((e) => e.outcome),
           };
         }),

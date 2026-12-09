@@ -17,6 +17,9 @@ export interface SummaryInput {
   setAside: { why: string }[];
   setAsideTotal: number;
   accounts: { name: string; channel: string; location: string; signedOut: boolean; counted: boolean; reads: boolean }[];
+  /** Accounts whose last read stopped at the owner's limit (core/read-cap.ts), each with its fact already made. Absent
+   *  or empty means none is known to be capped: an old snapshot is unknown and says nothing. */
+  readCaps?: { accountName: string; location: string; fact: string }[];
   modules: { name: string; status: string; tone: string }[];
 }
 
@@ -37,19 +40,25 @@ export function buildFacts(s: SummaryInput, now: Date, maxCustomers = 25): Fact[
   const fig = (label: string) => s.figures.find((f) => f.label === label);
   const facts: string[] = [];
   const add = (text: string) => facts.push(text);
+  // An account read only to its limit has not been seen whole, so every "none" and "zero" fact below is a claim about
+  // an inbox nobody looked at in full, and is not made while any account is capped. The per-account fact stands alone
+  // (core/read-cap.ts capFact), as a signed-out account's line does. What WAS seen is still said: a positive count is true.
+  const unseen = (s.readCaps ?? []).length > 0;
 
   add(`The current time is ${now.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true })}, and the figures were ${s.freshness.text.toLowerCase()}.`);
   add(`The reply target is ${target} minutes.`);
-  add(`${plural(s.queueTotal, 'customer is', 'customers are')} waiting for a reply.`);
+  if (s.queueTotal || !unseen) add(`${plural(s.queueTotal, 'customer is', 'customers are')} waiting for a reply.`);
   for (const [channel, name] of Object.entries(CHANNEL)) {
     const n = s.queue.filter((r) => r.channel === channel).length;
-    if (n || channel !== 'whatsappbusiness') add(`${plural(n, 'customer is', 'customers are')} waiting on ${name}.`);
+    if ((n || channel !== 'whatsappbusiness') && (n || !unseen)) add(`${plural(n, 'customer is', 'customers are')} waiting on ${name}.`);
   }
-  add(late.length ? `${plural(late.length, 'customer is', 'customers are')} past the ${target}-minute target: ${list(late)}.` : `Nobody is past the ${target}-minute target.`);
-  add(due.length ? `${plural(due.length, 'customer', 'customers')} will pass the target within 5 minutes: ${list(due)}.` : 'Nobody will pass the target in the next 5 minutes.');
-  add(within.length ? `${plural(within.length, 'customer is', 'customers are')} still within the target: ${list(within)}.` : 'Nobody waiting is still within the target.');
+  // `addOr` says the positive fact when there is one, and the "none" fact only when everything was seen.
+  const addOr = (positive: string | null, none: string) => { if (positive) add(positive); else if (!unseen) add(none); };
+  addOr(late.length ? `${plural(late.length, 'customer is', 'customers are')} past the ${target}-minute target: ${list(late)}.` : null, `Nobody is past the ${target}-minute target.`);
+  addOr(due.length ? `${plural(due.length, 'customer', 'customers')} will pass the target within 5 minutes: ${list(due)}.` : null, 'Nobody will pass the target in the next 5 minutes.');
+  addOr(within.length ? `${plural(within.length, 'customer is', 'customers are')} still within the target: ${list(within)}.` : null, 'Nobody waiting is still within the target.');
   const longest = s.queue[0];
-  add(longest ? `The longest wait is ${longest.customer}, ${durationText(longest.waited)}, on ${longest.accountName} at ${where(longest.location)}.` : 'Nobody is waiting.');
+  addOr(longest ? `The longest wait is ${longest.customer}, ${durationText(longest.waited)}, on ${longest.accountName} at ${where(longest.location)}.` : null, 'Nobody is waiting.');
 
   const onTime = fig('Answered on time'), reply = fig('First reply'), caught = fig('Caught up');
   add(onTime && onTime.value !== '—' ? `Today ${onTime.value}% of measured replies were within the target (${onTime.note}).` : 'No replies have been measured yet today, so there is no on-time figure.');
@@ -71,9 +80,12 @@ export function buildFacts(s: SummaryInput, now: Date, maxCustomers = 25): Fact[
   });
   for (const { loc, here, late: l } of perLocation) {
     const channels = [...new Set(here.map((r) => r.channel))].map((c) => `${here.filter((r) => r.channel === c).length} on ${CHANNEL[c] ?? c}`).join(', ');
-    add(here.length
-      ? `${loc}: ${plural(here.length, 'customer', 'customers')} waiting (${channels}), ${l} past the target; the longest wait there is ${here[0].customer}, ${durationText(here[0].waited)}.`
-      : `${loc}: nobody is waiting.`);
+    // An account read only to its limit has not been seen whole, so "nobody is waiting" cannot be said of its location:
+    // the chats read have nobody waiting, and the older ones were never looked at. One fact per capped account says so.
+    const capped = (s.readCaps ?? []).filter((r) => where(r.location) === loc);
+    if (here.length) add(`${loc}: ${plural(here.length, 'customer', 'customers')} waiting (${channels}), ${l} past the target; the longest wait there is ${here[0].customer}, ${durationText(here[0].waited)}.`);
+    else if (!capped.length) add(`${loc}: nobody is waiting.`);
+    for (const r of capped) add(`${loc}: ${r.fact}`);
   }
   if (perLocation.length > 1) {
     const most = [...perLocation].sort((a, b) => b.here.length - a.here.length)[0];

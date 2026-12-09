@@ -5,6 +5,7 @@ import { Fragment, useState } from 'react';
 import { Icon, type IconName } from '../icons.tsx';
 import { bridge, Btn, Check, Chip, Headline, Panel, Seg, SettingRow, Stepper, Toggle, type ScreenProps } from '../parts.tsx';
 import { durationText } from '../../core/duration.ts';
+import { STEPS } from '../../core/read-cap.ts';
 import { updateSentence } from '../../core/update.ts';
 import type { UiState } from '../../app/view-model.ts';
 import { NOTE_MAX } from '../../app/workspace.ts';
@@ -79,8 +80,13 @@ function Look({ state }: ScreenProps) {
             <Stepper label="backlog" value={s.backlogAfterDays} options={[1, 3, 7, 14, 30]} format={(d) => `${d} day${d === 1 ? '' : 's'}`} onChange={(v) => set({ backlogAfterDays: v })} />
           </SettingRow>
           <SettingRow title="Chats each WhatsApp read takes in"
-            detail="How far back a read looks. Higher sees older conversations and costs a little more time on every pass; Instagram has no such number, because its page holds only the top threads of Primary.">
-            <Stepper label="chats per WhatsApp read" value={s.readLimits.whatsappChats} options={[100, 250, 500, 1000, 1500, 2000]}
+            detail={<>
+              How far back a read looks. Higher sees older conversations and costs a little more time on every pass; Instagram has no such number, because its page holds only the top threads of Primary.
+              {/* While an account's last read stopped at this number, the row says so: one sentence per account, on its own line. */}
+              {/* The row's own bold is block-level (its title); the account name sits inline in the sentence, as drawn. */}
+              {state.readCaps.map((r) => <span key={r.accountId} style={{ display: 'block' }}><b style={{ display: 'inline', fontSize: 'inherit', whiteSpace: 'nowrap' }}>{r.accountName}</b>{r.settings}</span>)}
+            </>}>
+            <Stepper label="chats per WhatsApp read" value={s.readLimits.whatsappChats} options={STEPS}
               format={(n) => `${n} chats`} onChange={(v) => set({ readLimits: { ...s.readLimits, whatsappChats: v } })} />
           </SettingRow>
           <SettingRow title="Leave out chats that ended themselves" detail="A last message like “ok thanks” is not someone waiting.">

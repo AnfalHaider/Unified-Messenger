@@ -9,6 +9,10 @@ Every account, arranged by location and channel, with whether each one is being 
 One row per location, one column per channel. Each account shows its state:
 
 - **Reading**: signed in and read every minute. The number is how many are waiting.
+- **Read stopped at 1,000 chats**: shown under a WhatsApp account's count when its last read took in only as
+  many chats as the limit allows and its inbox holds more. The oldest conversations past that number are not
+  counted: not waiting, not backlog, not in reports. The account is still being read, so its state stays
+  **Reading**. Raise **Chats each WhatsApp read takes in** under Settings › Look and reading.
 - **Asleep**: the page is closed to save memory; it wakes when you open it.
 - **Sign in needed**: the page is asking for a login, so its customers are not being counted. Press **Sign in**.
 - **Reader not working**: the channel's page changed and the app cannot read it. See [Channel readers](help:reader).

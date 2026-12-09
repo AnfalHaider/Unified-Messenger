@@ -772,6 +772,10 @@
     conversations.sort(function (a, b) {
       return new Date(b.lastActivityTimestampUtc) - new Date(a.lastActivityTimestampUtc);
     });
+    // What the inbox held and what one read may take, recorded BEFORE the cut: a read that stopped at the limit
+    // must never look like one that reached the end (1,000 of 1,412 is not 1,000 of 1,000).
+    scanDiag.limit = maxChats;
+    scanDiag.held = conversations.length;
     if (conversations.length > maxChats) {
       conversations = conversations.slice(0, maxChats);
     }

@@ -4,6 +4,98 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-08 (rulings applied) — Design's tile and wording rulings, and the assistant's "nobody" facts
+
+- The commit after d6767c8: QA-R1-1 the Chats read tile, one wording at every width (known: unit "of 1,412", note
+  "in the last read · stopped at the limit set in Settings"; fallback: unit "at least", note "in the last read; the
+  saved list holds more"); QA-R1-4 the health line says "Settings › Look and reading"; the assistant makes none of
+  its "nobody"/zero facts while any account is capped (the per-account fact stands alone; positive counts still
+  said; control test); account-detail.jpg retaken. Proof: typecheck exit 0; npm test 413/413. Nothing waits on
+  Design any more.
+- Not decided here: the assistant treats "any account capped" as in scope for every global fact; it has no location
+  filter, as the signed-out line has none. If Design wants the zero facts to return for a location whose accounts are
+  all uncapped, that is a per-location rule and a new decision.
+
+## 2026-12-08 (after QA's runs) — Design's and QA's follow-ups in one commit; two items wait on Design
+
+- d6767c8, on top of 1578cd8 (QA's two runs green there: typecheck 0, node 410/410, smoke 36 passed twice, axe 0):
+  the assistant fact per capped account (`capFact` in core/read-cap.ts, `readCaps[].fact` on the view model,
+  core/assistant-summary.ts adds it under the account's location and no longer says "nobody is waiting" of that
+  location; unknown or no cap adds nothing; two new tests); the fallback tile unit "in the last read; the saved
+  list holds more" with its test; line.jpg retaken as the sixth picture; roadmap.md §5.10 marked built in R1 and
+  the §6 sentence rewritten (QA-R1-2; Chief of Staff adds the merge sha); the Settings stepper reads STEPS.
+  Proof: typecheck exit 0; npm test 412/412.
+- **Waiting on Design, not done:** QA-R1-1 (the 1100 "Chats read" tile breaks "…in the last / read / Stopped…"; the
+  exact break comes from Design) and the "Settings › Reading" (screen, view model, boards) against "Settings ›
+  Look and reading" (help/accounts.md) wording. Apply both as one more small commit when the rulings arrive.
+- What a successor would get wrong untold: the assistant's global facts ("Nobody is waiting.", "Nobody is past the
+  target") are unchanged and ignore the cap, exactly as they ignore a signed-out account; the cap fact sits
+  under the location only.
+
+## 2026-12-08 — R1 complete on the branch: five help pictures in, holding for QA's runs
+
+- 0964d4f: the five help pictures (accounts, account-detail, settings-look-and-reading, needs, lost-login),
+  retaken with `npm run help:shots` from QA's seed and each looked at before the commit. The shoot did not race
+  this time (account-detail shows the account, not "Choose an account"). The lost-login picture shows "16 good
+  reads" then "32 good reads, all stopped at the limit · The last saw 1,000 of 1,412 chats read, 8 waiting."
+  The other seventeen pictures the shoot rewrites differ only by re-encoding and were discarded.
+- Code tip before this log commit: 786780e, plus the pictures. Proof on the final tree: typecheck exit 0; npm test
+  410/410 (pasted to Chief of Staff). Holding for QA's checks and two smoke runs; no writes in the worktree.
+- Notes for QA and Design, not changes: the Settings stepper still reads "1000 chats" (its own format, from before
+  this slice, no separator); line.jpg also changed with the headline sentence and was left out because Design's
+  list names five pictures.
+- Deviations from the lists, unchanged, all one line each at Design's sign-off: the fallback sentences are derived
+  from Design's rule in core/read-cap.ts; the fallback figure tile reads "1,000 · at least, in the last read".
+
+## 2026-11-29 (later) — Usage limit reached mid-step: pictures not yet committed
+
+- Since the entry below: dev merged twice (dbc0a68 with QA's seed f02db50/814455e, e1a2224 and the acceptance
+  list d462f72; 7d1778f with Design's help-wording e08ee87). 69501d9: Design's three sign-off words (fallback
+  health line "older conversations"; single capped read "Good read, stopped at the limit"; lost-login help
+  examples 16 and 32) and acceptance A11/C3 (support report bare numbers: "1000 of 1412 chats, 145 waiting ·
+  stopped at the limit"). 786780e: two things the first pictures showed — the Settings sentence's account
+  name inline (the row's bold is block-level), and the Reader working line counts the limit, not the seeded
+  snapshot's length. Last proof: typecheck exit 0; npm test 410/410. Tip 786780e, tree clean.
+- **Left undone: the five help pictures.** `npm run help:shots` ran twice. The first set was right except the
+  two fixes above (the lost-login picture reads "16 good reads" then "32 good reads, all stopped at the
+  limit · The last saw 1,000 of 1,412 chats read, 8 waiting."; the Needs you, Accounts and account pictures
+  show the mark). The second set, after the fixes, captured "Choose an account" for account-detail.jpg (the
+  shoot raced the detail screen; it finished in 4.6 s against 10 s), so the whole set was discarded with
+  `git checkout -- v6/help/shots`, nothing committed. Next session: run `npm run help:shots` once more, open
+  account-detail.jpg, settings-look-and-reading.jpg, needs.jpg, accounts.jpg and lost-login.jpg before
+  committing, and commit all retaken pictures in one commit; then typecheck and node --test pasted, tip to
+  Chief of Staff, then HOLD for QA's two runs in this worktree.
+- What a successor would get wrong untold: do not commit a picture set without looking at account-detail.jpg
+  first; `npm run help:shots` is not `npm run smoke` and is Builder's to run; the fallback wording and the
+  tile's "at least, in the last read" are accepted deviations noted for Design.
+
+## 2026-11-29 — Read-cap slice built (R1): four code commits, help text in, pictures waiting on QA's seed
+
+- Q1 approved: owner, 2026-11-29, in the Chief of Staff chat, "Yes, build it" (board Q1). Start ritual done:
+  dev merged at a21be8a, roster and board read, `npm install` in the worktree (QA's runs were over).
+- Commits on `um-builder-read-cap`, each with typecheck and `node --test` in its body:
+  0e67f9a reader (core/read-cap.ts; bridge `held`/`limit` before the cut; fallback `max + 1`; `capped` on
+  ReadResult) · c707df7 main (snapshot keeps the cap, undefined = unknown; reading record groups capped reads;
+  app.log `limit`/`held` counts only; support report) · 99cd66b screens (view model `readCaps` rows with every
+  surface's words; headline follows the filter, Needs you "Read limit" does not; Accounts cell; figure
+  "1,000 of 1,412"; fourth health line with the three-dot mark; Settings sentence per account;
+  app/view-model.test.ts new) · 1d8df1a help text (Design's lines verbatim in accounts, account-detail,
+  settings, line, lost-login). Last proof: typecheck exit 0, tests 410 pass 410, vite build ok.
+- Where the build differs from the lists: the fallback's sentences for the headline, cell, Needs you detail
+  and health line are derived from Design's rule ("the saved list holds more than this"), not given word for
+  word; the fallback's figure tile reads "1,000 · at least, in the last read". Two of my own tests from
+  aa54dd2 were tightened (explicit null for reached-the-end; case-insensitive "at least"). All in
+  core/read-cap.ts and view-model.ts, one line each to change at Design's sign-off.
+- Open: the five help pictures (`npm run help:shots`) need one capped WhatsApp account in QA's
+  help-screenshots seed (tests/smoke.spec.ts ~1367, `'main-wa'`: add `capped: { limit: 1000, held: 1412 }`;
+  a few `read` events with the same object would show the capped group on the reading record). Asked QA
+  2026-11-29; no reply yet. Then: QA's checks, Design's sign-off against docs/design/v6-read-cap, Librarian's
+  lessons check, Chief of Staff's diff read, merge to dev.
+- What a successor would get wrong untold: `AccountSnapshot.capped` absent means unknown and must stay
+  absent (never default it to null); the Needs you badge counts `readCaps` from the whole queue, not the
+  60 drawn rows; the help never says "cap"; the line boards in docs/design/v6-read-cap still show the old
+  lib.js sample strings (df7a985) and are retaken only after merge, as agreed.
+
 ## 2026-11-08 — Read-cap slice: drawing signed, tests first, no product code
 
 - Worktree `.claude/worktrees/um-builder-read-cap`, branch `um-builder-read-cap` cut from dev @ ff2869a,

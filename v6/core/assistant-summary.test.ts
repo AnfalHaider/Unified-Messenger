@@ -57,6 +57,51 @@ test('every figure is worked out here, one to a fact, with the names beside the 
   ]) assert.ok(texts.includes(line), `missing: ${line}`);
 });
 
+test('an account read to its limit gets a fact, and its location is never told “nobody is waiting”', () => {
+  // North branch has nobody waiting in the chats read; its WhatsApp account stopped at the limit with more behind it.
+  const north = { accountName: 'North branch WhatsApp', location: 'North branch', fact: 'North branch WhatsApp is read up to 1,000 chats, so its 412 oldest conversations are not counted.' };
+  const queue = [row('Sample Customer D', 'Main branch', 'whatsapp', 3180, 'late')];
+  const capped = buildFacts(input({ queue, queueTotal: 1, readCaps: [north] }), NOW).map((f) => f.text);
+  assert.ok(capped.includes(`North branch: ${north.fact}`), 'the fact is there, in the signed-out line’s shape');
+  assert.ok(!capped.includes('North branch: nobody is waiting.'), 'an unseen inbox cannot be called empty');
+  // Control: the same queue with nothing capped still says it, so the rule above is the cap's doing.
+  const plain = buildFacts(input({ queue, queueTotal: 1 }), NOW).map((f) => f.text);
+  assert.ok(plain.includes('North branch: nobody is waiting.'));
+  // A location with people waiting keeps its waiting fact, and gains the capped one beside it.
+  const both = buildFacts(input({ readCaps: [{ ...north, accountName: 'Main branch WhatsApp', location: 'Main branch', fact: 'Main branch WhatsApp is read up to 1,000 chats, so its 412 oldest conversations are not counted.' }] }), NOW).map((f) => f.text);
+  assert.ok(both.some((t) => t.startsWith('Main branch: 4 customers waiting')));
+  assert.ok(both.includes('Main branch: Main branch WhatsApp is read up to 1,000 chats, so its 412 oldest conversations are not counted.'));
+});
+
+test('while any account is capped, no “nobody” or zero fact is made about an inbox that was not seen whole', () => {
+  const cap = { accountName: 'Main branch WhatsApp', location: 'Main branch', fact: 'Main branch WhatsApp is read up to 1,000 chats, so its 412 oldest conversations are not counted.' };
+  const none = (readCaps: SummaryInput['readCaps']) => buildFacts(input({ queue: [], queueTotal: 0, readCaps }), NOW).map((f) => f.text);
+  const capped = none([cap]);
+  for (const said of [
+    'Nobody is waiting.', 'Nobody is past the 15-minute target.', 'Nobody will pass the target in the next 5 minutes.',
+    'Nobody waiting is still within the target.', '0 customers are waiting for a reply.', '0 customers are waiting on WhatsApp.',
+    '0 customers are waiting on Instagram.', 'Main branch: nobody is waiting.',
+  ]) assert.ok(!capped.includes(said), `must not be said of an unseen inbox: ${said}`);
+  assert.ok(capped.includes(`Main branch: ${cap.fact}`), 'the per-account fact stands alone');
+  // Control: the very same empty queue, nothing capped, says all of them, so the rule above is the cap's doing.
+  const plain = none(undefined);
+  for (const said of ['Nobody is waiting.', 'Nobody is past the 15-minute target.', '0 customers are waiting for a reply.', 'Main branch: nobody is waiting.']) {
+    assert.ok(plain.includes(said), `an uncapped empty queue still says: ${said}`);
+  }
+  // What was seen is still said: a positive count is true of the chats read.
+  const seen = buildFacts(input({ readCaps: [cap] }), NOW).map((f) => f.text);
+  assert.ok(seen.includes('5 customers are waiting for a reply.'));
+  assert.ok(seen.includes('3 customers are past the 15-minute target: Sample Customer D, Sample Customer K, Sample Customer H.'));
+});
+
+test('an unknown cap, or none, adds no fact', () => {
+  for (const readCaps of [undefined, []]) {
+    const texts = buildFacts(input({ queue: [], queueTotal: 0, readCaps }), NOW).map((f) => f.text);
+    assert.ok(!texts.some((t) => t.includes('read up to')), 'an old snapshot says nothing about the cap');
+    assert.ok(texts.includes('North branch: nobody is waiting.'));
+  }
+});
+
 test('customer facts carry their customer, figures do not', () => {
   const facts = buildFacts(input(), NOW);
   assert.equal(facts.find((f) => f.id === 'C1')?.customer, 'Sample Customer D');

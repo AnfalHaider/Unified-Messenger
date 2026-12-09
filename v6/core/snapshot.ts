@@ -5,13 +5,20 @@ import type { ChatEntry } from './chat-entry.ts';
 import { isSuppressed, type Override, type Overrides } from './awaiting-overrides.ts';
 import { classify, type ReplyNeedVerdict } from './reply-need.ts';
 import { observe, type ResponseTimes } from './response-times.ts';
+import type { ReadCap } from './read-cap.ts';
 
 const DAY = 86_400_000;
 // A chat is carried as waiting on an unconfirmed read only while it is this recent, so one whose reply we
 // never saw cannot stay on the list forever.
 const STICKY_MAX_AGE_MS = 7 * DAY;
 
-export interface AccountSnapshot { capturedAt: number; chats: ChatEntry[] }
+export interface AccountSnapshot {
+  capturedAt: number;
+  chats: ChatEntry[];
+  /** Whether the read stopped at the owner's limit (core/read-cap.ts): the cap, null when it reached the end, and
+   *  absent on a snapshot written before this existed or by a page that said nothing — unknown, never "not capped". */
+  capped?: ReadCap | null;
+}
 /** accountId → its latest read. Times are epoch milliseconds. */
 export type Snapshots = Record<string, AccountSnapshot>;
 
@@ -52,11 +59,13 @@ export function notCustomerWhy(account: string, chat: ChatEntry, judge: Judge): 
 }
 
 /** Stores a fresh read and feeds response times the post-sticky state, so they measure real transitions. */
-export function recordRead(snapshots: Snapshots, times: ResponseTimes, account: string, incoming: ChatEntry[], capturedAt: number, now = capturedAt) {
+export function recordRead(snapshots: Snapshots, times: ResponseTimes, account: string, incoming: ChatEntry[], capturedAt: number, now = capturedAt, capped?: ReadCap | null) {
   const id = account.trim();
   if (!id) return;
   const chats = keepAwaitingUntilReplied(snapshots[id]?.chats, incoming, now);
-  snapshots[id] = { capturedAt, chats };
+  // The cap belongs to this read alone: it is stored as the page reported it, and left absent when the page said
+  // nothing, so a cap never outlives the read that saw it and nothing is guessed from a count.
+  snapshots[id] = capped === undefined ? { capturedAt, chats } : { capturedAt, chats, capped };
   for (const c of chats) observe(times, id, c.conversationKey, c.awaiting, c.lastMessageFromMe, c.lastActivity, now);
 }
 

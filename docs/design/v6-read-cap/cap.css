@@ -1,0 +1,21 @@
+/* Today beside the proposal. Everything else comes from ../v6-front-desk/app.css and more.css. */
+.pair { display: grid; gap: 18px; scroll-margin-top: 64px; }
+.pair > header { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 32px; align-items: end; }
+.pair h2 { font: 650 26px/1.15 var(--display); letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+.pair > header p { margin: 0; color: var(--ink-2); font-size: 14.5px; max-width: 70ch; }
+.pair .size { font-size: 12.5px; font-weight: 600; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 10px; }
+.side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.side > div { display: grid; gap: 8px; }
+.side .tag { font-size: 12.5px; font-weight: 600; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+.side .tag.now::before, .side .tag.next::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
+.side .tag.next::before { background: var(--ink); }
+.frame { aspect-ratio: auto; }
+/* Inside a board: the grid keeps its rows at the small size instead of squeezing them, and the Needs you
+   drawer sits above the line's tokens, as it does in the app. */
+.board .board-grid { flex: none; }
+.board .drawer { z-index: 5; }
+/* Picture mode (?shots=1): every frame at its board's real size, nothing scaled, nothing side by side. */
+.shots .page { max-width: none; padding: 24px; gap: 32px; }
+.shots .intro, .shots .contents { display: none; }
+.shots .side { grid-template-columns: 1fr; }
+.shots .frame { box-shadow: none; border-radius: 0; }

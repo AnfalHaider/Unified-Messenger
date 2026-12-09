@@ -24,6 +24,7 @@ import type { History } from '../core/history.ts';
 import { buildReport, weekEnding, type Report } from '../core/report.ts';
 import { explain } from '../core/reply-need.ts';
 import { awaitingChats, awaitingSplit, lastCaptured, notCustomerWhy, setAside, type Judge, type Snapshots } from '../core/snapshot.ts';
+import { CAP_HEALTH_TITLE, capCell, capFact, capHeadline, capHealthDetail, capNeedsDetail, capNeedsTitle, capSentence, capState, type ReadCap } from '../core/read-cap.ts';
 import type { Overrides } from '../core/awaiting-overrides.ts';
 import type { CloudState } from '../core/cloud-auth.ts';
 import type { OwnerView, WorkspaceState } from './workspace.ts';
@@ -223,8 +224,28 @@ export interface AccountDetail {
   /** Median first reply per local day, oldest first, with the target to draw against. */
   daily: { label: string; median: number; count: number }[];
   targetMinutes: number;
-  health: { tone: Tone; title: string; detail: string }[];
+  /** `icon` only where the mark is not a tone's own: the read-limit line carries the three-dot sign, in ink. */
+  health: { tone: Tone; title: string; detail: string; icon?: 'more' }[];
   queue: QueueRow[];
+}
+
+/**
+ * An account whose last read stopped at the owner's limit (core/read-cap.ts), with every surface's words already
+ * made, so the screens compute nothing. `headline` and `settings` follow the account name, which the screen draws
+ * in bold and never wraps. `inScope` is whether the title bar's location filter includes it: the headline follows
+ * that filter, Needs you and Settings do not.
+ */
+export interface ReadCapRow {
+  accountId: string;
+  accountName: string;
+  location: string;
+  inScope: boolean;
+  headline: string;
+  settings: string;
+  needsTitle: string;
+  needsDetail: string;
+  /** The assistant's fact for this account (core/read-cap.ts), whole: it names the account itself. */
+  fact: string;
 }
 
 export interface UiState {
@@ -249,7 +270,9 @@ export interface UiState {
   digest: DigestView | null;
   locations: { name: string; waiting: number; onTimePercent: number; tone: Tone; accounts: number }[];
   /** Every account. `reads` is whether its channel has a reader; `counted` whether the owner has it counted. */
-  accounts: { id: string; name: string; channel: string; location: string; waiting: number | null; signedOut: boolean; asleep: boolean; reads: boolean; counted: boolean }[];
+  accounts: { id: string; name: string; channel: string; location: string; waiting: number | null; signedOut: boolean; asleep: boolean; reads: boolean; counted: boolean; capNote: string | null }[];
+  /** Every counted, signed-in account whose last read stopped at the limit. Empty when none did or none is known. */
+  readCaps: ReadCapRow[];
   reads: boolean;
   detail: AccountDetail | null;
   /** One line per channel reader, so a channel that stopped working is named instead of averaged away. */
@@ -369,6 +392,18 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
     ? Math.round(rollup.entities.reduce((n, e) => n + e.onTimePercent, 0) / rollup.entities.length)
     : 100;
   const broken = ctx.modules.filter((m) => m.lastError && m.ok === 0);
+  // A read that stopped at the limit is said wherever the figures are, in words from one place (core/read-cap.ts).
+  // Only a counted, signed-in account: a signed-out one is already named under Sign in again, and its snapshot is
+  // history. An old snapshot with no cap field is unknown and gets no mark.
+  const readCaps: ReadCapRow[] = config.accounts.flatMap((a) => {
+    const cap = cappedOf(snapshots, a.id);
+    if (!cap || !CHANNELS[a.channel].reads || !a.professional || ctx.signedOut.has(a.id)) return [];
+    return [{
+      accountId: a.id, accountName: a.name, location: a.location, inScope: inScope(a.location, ctx.scope ?? null),
+      headline: capHeadline(a.name, cap).slice(a.name.length), settings: capSentence(a.name, cap).slice(a.name.length),
+      needsTitle: capNeedsTitle(a.name, cap), needsDetail: capNeedsDetail(cap), fact: capFact(a.name, cap),
+    }];
+  });
 
   return {
     theme: config.settings.theme,
@@ -423,7 +458,9 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
       counted: a.professional,
       signedOut: ctx.signedOut.has(a.id),
       asleep: ctx.asleep.has(a.id),
+      capNote: readCaps.some((r) => r.accountId === a.id) ? capCell(cappedOf(snapshots, a.id)!) : null,
     })),
+    readCaps,
     reads: ids.length > 0,
     detail: ctx.visible ? detailFor(config, snapshots, times, judge, ctx) : null,
     reports: ctx.route === 'reports' ? reportsFor(config, snapshots, times, judge, ctx, live) : null,
@@ -596,6 +633,8 @@ function detailFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
   queue.sort((a, b) => b.waited - a.waited);
   const pastTarget = queue.filter((q) => q.tone === 'late').length;
   const signedOut = ctx.signedOut.has(account.id);
+  const cap = signedOut ? null : cappedOf(snapshots, account.id);
+  const figure = (v: number) => v.toLocaleString('en-GB');
 
   return {
     id: account.id, name: account.name, location: account.location, channel: account.channel, reads, signedOut,
@@ -606,17 +645,25 @@ function detailFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
       { label: 'Waiting now', value: String(queue.length), unit: queue.length === 1 ? 'customer' : 'customers', note: pastTarget ? `${pastTarget} past the ${target}-minute target` : 'None past target', tone: pastTarget ? 'late' : queue.length ? 'due' : 'ok' },
       { label: 'First reply', value: stats.hasData ? stats.medianMinutes.toFixed(0) : '—', unit: 'min median', note: stats.hasData ? `${stats.sampleCount} replies measured` : 'No replies measured yet', tone: !stats.hasData ? 'neutral' : stats.medianMinutes <= target ? 'ok' : 'late' },
       { label: 'Within target', value: stats.hasData ? String(stats.slaPercent) : '—', unit: '%', note: `Target is ${target} minutes`, tone: !stats.hasData ? 'neutral' : stats.slaPercent >= 90 ? 'ok' : stats.slaPercent >= 80 ? 'due' : 'late' },
-      { label: 'Chats read', value: String(snap?.chats.length ?? 0), unit: 'in the last read', note: snap ? describeFreshness(snap.capturedAt, ctx.now).text : 'Never read', tone: 'neutral' },
+      // A read that stopped at the limit says what the inbox held ("1,000 of 1,412"), or "at least" when the fallback
+      // could not count it. One wording at every width (Design's ruling): the figure's unit is short enough never to
+      // wrap, and the note carries the rest. The tone stays neutral: the mark is words, not a colour.
+      cap
+        ? { label: 'Chats read', value: figure(cap.limit), unit: cap.held === null ? 'at least' : `of ${figure(cap.held)}`, note: cap.held === null ? 'in the last read; the saved list holds more' : 'in the last read · stopped at the limit set in Settings', tone: 'neutral' }
+        : { label: 'Chats read', value: String(snap?.chats.length ?? 0), unit: 'in the last read', note: snap ? describeFreshness(snap.capturedAt, ctx.now).text : 'Never read', tone: 'neutral' },
     ] : [],
     daily: reads ? dailyResponse(times, [account.id], target, { days: 7, now: ctx.now }).map((d) => ({ label: d.label, median: Math.round(d.medianMinutes), count: d.count })) : [],
     targetMinutes: target,
-    health: health(account.channel, reads, signedOut, ctx.asleep.has(account.id), snap?.chats.length ?? 0, snap ? describeFreshness(snap.capturedAt, ctx.now) : null),
+    health: health(account.channel, reads, signedOut, ctx.asleep.has(account.id), snap?.chats.length ?? 0, snap ? describeFreshness(snap.capturedAt, ctx.now) : null, cap),
     queue: queue.slice(0, 40),
   };
 }
 
-function health(channel: string, reads: boolean, signedOut: boolean, asleep: boolean, chats: number, freshness: { text: string; isStale: boolean } | null) {
-  const lines: { tone: Tone; title: string; detail: string }[] = [];
+/** The cap on an account's last read, or null when it reached the end or nothing is known (an old snapshot). */
+const cappedOf = (snapshots: Snapshots, id: string): ReadCap | null => (capState(snapshots[id]) === 'capped' ? snapshots[id].capped! : null);
+
+function health(channel: string, reads: boolean, signedOut: boolean, asleep: boolean, chats: number, freshness: { text: string; isStale: boolean } | null, cap: ReadCap | null = null) {
+  const lines: { tone: Tone; title: string; detail: string; icon?: 'more' }[] = [];
   if (!reads) {
     lines.push({ tone: 'neutral', title: 'No reader for this channel yet', detail: `${CHANNELS[channel as keyof typeof CHANNELS].name} has no oversight reader, so this account shows no figures rather than zeroes.` });
     return lines;
@@ -626,7 +673,10 @@ function health(channel: string, reads: boolean, signedOut: boolean, asleep: boo
     : { tone: 'ok', title: 'Signed in on this PC', detail: 'The login is kept in this account\'s own session and survives a restart.' });
   lines.push(freshness?.isStale
     ? { tone: 'due', title: 'Reads are behind', detail: `${freshness.text}. If this persists, the reader may have stopped working.` }
-    : { tone: freshness ? 'ok' : 'neutral', title: freshness ? 'Reader working' : 'Never read yet', detail: freshness ? `${chats} chats in the last read · ${freshness.text.toLowerCase()}` : 'This account has not been read since it was added.' });
+    // A capped read took exactly the limit, so the limit is the figure here: "the most one read takes" is its meaning.
+    : { tone: freshness ? 'ok' : 'neutral', title: freshness ? 'Reader working' : 'Never read yet', detail: freshness ? `${cap ? cap.limit.toLocaleString('en-GB') : chats} chats in the last read${cap ? ', the most one read takes' : ''} · ${freshness.text.toLowerCase()}` : 'This account has not been read since it was added.' });
+  // A note, not a fault: the reader is working and nobody here is late, so the mark is the three-dot sign in ink.
+  if (cap) lines.push({ tone: 'neutral', icon: 'more', title: CAP_HEALTH_TITLE, detail: capHealthDetail(cap) });
   lines.push(asleep
     ? { tone: 'neutral', title: 'Asleep', detail: 'The page is closed to save memory. Its login is kept, and it wakes when opened.' }
     : { tone: 'ok', title: 'Awake', detail: 'The page stays open so the numbers keep moving.' });

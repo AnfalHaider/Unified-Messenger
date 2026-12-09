@@ -97,3 +97,36 @@ test('a reader that failed three times running is stopped; one bad pass is not',
   put('three', 'read', 6);
   assert.deepEqual(readersStopped(events), [], 'one good read is enough to say it is reading again');
 });
+
+// ---- The read cap (roadmap 5.10). Written before the code, from Design's words in docs/design/v6-read-cap/README.md.
+
+test('a run of capped reads is its own group and says so; an uncapped run keeps its plain title', () => {
+  // Only KEEP_EVENTS (60) are kept per account, so the two runs together stay under that.
+  const events: Events = {};
+  for (let i = 0; i < 20; i++) add(events, event('wa', NOW - (60 - i) * MIN, 'read', { chats: 998, waiting: 7, capped: null }));
+  for (let i = 0; i < 30; i++) add(events, event('wa', NOW - (30 - i) * MIN, 'read', { chats: 1000, waiting: 8, capped: { limit: 1000, held: 1412 } }));
+  const items = lostLoginTimeline(events, 'wa', NOW, 5);
+  const titles = items.map((i) => i.title);
+  assert.ok(titles.includes('20 good reads'), titles.join(' | '));
+  const capped = items.find((i) => i.title === '30 good reads, all stopped at the limit');
+  assert.ok(capped, titles.join(' | '));
+  assert.equal(capped!.detail, 'The last saw 1,000 of 1,412 chats read, 8 waiting.');
+  assert.equal(capped!.tone, 'ok', 'a capped read is a good read');
+});
+
+test('a capped read from the fallback reader says at least, never a total', () => {
+  const events = add({}, event('wa', NOW - MIN, 'read', { chats: 1000, waiting: 8, capped: { limit: 1000, held: null } }));
+  const [item] = lostLoginTimeline(events, 'wa', NOW, 5);
+  assert.equal(item.title, 'Good read, stopped at the limit', 'Design’s word for a single capped read');
+  assert.match(item.detail, /at least 1,000/i);
+  assert.doesNotMatch(item.detail, /of \d/);
+  const [plain] = lostLoginTimeline(add({}, event('wa', NOW - MIN, 'read', { capped: null })), 'wa', NOW, 5);
+  assert.equal(plain.title, 'Good read');
+});
+
+// QA case 5: a failed read says nothing about the cap, neither way.
+test('a read that did not finish says nothing about the cap', () => {
+  const events = add({}, event('wa', NOW - MIN, 'failed', { stage: 'the page did not answer in time' }));
+  const [item] = lostLoginTimeline(events, 'wa', NOW, 5);
+  assert.doesNotMatch(`${item.title} ${item.detail}`, /limit|at least|of \d/);
+});

@@ -5,6 +5,7 @@
 // read and nothing else, so `parse` is asked to survive everything a broken page could hand back.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { MODULES, moduleFor } from './index.ts';
 import { looksUnsynced } from './instagram/index.ts';
 
@@ -155,4 +156,36 @@ test('Instagram: a read that did not complete is a failed read', () => {
   const r = moduleFor('instagram')!.parse(JSON.stringify({ conversations: [], diag: { stage: 'no-relay' } }));
   assert.equal(r.skipped, 1);
   assert.ok(!r.notReady);
+});
+
+// ---- The read cap (roadmap 5.10). Written before the code, from docs/design/v6-read-cap/README.md.
+
+const cappedBy = (diag: Record<string, unknown>) => {
+  const rows = JSON.parse(GOOD).conversations as unknown[];
+  return moduleFor('whatsapp')!.parse(JSON.stringify({ conversations: rows, diag: { stage: 'done', source: 'store-bridge', ...diag } })).capped;
+};
+
+test('whatsapp: the store bridge says how many chats the inbox held, and the read carries it when the cut bit', () => {
+  assert.deepEqual(cappedBy({ limit: 1000, held: 1412 }), { limit: 1000, held: 1412 });
+  // QA case 1: exactly at the limit is not capped.
+  assert.equal(cappedBy({ limit: 1000, held: 1000 }), null);
+  assert.equal(cappedBy({ limit: 1000, held: 603 }), null);
+});
+
+test('whatsapp: the saved-list fallback can only say there was more', () => {
+  // QA case 4: "at least", never a total.
+  assert.deepEqual(cappedBy({ source: 'indexeddb', limit: 1000, more: true }), { limit: 1000, held: null });
+  assert.equal(cappedBy({ source: 'indexeddb', limit: 1000, more: false }), null);
+});
+
+test('whatsapp: a read whose page said nothing about the cap carries no cap', () => {
+  // An older page script, or a hostile page: nothing is guessed either way (QA case 5 at the reader).
+  assert.equal(moduleFor('whatsapp')!.parse(GOOD).capped, undefined);
+  for (const raw of HOSTILE) assert.equal(moduleFor('whatsapp')!.parse(raw).capped, undefined);
+});
+
+test('whatsapp: the fallback page script reads one row past the setting, so it can tell more from the end', () => {
+  const idb = readFileSync(new URL('./whatsapp/whatsapp-idb.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(idb, /getAll\(null, 1000\)/, 'the hard 1000 ignores the setting');
+  assert.match(idb, /max \+ 1/);
 });
