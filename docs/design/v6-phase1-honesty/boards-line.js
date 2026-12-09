@@ -26,12 +26,23 @@ const STRIP = `<div class="strip">${[['F-11 WhatsApp', 'wa', false], ['F-11 Inst
     <div class="work">${qhead('Longest wait first', `3 now · 10 as of ${LAST}`, w)}${queueBox([...liveSorted.map(qrow), qgroup(dots(14), `As of ${LAST}`, 'WhatsApp is reading now. These waits are as they were then and are not counted above.'), ...asof.map(qrow)])}</div>`;
   const proposedMain = (w, px = 0) => `<main class="main">${px ? scrolled(px, proposedInner(w)) : proposedInner(w)}</main>`;
   const propO = { active: 'line', badge: '3+', counts: COUNTS_GAP, fresh: FRESH_GAP, needs: 0 };
+  // A few minutes later: WhatsApp's first reads have landed, from the saved-list fallback or a store still filling.
+  // The figures are real but partial, so every count says "+", and nothing is "caught up".
+  const FIRST = [LIVE[0], LIVE[2], LIVE[1], ...[['Zainab T.', 'DHA-2', 'Still waiting to hear if 3pm is confirmed', ['1', 'day 2 h']], ['Sara M.', 'F-11', 'Can I move my 5pm to tomorrow?', ['1', 'day 1 h']], ['Bilal R.', 'Men DHA-2', 'Is a walk-in possible today?', ['1', 'day 1 h']]].map(([name, loc, pv, wait]) => ({ name, ch: 'wa', loc, pv, wait, min: 99, tone: 'late', status: `${wait.join(' ')} past target` }))];
+  const chipLoad = (name, ch) => `<div class="chipx"><b>${ic('chat', 13)}${name}</b><em><i class="ring"></i>First figures, loading</em><span>Counts will go up</span></div>`;
+  const loadingMain = (w) => `<main class="main">
+    ${head('At least 6 customers are waiting', '<b class="late">6 are past your 15-minute target</b> so far. WhatsApp is still loading its chats on this PC, so this count will go up. The first minutes of a WhatsApp read often hold a fraction of the full count.', btn('refresh', 'Read now'))}
+    <div class="strip">${chipLoad('F-11 WhatsApp')}${chipx('F-11 Instagram', 'ig', true)}${chipLoad('DHA-2 WhatsApp')}${chipx('DHA-2 Instagram', 'ig', true)}${chipLoad('Men DHA-2 WhatsApp')}</div>
+    ${tiles([['Waiting now', '6+', 'so far', 'WhatsApp still loading', 'ink-3'], ['Past target', '6+', 'over 15 min', 'so far', 'late'], ['Longest wait', 1, 'day 4 h', 'Ayesha K. · F-11 Instagram, so far', 'late'], ['Caught up', '—', '', 'Counted once WhatsApp has settled', 'ink-3', 'dim'], ['Answered on time, today', 'None', 'yet', 'No reply measured today', 'ink-3', 'dim'], ['First reply, today', 'None', 'yet', 'No reply measured today', 'ink-3', 'dim']])}
+    ${zoomed(w, track({ people: FIRST, notes: { 'F-11': '3 waiting so far · loading', 'DHA-2': '2 waiting so far · loading', 'Men DHA-2': '1 waiting so far · loading' } }))}
+    <div class="work">${qhead('Longest wait first', '6 so far · WhatsApp still loading', w)}${queueBox([...FIRST.map(qrow), qgroup(dots(14), 'WhatsApp is still loading', 'More customers may appear here as its chats arrive. They are counted when they do.')])}</div></main>`;
   pairs.push({
     id: 'line-gap', title: 'The line after a gap',
     note: `Today the line opens on Tuesday’s snapshot and calls it current: the title bar says “Updated just now” because one Instagram account has landed, and ten WhatsApp customers from Tuesday read as 23 hours to a day late, in red. The proposal keeps what was seen but says when: the title bar names the oldest read, each account says whether its read has landed, the numbers that are only partly known say “at least”, old rows are dimmed with their time, and the Today tiles are today’s or say there is nothing yet. Nothing here is a new colour.`,
     today: (w) => shell(T({ active: 'line', badge: 13, counts: COUNTS_TODAY, fresh: FRESH_TODAY, needs: 1 }), todayMain(w), w),
     proposed: (w) => shell(propO, proposedMain(w), w),
-    extra: [{ id: 'proposed-scrolled', tag: 'Proposed, scrolled to the queue', html: (w) => shell(propO, proposedMain(w, w === 'narrow' ? 330 : 360), w) }],
+    extra: [{ id: 'proposed-scrolled', tag: 'Proposed, scrolled to the queue', html: (w) => shell(propO, proposedMain(w, w === 'narrow' ? 330 : 360), w) },
+      { id: 'proposed-loading', tag: 'Proposed, a few minutes later: first figures, store still loading', html: (w) => shell({ active: 'line', badge: '6+', counts: { All: '6+', 'F-11': '3+', 'DHA-2': '2+', 'Men DHA-2': '1+' }, fresh: { text: 'First figures · WhatsApp still loading', short: 'First figures · loading', ring: true }, needs: 0 }, loadingMain(w), w) }],
   });
 }
 

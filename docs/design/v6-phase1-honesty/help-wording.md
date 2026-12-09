@@ -270,3 +270,30 @@ Each retaken picture against its board in this folder, same width (1440 for help
 sentence above against the screen it describes; that no line in `help/` still says "Reads are behind" or "Updated
 just now" for a state that now has other words; and that no help page contains "stale", "cap", "instance" or a
 lateness colour on an unknown thing.
+
+## Added 2026-12-09: first figures, store still loading
+
+Live evidence (Researcher 61b60d4): after a long gap, WhatsApp's first reads came from the saved list or a store still
+filling, and showed a fraction of the real counts. Same rule as above, words for the help. Drawn as the third frame
+of board 1 (`line-gap-proposed-loading-*`).
+
+**`line.md`, add to "After the app has been off" in the headline section:**
+
+> A WhatsApp read that has landed can still be partial: in the first minutes WhatsApp hands over its chats a batch
+> at a time, and when its live store is not available the app reads a saved list. The line then says **First figures,
+> loading**, shows every count with a **+** ("At least 6 customers are waiting"), and never says **All caught up**.
+> It turns into a normal figure when WhatsApp has settled, usually within ten minutes of the app starting.
+
+**`accounts.md`, add after "Reading now":**
+
+> - **First figures, loading**: this account has been read, but WhatsApp is still building its chats on this PC, so
+>   the count is partial and will go up. It is shown with a **+** until the store has settled.
+
+**`account-detail.md`, add to "Is it being read?":**
+
+> The first line can also read **Reading, still loading** (WhatsApp has handed over 35 chats so far; figures are
+> shown as at least until it settles) or **Reading from the saved list** (WhatsApp's live store was not available,
+> so these figures come from a saved list that can be incomplete).
+
+**Pictures:** `line-after-gap.jpg` shows this state if Builder's seed allows (board 1, third frame); otherwise only the
+words ship in the help.

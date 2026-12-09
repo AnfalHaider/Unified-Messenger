@@ -10,7 +10,7 @@ Reviews, Reports and Assistant in the rail), invented customers, the owner's own
 
 **Open `index.html` through any static server** (not Vite), or look at `shots/`: every board in light and dark, at
 1440 × 900 (the size the app opens at) and 1100 × 700 (the smallest the window goes; there is no phone layout).
-File names are `<board>-<today|proposed[-variant]>-<width>-<theme>.jpg`. Fifteen boards, 136 pictures.
+File names are `<board>-<today|proposed[-variant]>-<width>-<theme>.jpg`. Fifteen boards, 140 pictures.
 
 **The scene on every board:** Friday 12:32 pm. This PC last read on Tuesday at 6:10 pm and was started two
 minutes ago; the Instagram accounts have already landed and WhatsApp is still building its chats. Opening hours
@@ -35,6 +35,7 @@ Windows) is open: every board is true whether the app runs all day or three hour
 | # | Board | Plan items | What changes |
 |---|---|---|---|
 | 1 | The line after a gap | SN1, SN2, R12 | Title bar names the oldest read and how many accounts are still reading; a strip says each account's last read and whether its read has landed; headline says "At least 3"; old rows dimmed under "As of Tue 6:10 pm" and not counted; Today tiles are today's or "None yet". |
+| 1b | First figures, store still loading (third frame of board 1) | live evidence 61b60d4 | A landed read that is partial: "At least 6", "6+", "First figures, loading", never "caught up". |
 | 2 | Accounts after a gap | SN1, R12 | Each cell has its own last read; a ring and "Reading now" until it lands, then "Read just now. Before that: Tue 6:10 pm". |
 | 3 | Four ways of not reading | RD6, RD8, LC4 | Signed out, not ready, reader stopped, page did not load: four wordings, four next steps. |
 | 4 | One account, not ready yet | RD6 | The cause, the normal wait, when it turns into a failure, what this PC last saw. |
@@ -104,6 +105,30 @@ One word per thing, the same on every screen, in the support report and in what 
   "Reading now" and "Oldest read Tue 6:10 pm".
 - **After waking from sleep:** reads and alerts wait until the store reports ready, **60 s at least and 90 s at most**
   before the 5-minute not-ready clock may start. "Reading in a minute" must stay true if the store takes two.
+
+## First figures, store still loading (live evidence, Researcher 61b60d4, 2026-12-09; drawn as the third frame of board 1)
+
+On the owner's PC after a 9-day gap, the first WhatsApp reads came from the saved-list fallback and showed 6, 3 and 15
+awaiting where the store bridge showed 174, 127 and 115 minutes later, and the bridge's chat count grew from 35 to 1,000
+between minutes 7 and 13. "Reading now" covers the minutes before any figure; this state covers the figures that look
+current and are not. **A read is *complete* only when it came from the store and the store has stopped growing** (Builder
+chooses the signal; the screen needs one boolean). Anything else is **first figures**.
+
+A WhatsApp account therefore has three states after a start: **Reading now** (nothing landed; the dimmed old figure) ·
+**First figures, loading** (landed, partial: every count carries "+", nothing is "caught up") · **Read just now** (complete).
+
+| Where | Words |
+|---|---|
+| Strip chip and Accounts cell | **First figures, loading** (ring, ink) · "Counts will go up." On Accounts: "WhatsApp is still building its chats on this PC, so this count will go up. It is shown with a + until the store has settled." |
+| Line headline | "**At least 6 customers are waiting**" · "6 are past your 15-minute target so far. WhatsApp is still loading its chats on this PC, so this count will go up. The first minutes of a WhatsApp read often hold a fraction of the full count." |
+| Tiles | "6+ so far · WhatsApp still loading"; Caught up "—", "Counted once WhatsApp has settled". |
+| Queue | header "6 so far · WhatsApp still loading"; a group line **WhatsApp is still loading** · "More customers may appear here as its chats arrive. They are counted when they do." |
+| Title bar | "**First figures · WhatsApp still loading**" (ring); becomes "Read 20 s ago" (green dot) only when every account in view is complete. Location counts carry "+" ("3+"). |
+| Health line (account page), store filling | **Reading, still loading**: "WhatsApp has handed over 35 chats so far. Figures are shown as at least until it settles, usually within ten minutes of the app starting." |
+| Health line, saved-list fallback | **Reading from the saved list**: "WhatsApp's live store was not available, so these figures come from a saved list that can be incomplete. They are shown as at least." Always first figures, however long it lasts. |
+| Morning digest | Never states a count taken from first figures without "at least"; "who wrote since: not known yet" until the store has settled. |
+| Needs you / alerts | None. Loading is not a failure; the not-ready clock (N = 5 min) is a different state and starts only after the wake wait. |
+| Support report, `app.log` | The account line says `first figures` (counts only) until complete, and `from the saved list` for a fallback read. |
 
 ## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
 
