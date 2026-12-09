@@ -312,3 +312,158 @@ resizes on the owner's PC; a second live PC (R8 and R11 stay partly UNKNOWN unti
    they exist.
 3. Port 9222 on loopback for a short window is accepted (the owner approved the route in Q15 and Q18), with the
    port off straight after. Whether the agent shell reaches loopback is step 0 and stays UNKNOWN until it runs.
+
+---
+
+## 10. Phase 1: acceptance checks for LC3, LC4 and RD6, written before the code
+
+Asked for by Chief of Staff on 2026-12-09 (improvement plan v1 §4, Phase 1 change 2). Builder builds these two
+groups only after this section, so every check below is written to **fail on today's code** where it can, and QA
+runs the seeds once on the unchanged app first and records what they show (red is the finding; a seed that is
+already green says the seed is wrong, not the app). Nothing here is built; every claim about what the app does
+today cites `file:line` from the 2026-12-09 tree and is marked UNKNOWN where only a run can say.
+
+IDs are `P1-<row>-<n>`. Tier 1 is `node --test` on pure logic, tier 2 is the smoke suite on invented data. A live
+probe (tier 3) is named only where it adds something the other two cannot.
+
+### 10.1 What the code does today (so the checks have something to be red against)
+
+- A page that crashes: `render-process-gone` records `page-gone` and logs, and nothing else (`app/main.ts:356-359`).
+  The timeline then says "Page closed itself — the page stopped running **and was opened again**"
+  (`core/events.ts`, the `page-gone` line), which is false: the only `reload()` is the owner's. (LC3)
+- A page that fails to load: `did-fail-load` on the main frame logs `page-load-failed` and nothing else
+  (`app/main.ts:360-362`). The error page has no bridge, so the next scan answers "bridge absent" and the read is
+  recorded as `not-ready` (`channels/whatsapp/index.ts` parse; `app/main.ts:493-496`), which `readersStopped`
+  does not count (it needs three `failed` reads, `core/events.ts:132-140`): no alert, ever. (LC4)
+- Direction unknown: the store bridge sets `fromMe = unread === 0` when the last message's direction is null
+  (`channels/whatsapp/whatsapp-store-bridge.js`, the `fromMeOf` caller), the TypeScript side coerces the row with
+  `lastMessageFromMe === true` (`core/chat-entry.ts:70`), and `observe()` treats `fromMe` as "replied"
+  (`core/response-times.ts:26-38`). (RD6)
+
+### 10.2 The numbers the checks need from Design and Builder
+
+| What | Why the checks need it | Proposed so the tests can be written |
+|---|---|---|
+| **N**, the failure window (proposed 5 min) | tier 1 tests the boundary at the real N; tier 2 cannot wait 5 minutes | one named constant in a pure module (e.g. `core/page-health.ts`), and a test knob `UM_PAGE_FAIL_MS` that shortens it for a launch, like the existing `UM_*` knobs. The default stays N; the knob is read in one place |
+| **The backoff** | tier 1 pins the schedule; tier 2 asserts only its shape | a pure function of the attempt count (a growing interval with a ceiling). The checks fix *properties*, not the numbers: increasing, capped, one reload per interval, reset by a good load |
+| **Which `render-process-gone` reasons reload** | the node test lists them | stated by Builder; QA's tier 1 test has one case per Electron reason (`crashed`, `oom`, `killed`, `abnormal-exit`, `launch-failed`, `integrity-failure`, `clean-exit`) |
+| **The words** (timeline lines, the failure's alert, the health line when direction is unknown) | tier 2 reads the screen | Design's, from the drawing; the checks below say "Design's words" where they are not fixed yet and are completed from the drawing, as `r1-acceptance.md` was |
+| **How "direction unknown" travels** | tier 1 needs a name for the third state | `lastMessageFromMe: boolean \| null` (the same shape `hasLastMessage` already has, `core/chat-entry.ts:14`), `null` meaning unknown, never `false` |
+
+### 10.3 LC4 — a page that failed to load becomes a failure, and is reloaded
+
+**Tier 1 — `core/page-health.test.ts` (name proposed), a pure state machine with an injected clock**
+
+| ID | Check | Expected |
+|---|---|---|
+| P1-LC4-1 | First main-frame load failure at t0 | a reload is scheduled at the first backoff; no failure and no alert yet |
+| P1-LC4-2 | The next failures | each wait is longer than the last until the ceiling, then constant; never two reloads inside one interval |
+| P1-LC4-3 | The boundary | still failing at N − 1 s: not a failure; at N: a failure, once. The test says which side exactly N is on and Builder's constant agrees |
+| P1-LC4-4 | An alert per episode | one alert when the failure is declared, none on later retries of the same episode; a good load ends the episode and a *new* failure alerts again (the rule `readersStopped`'s caller already keeps) |
+| P1-LC4-5 | Recovery | a good load at any time resets the backoff and the clock; "failed" clears; no alert after recovery |
+| P1-LC4-6 | A redirect's aborted load is not a failure | error code −3 (`ERR_ABORTED`, a client-side redirect — `app/main.ts:511` already says it is expected) never starts a clock |
+| P1-LC4-7 | A failing sub-frame is not a failing page | `isMainFrame: false` changes nothing (today's handler already ignores it; this pins it) |
+| P1-LC4-8 | A sleeping account has no timers | sleep cancels the pending reload; wake starts a fresh episode |
+| P1-LC4-9 | Quitting cancels everything | after `quitting` no reload is issued (a reload during a 90-second shutdown would be a regression of the quit work) |
+| P1-LC4-10 | The failure reaches the same place a failed reader does | the account counts in what `readersStopped` feeds (or its replacement), so the existing alert, the title-bar "Needs you" item and the Accounts state say so; not-ready on a *loaded* page (RD8) stays a separate path and is not changed by this group |
+
+**Tier 2 — smoke, on invented data (two accounts: F-11 WhatsApp, DHA-2 WhatsApp)**
+
+How each page is seeded:
+
+- *A page that fails to load:* the account's `url` is `http://127.0.0.1:<port>/`, where `<port>` is a free port the
+  test found by listening and closing, so the connection is refused (`ERR_CONNECTION_REFUSED`, no network, no
+  real site). The existing `open()` already points the cloud at `127.0.0.1:9` the same way.
+- *A page that then comes back:* the test starts its own `http.createServer` on that same port later and serves the
+  fixture's one page. Nothing about the owner's sign-ins or real WhatsApp is involved.
+- *The shortened window:* `UM_PAGE_FAIL_MS` (4–6 s) in the launch env, so a whole episode fits in one test.
+
+| ID | Check | Expected |
+|---|---|---|
+| P1-LC4-11 | Refused at launch | `app.log` shows `page-load-failed` for that account, then a reload at a growing gap (read the timestamps from the log, as `alertLines` reads alerts) |
+| P1-LC4-12 | The window passes | after `UM_PAGE_FAIL_MS` the account is a failure (Design's words on Accounts and in the reading record) and exactly one `alert` line names it; DHA-2 beside it is unaffected |
+| P1-LC4-13 | It comes back | with the test's server listening, the next reload loads, the failure clears, the account reads, and no second alert fires |
+| P1-LC4-14 | Today's behaviour, recorded first | run P1-LC4-11–13 on the unchanged app before Builder starts: expected red (no reload, no alert). What the app does on the Chromium error page with the injection (`inject-failed`, or `bridge-absent`) is **UNKNOWN** until that run; the result goes in the log and in this table |
+
+### 10.4 LC3 — a crashed page is reloaded with backoff, and the timeline tells the truth
+
+**Tier 1 — the same state machine**
+
+| ID | Check | Expected |
+|---|---|---|
+| P1-LC3-1 | One case per `render-process-gone` reason | the ones Builder lists reload at the first backoff; the rest do what Builder says (written down, not inferred); `clean-exit` is the one most likely to be "no reload", so the test names it |
+| P1-LC3-2 | A crash loop | repeated crashes grow the backoff and never reload twice inside one interval; with no good read for N the account is a failure with one alert (the same episode rule as P1-LC4-4) |
+| P1-LC3-3 | A good read after a reload ends the episode | the clock resets; later crashes start a fresh episode |
+| P1-LC3-4 | The timeline is true | `core/events.test.ts`: a `page-gone` with no reload after it says the page stopped and has **not** been opened again; a `page-gone` followed by the reload event says it was. The sentence at `core/events.ts` (`page-gone`) no longer claims "was opened again" on its own |
+| P1-LC3-5 | Counts only | the log lines carry the reason, an attempt number and gaps, never a URL or a page's text (the existing rule for `app.log`, pinned for the new lines) |
+
+**Tier 2 — smoke**
+
+- *A page that crashes:* the account's `url` is a fixture page served from a file (distinct query per account, so
+  the test can tell them apart). The test crashes that page's renderer from outside the app:
+  `app.evaluate(({ webContents }) => webContents.getAllWebContents().find((w) => w.getURL().includes('acct=f11'))?.forcefullyCrashRenderer())`.
+  `getAllWebContents` reaches the account's `WebContentsView`, which lives in the main process and is not
+  otherwise reachable from a test.
+- *A crash loop:* the test repeats that call each time the page is back, `k` times, inside the shortened window.
+
+| ID | Check | Expected |
+|---|---|---|
+| P1-LC3-6 | One crash | `app.log` shows `page-gone` (the handler ran), then a reload; the fixture page is alive again (its title or a counter the fixture keeps changes); the reading record says what happened in the words of P1-LC3-4 |
+| P1-LC3-7 | A loop | after the window, the account is a failure with one alert; DHA-2 is untouched; the app is still responsive (the window's own screen answers) |
+| P1-LC3-8 | What reason Electron reports | **UNKNOWN until run**: the test asserts that the handler ran, not the reason string. Which reason `forcefullyCrashRenderer` produces on this Electron is recorded when the seed first runs; the per-reason rules stay in tier 1 |
+
+### 10.5 RD6 — unknown direction is never "we replied"
+
+**Tier 1 — the reader, then the figures**
+
+| ID | Check | Expected |
+|---|---|---|
+| P1-RD6-1 | `parse` carries three states | a WhatsApp row with `lastMessageFromMe: true`, `false` and `null` gives entries with exactly those values; `null` is not coerced to `false` (the line that does it today is `core/chat-entry.ts:70`); an old snapshot that has booleans still loads |
+| P1-RD6-2 | `observe()` on an unknown read changes nothing | direction `null`: no sample is written, `pending[chat]` is neither created nor deleted; `true` writes the sample and clears `pending`; `false` sets `pending` (all three in one test, the first two of which would fail on today's code) |
+| P1-RD6-3 | A known waiting chat survives an unknown read | `recordRead` with the chat waiting in the previous snapshot and the new row unknown keeps it waiting at its previous time; it does not drop off the line; it is not a "new conversation" when the direction becomes known (`recordCustomers`, `core/customers.ts:96` must not read `null` as replied) |
+| P1-RD6-4 | A chat never seen before and unknown | counted as neither waiting nor replied; the figures say how many are not read yet (Design's words), so the line's number is not silently low (empty is not zero) |
+| P1-RD6-5 | The other consumers of "from me" | `core/history.ts:89-95` (reopened, replies), `core/calls.ts:27,45` (missed, returned): `null` is not a reply, not a return of a call and not a reopen; each has one case |
+| P1-RD6-6 | The bridge says how many were unknown | `diag.unknownDirection` (a count) is carried from the page and into the `read` line of `app.log` as a number, so the size of the problem is visible for the first time (the audit marks its frequency UNKNOWN because the log cannot show it) |
+| P1-RD6-7 | The bridge script itself | the page script returns `lastMessageFromMe: null` when `chat.msgs.last()` is absent, instead of `unread === 0`. This is page JavaScript; QA can test it in `node:vm` only if a stub store of under about 60 lines is enough to get past the bridge's store discovery. **Builder says whether that is feasible**; if not, P1-RD6-7 is UNKNOWN in tier 1 and rests on P1-RD6-8 and the live probe below |
+
+**Tier 2 — smoke, a launch window that fits in a test**
+
+The seed is a fixture page that poses as the bridge, in the style of `tests/fixtures/whatsapp-saved-list.html`: it
+sets `window.__umStoreBridge = true` (so the real bridge returns at once, `whatsapp-store-bridge.js` guard) and
+defines `window.__umStartStoreScan` and `window.__umGetStoreScanResult` itself, answering with chosen rows. After a
+few seconds of its own timer it answers with the same chats with their directions known. That is the 60–120 s of a
+real launch, in about 5 s, on invented chats only.
+
+| ID | Check | Expected |
+|---|---|---|
+| P1-RD6-8 | Inside the window | with `snapshot.json` already holding one chat as waiting for 40 minutes, and the fixture answering that chat's direction as unknown: after the first read the chat is **still on the line** with its 40 minutes; it is not in the replies of Reports or the account's figures; the account's health line says the reader is not ready / direction not known yet (Design's words) rather than "Reader working" |
+| P1-RD6-9 | The window ends | when the fixture answers with known directions, the chat that was in fact answered becomes a reply (one sample, with its real gap), the one that was not stays waiting, and the health line returns to "Reader working" without a restart |
+| P1-RD6-10 | A chat first seen in the window | a chat that appears only in the unknown answer is not counted as replied and is counted in the figures' "not read yet" (P1-RD6-4) |
+| P1-RD6-11 | `about:blank` still means "not ready" | an account on `about:blank` (bridge absent) keeps the previous verdict and reads as not ready; it is not a failure before N (RD8's boundary, separate from this group) |
+| P1-RD6-12 | Today's behaviour, recorded first | the seed of P1-RD6-8 run on the unchanged app: expected red (the chat drops off the line as "replied"). Recorded in the log before Builder starts |
+
+**Tier 3 — live, one probe, counts only (under Q18's guardrails; designed here, not built)**
+
+| ID | Probe | Returns | Expected |
+|---|---|---|---|
+| LIVE-RD6-1 | after the flagged start, the first read of each WhatsApp account, through the app's own `app.log` line (read by Researcher via `Win32_Process`) once P1-RD6-6 exists | `unknown: n` per account, for the first reads after launch | pre-registered: no expectation is stated, because the audit says the frequency is not known. The result *is* the finding: "N of M chats were unknown in the first read" |
+
+### 10.6 What this section cannot prove
+
+- The N and the backoff numbers are Design's and Builder's; a test pins what they chose and the properties around
+  it, and cannot say N is a good number.
+- A real WhatsApp page that fails or crashes in the field (a real offline PC, a real out-of-memory) is not
+  produced here. The seeds produce the same Electron events (`did-fail-load`, `render-process-gone`) on invented
+  pages, which is what the code reacts to; whether WhatsApp's own page reacts differently stays UNKNOWN.
+- The 60–120 s of a real launch is compressed to seconds by a fixture, so the length of the real window is not
+  measured by any test; only the live probe's `unknown` count after a real launch says how common it is.
+- None of the above is run or built. The seeds are designed; the first runs are on the unchanged app.
+
+### 10.7 Open for Design and Builder before the checks are final
+
+1. N and the backoff schedule (Design); the words for the failure, the retry line and the "direction not known yet"
+   health line (Design).
+2. The list of `render-process-gone` reasons that reload (Builder).
+3. Whether `UM_PAGE_FAIL_MS` is acceptable as a knob, or the window should live in a setting (Builder, with Chief of Staff).
+4. Whether the store bridge can be run in `node:vm` with a small stub (Builder) — decides P1-RD6-7.
+5. What "not read yet" looks like in the figures (Design) — decides P1-RD6-4 and P1-RD6-10's wording.
