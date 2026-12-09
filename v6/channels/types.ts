@@ -24,6 +24,12 @@ export interface ReadResult {
    * it reached the end, and absent when the page said nothing either way, so nothing is guessed from a count.
    */
   capped?: ReadCap | null;
+  /**
+   * How many of the chats this read returned do not say who wrote last (a store that has not filled its messages yet).
+   * A number: 0 is "measured, none unknown", and absent is a channel that does not measure it (Instagram has no
+   * direction at all) or a page script older than this build. Counts only; never anything a customer wrote.
+   */
+  unknownDirection?: number;
 }
 
 /** What the page said about being signed in. Asked only when a read comes back empty. */

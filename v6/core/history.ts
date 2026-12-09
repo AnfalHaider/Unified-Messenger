@@ -86,7 +86,9 @@ export function recordHistory(history: History, account: string, prior: ChatEntr
 
   const before = new Map(prior?.map((c) => [c.conversationKey, c]));
   for (const c of chats) {
-    if (c.lastMessageFromMe) continue;
+    // Only a chat the customer wrote last (false) is a customer who wrote. Ours (true) is not, and unknown (null) is
+    // neither: a chat whose direction the store has not said yet must not count as someone who wrote today.
+    if (c.lastMessageFromMe !== false) continue;
     const call = classify({ preview: c.preview, type: c.lastMessageType, fromMe: false, callOutcome: c.lastCallOutcome }).reason;
     if (call === 'missedCall') { const d = firstTime(c.lastActivity, 'calls', `${c.conversationKey}:${c.lastActivity}`); if (d) d.missedCalls++; }
     const d = firstTime(c.lastActivity, 'wrote', c.conversationKey);

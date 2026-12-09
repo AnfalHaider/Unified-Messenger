@@ -72,3 +72,15 @@ test('the list for a range covers only those accounts and times, newest first, a
   assert.deepEqual(callsIn(calls, ['wa'], 0, NOW).map((c) => c.key), ['b', 'a']);
   assert.ok(!JSON.stringify(calls).includes('Caller'));
 });
+
+// ---- RD6 (Phase 1): a call whose direction is unknown is neither missed nor returned
+
+test('a call whose direction is unknown is neither missed nor returned, and is counted in neither figure', () => {
+  const calls: Calls = {};
+  assert.equal(recordCalls(calls, 'wa', [missed('a', NOW - 10 * MIN, { lastMessageFromMe: null })], NOW), false);
+  assert.deepEqual(Object.values(calls), [], 'not recorded as missed');
+  recordCalls(calls, 'wa', [missed('b', NOW - 20 * MIN)], NOW);
+  const unknownLater = { ...ours('b', NOW - 5 * MIN), lastMessageFromMe: null };
+  assert.equal(recordCalls(calls, 'wa', [unknownLater], NOW), false);
+  assert.equal(Object.values(calls)[0].returnedAt, null, 'an unknown read is not a call back');
+});

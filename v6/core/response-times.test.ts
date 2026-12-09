@@ -94,3 +94,22 @@ test('daily series computes the percent within threshold per day and pads empty 
   const series = dailyResponse(state, ['inst-1'], 15, { days: 3, now: NOW });
   assert.deepEqual(series.map((p) => [p.percentWithin, p.count]), [[0, 0], [100, 1], [50, 2]]);
 });
+
+// ---- RD6 (Phase 1): an unknown direction is not a reply
+
+test('an unknown direction changes nothing: no sample, and pending is neither created nor cleared (RD6)', () => {
+  const state = tracker('wa');
+  observe(state, 'wa', 'a', true, false, NOW - 40 * MIN, NOW); // known: the customer wrote, waiting
+  assert.equal(state.pending.wa.a, NOW - 40 * MIN);
+  // A cold store says nothing about who wrote last: the chat stays pending and nothing is sampled.
+  observe(state, 'wa', 'a', false, null, NOW - 40 * MIN, NOW);
+  assert.equal(state.pending.wa.a, NOW - 40 * MIN, 'still waiting at its own time');
+  assert.ok(!state.samples.wa?.length, 'unknown is not a reply');
+  // A chat first seen while unknown is not remembered as waiting either: nothing is known about it.
+  observe(state, 'wa', 'b', true, null, NOW - 5 * MIN, NOW);
+  assert.equal(state.pending.wa.b, undefined);
+  // When the direction becomes known as ours, one sample is written with the real gap.
+  observe(state, 'wa', 'a', false, true, NOW - 10 * MIN, NOW);
+  assert.deepEqual(state.samples.wa.map((s) => s.minutes), [30]);
+  assert.equal(state.pending.wa.a, undefined);
+});

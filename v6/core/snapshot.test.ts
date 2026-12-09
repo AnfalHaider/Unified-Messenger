@@ -243,3 +243,28 @@ test('a snapshot saved before the cap existed loads as unknown, never as “not 
   assert.equal(loaded.inst.capped, undefined);
   assert.equal(capState(loaded.inst), 'unknown');
 });
+
+// ---- RD6 (Phase 1): a cold store must not make a waiting chat look answered
+
+test('an unknown-direction read keeps a known waiting chat waiting at its own time, and writes no sample (RD6)', () => {
+  const s: Snapshots = {};
+  const times = emptyResponseTimes();
+  const at = NOW - 40 * 60_000;
+  recordRead(s, times, 'inst', [waiting('x', 'Do you have space on Friday?', at)], NOW - 60_000); // known: the customer wrote last
+  assert.equal(awaitingChats(s, 'inst', judge()).length, 1);
+  // A cold store: no last message yet, nothing unread. Direction unknown, hasLastMessage unknown (the bridge retracts it).
+  recordRead(s, times, 'inst', [chat('x', { lastActivity: at, awaiting: false, lastMessageFromMe: null, hasLastMessage: null })], NOW);
+  const still = awaitingChats(s, 'inst', judge());
+  assert.deepEqual(still.map((c) => c.conversationKey), ['x'], 'still on the line');
+  assert.equal(still[0].lastActivity, at, 'with its own 40 minutes');
+  assert.equal(times.samples.inst, undefined, 'unknown is not a reply');
+});
+
+test('a chat first seen with an unknown direction is neither waiting nor answered', () => {
+  const s: Snapshots = {};
+  const times = emptyResponseTimes();
+  recordRead(s, times, 'inst', [chat('new', { awaiting: false, lastMessageFromMe: null, hasLastMessage: null })], NOW);
+  assert.deepEqual(awaitingChats(s, 'inst', judge()), [], 'not counted as waiting');
+  assert.equal(times.pending.inst?.new, undefined, 'not remembered as waiting');
+  assert.equal(times.samples.inst, undefined, 'not a reply');
+});

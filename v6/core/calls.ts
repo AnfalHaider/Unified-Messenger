@@ -24,7 +24,8 @@ export interface CallRecord {
 /** "account|key|at" → the call. */
 export type Calls = Record<string, CallRecord>;
 
-const isMissedCall = (c: ChatEntry) => !c.lastMessageFromMe
+// A call whose direction is unknown is neither missed nor returned: it is not seen yet, and is counted in neither figure.
+const isMissedCall = (c: ChatEntry) => c.lastMessageFromMe === false
   && classify({ preview: c.preview, type: c.lastMessageType, fromMe: false, callOutcome: c.lastCallOutcome }).reason === 'missedCall';
 
 /** Records new missed calls and marks returned ones. Returns whether anything changed, so the caller saves only then. */

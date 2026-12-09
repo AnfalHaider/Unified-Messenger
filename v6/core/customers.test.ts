@@ -85,3 +85,17 @@ test('nothing stored carries a name, a number or message text', () => {
   const text = JSON.stringify(customers);
   for (const forbidden of ['Someone', 'Hello', '+92']) assert.ok(!text.includes(forbidden), forbidden);
 });
+
+// ---- RD6 (Phase 1)
+
+test('a chat whose direction is unknown is not an answer, and its carried waiting is not a new conversation', () => {
+  const customers: Customers = {};
+  const was = [waiting('a@c.us', NOW - 40 * MIN)];
+  recordCustomers(customers, 'wa', undefined, was, NOW - MIN);
+  assert.equal(customerFor(customers, 'wa', 'a@c.us')!.conversations, 1);
+  // The next read is a cold store: still waiting (carried), direction unknown.
+  recordCustomers(customers, 'wa', was, [{ ...waiting('a@c.us', NOW - 40 * MIN), lastMessageFromMe: null }], NOW);
+  const r = customerFor(customers, 'wa', 'a@c.us')!;
+  assert.equal(r.conversations, 1, 'not counted as a new conversation');
+  assert.equal(r.answers.length, 0, 'unknown is not an answer');
+});

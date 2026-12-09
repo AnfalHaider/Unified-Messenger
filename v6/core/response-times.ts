@@ -22,14 +22,17 @@ export interface ResponseTimes {
 
 export const emptyResponseTimes = (): ResponseTimes => ({ pending: {}, watchStart: {}, samples: {} });
 
-/** Call for every chat on every read. `lastActivity` is the inbound time while waiting and the reply time once answered. */
-export function observe(state: ResponseTimes, account: string, chat: string, awaiting: boolean, fromMe: boolean, lastActivity: number, now = Date.now()) {
+/** Call for every chat on every read. `lastActivity` is the inbound time while waiting and the reply time once answered.
+ *  `fromMe` null is "who wrote last is not known yet" (a store that has not filled its messages): it changes nothing,
+ *  neither writing a sample nor creating or clearing `pending`, so the first read after a launch cannot pass for a reply. */
+export function observe(state: ResponseTimes, account: string, chat: string, awaiting: boolean, fromMe: boolean | null, lastActivity: number, now = Date.now()) {
   const id = account.trim();
   if (!id || !chat.trim()) return;
   const pending = (state.pending[id] ??= {});
   // Backlog from before we watched may already have been handled on the phone; counting it would make the
   // first read report a huge response time.
   const watchStart = (state.watchStart[id] ??= now);
+  if (fromMe === null) return;
 
   if (fromMe) {
     const inbound = pending[chat];

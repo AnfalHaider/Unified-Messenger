@@ -700,9 +700,14 @@
         // Direction drives "awaiting": the customer had the last word and we have not replied. Unlike the
         // IndexedDB path we do not need a DOM hint or the unread badge as a fallback — the in-memory model
         // carries the real direction. When direction is genuinely unknown, fall back to the unread marker.
+        // Who wrote last is known only when the store holds the last message. chat.msgs fills in lazily (60-120 s after
+        // a launch or reload), so a cold store has none, and "no message yet" is NOT "we replied": the direction stays
+        // null (unknown) all the way to the screen. This line used to say `unread === 0` here, which turned every chat
+        // the owner had read on the phone into "answered" for the first minutes and dropped it off the line (RD6).
+        // An unread count above zero still says the customer wrote something we have not read, so that stays waiting.
         var direction = fromMeOf(last);
-        var fromMe = direction === null ? unread === 0 : direction;
-        var awaiting = !fromMe && !isRevoked(last);
+        var fromMe = direction;
+        var awaiting = direction === null ? unread > 0 : (!direction && !isRevoked(last));
 
         // The in-memory message is decrypted, so this is a real preview for EVERY chat — not just the
         // ~60 rendered sidebar rows the DOM harvest could reach.
@@ -778,6 +783,14 @@
     scanDiag.held = conversations.length;
     if (conversations.length > maxChats) {
       conversations = conversations.slice(0, maxChats);
+    }
+    // How many of the chats this read returns do not say who wrote last. A number, so the size of the problem is
+    // visible (0 is "measured, none unknown"); counted after the cut, because it describes what the app is given.
+    scanDiag.unknownDirection = 0;
+    for (var u = 0; u < conversations.length; u++) {
+      if (conversations[u].lastMessageFromMe === null) {
+        scanDiag.unknownDirection++;
+      }
     }
 
     scanDiag.stage = conversations.length > 0 ? 'done' : 'empty';

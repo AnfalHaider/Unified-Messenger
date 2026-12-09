@@ -436,7 +436,7 @@ async function readAccount(a: Account, reason: string) {
   try {
     const raw = await pageAnswer<unknown>(view, module.scan(config.settings.readLimits));
     // parse never throws: a page that changed shape costs this read, and the loop moves to the next account.
-    const { entries, skipped, awaitingInferred, notReady, stage, capped } = module.parse(raw);
+    const { entries, skipped, awaitingInferred, notReady, stage, capped, unknownDirection } = module.parse(raw);
     lastReadAt[a.id] = now;
     if (entries.length) {
       const prior = snapshots[a.id]?.chats;
@@ -472,7 +472,10 @@ async function readAccount(a: Account, reason: string) {
       // A read that stopped at the limit says so in the log too, as counts: the limit and what the inbox held (null
       // when the fallback could only say "more"). A read that reached the end carries neither.
       log({ event: 'read', account: a.id, channel: a.channel, reason, chats: entries.length, awaiting: waiting, skipped, awaitingInferred,
-        ...(stage === 'saved-list' ? { source: 'saved-list' } : {}), ...(capped ? { limit: capped.limit, held: capped.held } : {}) });
+        ...(stage === 'saved-list' ? { source: 'saved-list' } : {}), ...(capped ? { limit: capped.limit, held: capped.held } : {}),
+        // How many chats did not say who wrote last: always a number on a WhatsApp read (0 = measured, none unknown),
+        // absent when the channel does not measure it or the page script is older. Counts only.
+        ...(unknownDirection === undefined ? {} : { unknownDirection }) });
       saveJson(FILE.snapshot, snapshots);
       saveJson(FILE.times, times);
       saveJson(FILE.history, history);

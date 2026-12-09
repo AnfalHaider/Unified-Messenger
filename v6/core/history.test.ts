@@ -143,3 +143,12 @@ test('who wrote is also counted by the hour they wrote, for the busy-hours chart
   assert.equal(byHour.length, 24);
   assert.deepEqual([byHour[13], byHour[14], byHour.reduce((a, b) => a + b, 0)], [2, 1, 3]);
 });
+
+// ---- RD6 (Phase 1)
+
+test('a chat whose direction is unknown is not counted as a customer who wrote', () => {
+  const history: History = {};
+  recordHistory(history, 'acct', undefined, [], ctx({ now: NOW - HOUR })); // watching began an hour earlier
+  recordHistory(history, 'acct', undefined, [chat('known'), chat('unknown', { lastMessageFromMe: null, awaiting: false })], ctx());
+  assert.equal(today(history).customersWrote, 1, 'only the chat the customer wrote last is counted');
+});

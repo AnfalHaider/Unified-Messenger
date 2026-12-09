@@ -125,3 +125,16 @@ test('timestamps are normalised to UTC', () => {
   const [entry] = root('[{ "awaiting": true, "lastActivityTimestampUtc": "2026-08-10T14:00:00+05:00" }]');
   assert.equal(new Date(entry.lastActivity).getUTCHours(), 9);
 });
+
+// ---- RD6 (Phase 1): who wrote last has three states, and unknown is never coerced
+
+test('lastMessageFromMe keeps true, false and unknown; a row that does not say is unknown, never "the customer"', () => {
+  const at = '"lastActivityTimestampUtc": "2026-08-10T09:00:00Z"';
+  const rows = root(`[
+    { "conversationKey": "1@c.us", ${at}, "lastMessageFromMe": true },
+    { "conversationKey": "2@c.us", ${at}, "lastMessageFromMe": false },
+    { "conversationKey": "3@c.us", ${at}, "lastMessageFromMe": null },
+    { "conversationKey": "4@c.us", ${at} },
+    { "conversationKey": "5@c.us", ${at}, "lastMessageFromMe": "yes" }]`);
+  assert.deepEqual(rows.map((r) => r.lastMessageFromMe), [true, false, null, null, null]);
+});
