@@ -28,16 +28,15 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 
 | Board | What | Session |
 |---|---|---|
-| R1 (F5) | QA's smoke test for the read-cap slice, written in the shared checkout and not committed (93 lines in `v6/tests/smoke.spec.ts`, per Release Ops' log); lands on `dev`, runs once alone, then R18's two green runs include it | UM · QA |
+| R1 (F5) | F5 landed on `dev` as `fecbb25`; R18's run A is in progress, and two green runs are the bar (`smoke.spec.ts:142` is still unexplained) | UM · QA |
 | R2, R3 | `smoke.spec.ts:142` still open; the `:2095` fix landed (e1a2224); the confirming runs are folded into R18's two runs | UM · QA |
 | R6 | `release-publish.ps1` and `release-install.ps1` are UNKNOWN until the first real release | UM · Release Ops |
 | R18 | Release v6.3.0 in flight: Release Ops bumped the version and wrote the CHANGELOG (`9589a8c`), checklist A–B prepared, nothing released. Waits for QA's two green runs on F5's commit, Design's "R1 SIGNED at 06ab317, no drift left", then the owner's typed word (above). | UM · Release Ops |
 | Phase 1 | Design's drawing of the honesty-on-screen round (improvement plan, Phase 1), both themes, 1440 and 1100; the Librarian sends the lessons and decisions at task start | UM · Design |
 | R19 | Roadmap §5.9's Meta figure brought to R14's rate file (effective 2026-10-01), pointing at the research note | UM · QA |
-| R15 | The application audit (reader, snapshot and freshness, reports, marks sync, startup, logging, the smoke suite, performance, cookies and privacy), with `file:line` and `app.log` counts | UM · Researcher |
 | R17 | Test design: written, not run (`docs/plans/test-design-2026-12-08.md`). Open for Chief of Staff: who runs the owner's-PC start and stop lines; a second reader for the live tier's scrubber before any live run; step 0 (is the loopback port reachable from the agent shell?) is UNKNOWN until run | UM · QA, Chief of Staff |
 | R8, R9, R12, R13 | Design's drawings from Researcher's notes (`docs/research/intermittent-use-2026-11-29.md`). R9 depends on Q15's depth measurement, answered "Yes, once"; no result is recorded yet. | UM · Design, UM · Researcher |
-| R11 | Resumed after Q16. Researcher's write budget is in; blocked on R4's lane and on the privacy page and `site/site.test.ts` being re-pinned before any code | UM · Researcher → Design |
+| R11 | Resumed after Q16. Researcher's remaining budget facts are open; the Q15 depth measurement waits on the owner's port. Blocked on R4's lane and on the privacy page and `site/site.test.ts` being re-pinned before any code | UM · Researcher → Design |
 
 ## Promised and not yet delivered
 
@@ -109,3 +108,4 @@ words in the Answer column.
 | "Log and lesson written?" asked of Builder at the R1 hand-off | Builder's slice log is written and it named the lesson, `v6-a-read-completeness-mark-must-reach-every-surface-that-says-nobody` (`df07014`) |
 | Risk: Builder stopped once by the usage limit with the pictures uncommitted | The branch was read in the diff, not trusted; merged after the Chief of Staff diff read |
 | R16: v1 of the improvement plan, and the owner's approval | v1 `19bf8f0`; approved 2026-12-09, `b54a421` |
+| R15: the application audit | Done at `27859c5` (about 120 weak links in 11 areas, evidence and the ranked ten); board line and Researcher's log committed with it |
