@@ -83,11 +83,11 @@ One word per thing, the same on every screen, in the support report and in what 
 2. **N = 5 minutes** (five read cycles at the default 60 s). A signed-in page not ready for 5 minutes is a failure
    and fires the existing reader-stopped alert once; not 30. A page that fails to load is reloaded at 15 s, 1 min and
    5 min and is a failure after 5. **After waking from sleep, reads and alerts wait until the store reports ready**
-   (the RD6 tri-state carries that), never less than 60 s, and the not-ready clock starts only after the wait.
+   (the RD6 tri-state carries that), at least 60 s and at most 90 s, and the not-ready clock starts only after the wait.
    The words ("Waking up · reading in a minute", not drawn) must stay true if the store takes two.
 3. **"Behind" is more than 10 minutes** since this PC read an account while the app runs (ten missed reads is a stall,
    not jitter), and **always after a gap, with the age shown from the first second.** The line's freshness is the oldest
-   in scope and names the stale ones. *Builder's list proposes three read intervals (3 minutes) here; see Open below.*
+   in scope and names the stale ones. *Settled: 10 minutes, not three read intervals; see Decided below.*
 4. **After a gap, old rows stay visible, dimmed**, with no lateness colour, and the headline never says "All caught up".
 5. Three extras: the digest (board 13), period-over-period arrows only at equal coverage (board 10), and R5 (board 15).
 6. **FG5/FG6 apply to new samples only** (opening-hours timing, closing messages excluded). Samples recorded before the
@@ -95,13 +95,13 @@ One word per thing, the same on every screen, in the support report and in what 
    (boards 11 and 12 draw it: "41 replies on Sat were measured before 6.4").
 7. **From me is yes / no / unknown (RD6).** Unknown is shown as **Not ready**, never as replied.
 
-### Open between Chief of Staff's two messages (the owner settles it with the drawing)
+### Decided with Chief of Staff, 2026-12-09 (Builder's list proposed otherwise; the owner approves with the drawing)
 
-- **"Behind" threshold:** 10 minutes (drawn, my view: a read that is a few minutes late is jitter, and 3 minutes would
-  flag a healthy WhatsApp reader that takes two to read) against three read intervals (Builder; follows the setting).
-  The pictures carry no number either way: they say "Reading now" and "Oldest read Tue 6:10 pm".
-- **After waking:** hold until the store is ready with a 60 s floor (drawn) against a flat 90 s hold (Builder). My view:
-  "until ready, 60 s at least, 90 s at most before the 5-minute clock may start" satisfies both.
+- **"Behind" is 10 minutes while running**, not three read intervals: a read a few minutes late is jitter, and 3 minutes
+  would flag a healthy WhatsApp reader that takes two minutes to read. The pictures carry no number: they say
+  "Reading now" and "Oldest read Tue 6:10 pm".
+- **After waking from sleep:** reads and alerts wait until the store reports ready, **60 s at least and 90 s at most**
+  before the 5-minute not-ready clock may start. "Reading in a minute" must stay true if the store takes two.
 
 ## Not on a screen, and must carry the same marks (non-visual surfaces)
 
