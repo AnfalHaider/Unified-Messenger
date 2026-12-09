@@ -6,6 +6,8 @@ render library (`../v6-front-desk/lib.js`, `charts.js`, `app.css`, `more.css`), 
 `v6/ui` today (where the library and the built app differ, the built one wins: Find and Help in the title bar,
 Reviews, Reports and Assistant in the rail), invented customers, the owner's own account and location names.
 
+**Help wording** for the pages Phase 1 touches is in `help-wording.md`, with the pictures to retake.
+
 **Open `index.html` through any static server** (not Vite), or look at `shots/`: every board in light and dark, at
 1440 × 900 (the size the app opens at) and 1100 × 700 (the smallest the window goes; there is no phone layout).
 File names are `<board>-<today|proposed[-variant]>-<width>-<theme>.jpg`. Fifteen boards, 136 pictures.
@@ -45,7 +47,7 @@ Windows) is open: every board is true whether the app runs all day or three hour
 | 11 | Reply times | FG5, FG6 | Opening-hours subtitle made true; closing messages not counted; Instagram "Not measured". |
 | 12 | What this PC covers | FG14 | One coverage sentence on Reports and in the support report, in the same words; the panel behind "What this covers". |
 | 13 | The morning digest | SN7 | Titled with its age; owed list dimmed and dated; "who wrote since: not known yet"; last recorded days with breaks. |
-| 14 | Chart labels | R10 | End labels spaced with leaders; "Target 15 min" in a gutter, not on the last bar. |
+| 14 | Chart labels | R10 | End labels spaced with leaders; the "Target 15 min" label moved into a gutter, not on the last bar (pictures `chart-labels-*`). |
 | 15 | The title bar at 1100 | R5 | One row at both widths: the name drops to the mark, everything else stays. |
 
 ## The words
