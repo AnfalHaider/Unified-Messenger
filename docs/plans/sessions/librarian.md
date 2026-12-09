@@ -4,6 +4,20 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-09 — R16 approval recorded, register refreshed, Phase 1 lessons sent to Design
+
+- Decisions trail: "Yes, approve it", 2026-12-09, improvement plan v1 (board R16, `b54a421`), typed in the Chief of Staff
+  chat and relayed; I have not read that chat. Register committed as `2b3ea36` (pathspec; the working tree's
+  `v6/tests/smoke.spec.ts` is QA's F5 and was left alone).
+- Register now: R1 closed with evidence (merge `acc4d3f`, sign-off `3c0200f`, lesson `df07014`); R16 closed; the Builder
+  usage-limit risk closed; R18 is in flight with Release Ops (`9589a8c`, nothing released; the owner's "release v6.3.0"
+  is not yet asked for); F5 is QA's smoke test for the read-cap slice, uncommitted in the shared checkout; Q21 and the
+  Phase 1 drawing approval added to what waits on the owner; the lockfile-version alignment (Phase 4) added as promised.
+- Sent UM · Design, at its task start, seven lessons (each body read) with where each bites in Phase 1, plus Q12 and
+  Q14 verbatim and Q13 as context. No answer yet.
+- Next: ask Design "log and lesson written?" at its hand-over; sign the lessons-applied line against the built Phase 1
+  screens; the daily waiting-on list goes to Chief of Staff whenever something changes hands.
+
 ## 2026-12-08 (later) — R1 lessons sign-off closed: applied, with one fact added in the slice
 
 - Final tip `06ab317` on `um-builder-read-cap`, read in the diff against `1578cd8` (I ran no tests; Builder's log pastes
