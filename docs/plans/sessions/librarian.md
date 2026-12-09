@@ -4,6 +4,14 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-09 (evening) — Release Ops' G3 hand-off: R18 closed on the register
+
+- Asked "log and lesson written?" by Release Ops at the v6.3.0 hand-off; answered yes after reading `f50dae0`, the
+  lesson body (cost, evidence, rule; both links resolve) and `mem.ps1 check` (CHECK OK).
+- Register: R18 closed with `b25df00`, `3f9ea17`, `f50dae0`; R6 narrowed to the Inno log path, which stays UNKNOWN until
+  the next install's report says `inno.log: present`; R2/R3 reworded (`:142` still unexplained; two green runs stay the bar).
+- Next: Builder's R20 hand-over: ask "log and lesson written?", then sign the lessons-applied line against its final tip.
+
 ## 2026-12-09 (later) — Q22 recorded, R20 lessons sent to Builder, 6.3.0 on the register
 
 - Decisions trail: "Yes, build it", 2026-12-09, the Phase 1 drawing (board Q22, row R20, `361cb6b`), relayed by Chief of
