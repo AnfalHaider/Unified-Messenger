@@ -20,7 +20,7 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 | Q17 | A fifth shared mark, *assigned to*, built with R11 once the marks sync (R4) is fixed | owner |
 | Q19 | R4's lane: the marks sync rebuilt as a changed-since query with back-off on 429 (Phase 3a of the improvement plan). HIGH: needs the owner's go, typed in Builder's chat or relayed with the exact words and date. Recommendation: approve with the plan (R16); first build after R1. | owner |
 | Q20 | May a manager's `app.log` be read the same way as the owner's, and may the A.5 check run on the owner's PC at the next disagreement between PCs? Recommendation: the check yes (Q18); a manager's log only with that manager's consent | owner |
-| Q21 | Start with Windows, hidden to the tray, switchable, on every member's PC (audit LC5; Phase 0 and Phase 1 of the improvement plan name it). Recommendation: yes, with a Settings switch | owner. Fact (Chief of Staff, 2026-12-09): the app had not run on the owner's PC from 29 Nov until the 6.3.0 install | owner |
+| Q21 | Start with Windows, hidden to the tray, switchable, on every member's PC (audit LC5; Phase 0 and Phase 1 of the improvement plan name it). Recommendation: yes, with a Settings switch. Fact (Chief of Staff, 2026-12-09): the app had not run on the owner's PC from 29 Nov until the 6.3.0 install | owner |
 
 ## Waiting on a session
 
