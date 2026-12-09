@@ -4,6 +4,24 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-09 — Re-briefed under the playbook; R18 prepared, nothing released
+
+- Start ritual done (AGENTS.md roster, board R6/R18, this log, the checklist and `scripts/ops`). State: v6.2.1 is
+  the latest release; `main` = `origin/main` = 50f8605; `dev` efc016b is 81 commits ahead (docs, QA's test fixes
+  77ce76b and e1a2224, my scripts; nothing customer-visible); `v6/cloud` and `v6/site` untouched on `dev` and on
+  `um-builder-read-cap` (06ab317), so no deploy and no `rules:test`. The branch lacks 32 `dev` commits, so Chief of
+  Staff's merge is a merge commit; `main` stays an ancestor of `dev`, so the release itself is a fast-forward.
+- Version proposed and accepted by Chief of Staff: **v6.3.0** (R1, the read-cap mark, is a visible feature). The
+  CHANGELOG entry (six bullets, from Design's README table and Builder's commit bodies) was sent to Chief of
+  Staff and accepted as written; Design's strings ("Read limit", "Needs you") and the saved-list reader following
+  the Settings limit (`whatsapp-idb.js`, max + 1 rows) confirmed true on the signed tip. **Not yet written to the
+  repo**: Phase A (bump to 6.3.0, the entry, `release:notes` proof) waits for Chief of Staff's word after the merge.
+- `docs/release-checklist.md` folded with the playbook: A0 (Chief of Staff's word first), the docs-commits rule,
+  the run summaries and sign-off line as texts Chief of Staff hands over for the owner's message, and G2–G4 (the
+  record in the repo, the Librarian's question, Chief of Staff's installed-copy check as the last step).
+- Needed from the owner: nothing yet. The word, "release 6.3.0", is typed here with QA's two run summaries and
+  Design's sign-off line in the same message. Owner's-PC lines: none written.
+
 ## 2026-11-07 — Checklist and scripts; nothing released
 
 - 6c12320 `docs/release-checklist.md` (release worktree per release, kept installers under

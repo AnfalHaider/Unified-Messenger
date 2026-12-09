@@ -1,31 +1,41 @@
 # Release checklist — UM · Release Ops
 
-Draft 2026-11-07, for Chief of Staff to clear before it is committed. Owner: **Release Ops**. A release is
+Cleared by Chief of Staff 2026-11-07; playbook points folded in 2026-12-09. Owner: **Release Ops**. A release is
 `dev` → `main` → tag → GitHub release with `UnifiedMessenger6Setup.exe` attached. Installed copies read
 `/releases/latest` and offer whatever is there (`v6/core/update.ts`), so every step below exists because
 skipping it ships something to customers.
 
-**Today (2026-11-07) there is no release content.** `main` is 50f8605 and `dev` is 11 commits ahead of it, and
-those commits are documentation plus two shutdown-probe scripts (`v6/scripts/smoke-quit-probe.mjs` is the only
-file under `v6/`; no app code, no `cloud/`, no `site/`). v6.2.1 is the last published release. The first real
-release will be the WhatsApp read-cap slice, after QA and Design. Nothing here is run until the owner types the
-word in Release Ops' chat.
+**The lane, from `AGENTS.md`.** Chief of Staff merges into `dev` → **two green smoke runs** → Release Ops asks,
+with the evidence → **owner types "release <version>" in Release Ops** → Release Ops publishes → Chief of Staff
+verifies the installed copy and closes the board row with the sha → the Librarian asks "log and lesson written?".
+This file is the Release Ops part of that lane.
+
+**State on 2026-12-09, for the first release since v6.2.1 (board R18).** `main` is 50f8605 (v6.2.1); `dev` is
+ahead with docs, QA's test fixes and Release Ops' scripts, none of which a customer installs. The release content
+is R1, the WhatsApp read-cap mark (`um-builder-read-cap`), once Chief of Staff has merged it into `dev` and QA's
+two runs are green. `v6/cloud/` and `v6/site/` have not moved, so there is no deploy and no `rules:test`. Nothing
+here is run until the owner types the word in Release Ops' chat.
 
 ## Rules that frame every step
 
 - **Authorisation.** The owner types `release <version>` in **this** chat, and the same message carries (a)
   QA's two green gate runs — `npm run typecheck && npm test && npm run smoke`, with `npm run rules:test` as well
-  if `cloud/` changed — pasted with their output, (b) Design's sign-off on the built screens, or "no screen
-  changed" from Chief of Staff's lane note, and (c) the version and CHANGELOG entry (Phase A). A message missing
-  any of these is refused, and I say which one. A relayed word is a report, not an authorisation.
+  if `cloud/` changed — pasted with their output, (b) Design's sign-off on the built screens (its sign-off line),
+  or "no screen changed" from Chief of Staff's lane note, and (c) the version and CHANGELOG entry (Phase A). The
+  two run summaries and the sign-off line are texts Chief of Staff hands me to put in front of the owner in A8;
+  the owner pastes them into the same message as the word. A message missing any of these is refused, and I say
+  which one. A relayed word is a report, not an authorisation.
+- **Docs commits never wait for a go** (`AGENTS.md`): this file, my log, my board rows and `scripts/ops/` are
+  committed on `dev` at once. The only product-side write I make is the Phase A commit, and it waits for Chief of
+  Staff's word after the merge.
 - **`gh` runs only through `Invoke-CimMethod -ClassName Win32_Process -MethodName Create`.** From the agent shell
   the owner's login reads as "not logged in". Every script writes its **own report file** (a started process
   proves nothing) and I read that file. A missing report means it did not run. Redact token-shaped text
   (`[A-Za-z0-9_]{20,}`) from any report before reading or quoting it.
 - **Every `gh` call names the tag and `--repo AnfalHaider/Unified-Messenger`.** `gh auth status` comes first, and
   if it exits non-zero **nothing is published**.
-- **Never switch the shared checkout's branch, and never touch its tracked files except the Phase A commit on
-  `dev`.** The merge, the build and the push happen in a **release worktree** cut fresh from `main` for each
+- **Never switch the shared checkout's branch, and never touch its tracked files except the Phase A commit and my
+  docs commits, both on `dev`.** The merge, the build and the push happen in a **release worktree** cut fresh from `main` for each
   release (Phase C) and removed after Phase G, so nothing moves under QA's runs and no hand-over of the branch is
   needed. Use plain `git worktree add`; the app's own worktree hook has failed once, so do not expect its setup (or
   the session's project instructions) to load there — read `AGENTS.md` from the main checkout. In this file **W** is the worktree,
@@ -49,6 +59,7 @@ Neither is committed by anyone but Release Ops.
 
 | # | Step | Command / action | Evidence | Stop if |
 |---|---|---|---|---|
+| A0 | Chief of Staff's word | Their message that the work is merged into `dev` and the board row (R18 or its successor) is ready | The message, naming the `dev` tip | No word, or the merge is not on `dev`. I do not edit `package.json` or `CHANGELOG.md` before it |
 | A1 | Know what is going out | `git log --oneline main..dev` and `git diff --name-only main..dev` | The commit list and the touched paths, pasted | The list is docs-only: **there is nothing to release**; say so and stop |
 | A2 | Decide whether `cloud/` or `site/` moved | `git diff --name-only main..dev -- v6/cloud v6/site` | Empty, or the paths | (informs Phase F, and whether `rules:test` is required of QA) |
 | A3 | Choose the version | Patch for fixes, minor for a visible feature; one version above `v6/package.json` | `X.Y.Z` > the latest published tag | It is not strictly greater than `gh release list`'s Latest |
@@ -140,8 +151,9 @@ copies read. They are **separate decisions**, not steps of this list, and nobody
 | # | Step | Evidence |
 |---|---|---|
 | G1 | Close out W: first confirm **K** holds the installer, notes and reports; then from the main checkout `git worktree remove --force ".claude/worktrees/um-release-X.Y.Z"` (`--force` because `node_modules` and `dist` are untracked) and `git worktree prune`. Local `main` stays at the release commit | `git worktree list` no longer shows W; `git rev-parse main origin/main` equal; the main checkout is still on `dev` |
-| G2 | Installed-copy check, Chief of Staff's: install the **uploaded** asset, not the one in `dist` (`scripts/ops/install-release.ps1` pattern) through `Win32_Process`, then read `app.log` (`scripts/ops/verify.ps1` pattern): the old copy logged `quitting` and `quit`, a `startup` follows, each WhatsApp account logs `read` with a chat count (60–120 s after launch). A `quitting` line **after** the installed files' timestamp is the shutdown race (AGENTS.md gotcha) | `app.log` lines, counts only |
-| G3 | Log | Send the Librarian: the version, commit, tag, asset size and SHA256, E1–E6 results, and any deploy. Hand-overs live in the repo |
+| G2 | **Close the record, in the repo** (one docs commit on `dev`): a top entry in `docs/plans/sessions/release-ops.md` with the version, the release commit, the tag, the asset size and SHA256, E1–E6 as printed, the evidence the owner pasted (the two run summaries and the sign-off line, by reference), and any deploy (or "none: `cloud/` and `site/` did not move"); and the board row (R18 or its successor) moved from OPEN to DONE with the sha and date. `docs/memory/claude/log.md` is the Librarian's: I send it the entry, I do not write there | The commit hash |
+| G3 | Hand to Chief of Staff: the E1–E6 report, K's path, and G2's hash; then the Librarian's question, "log and lesson written?", answered: the entry above, and a lesson if the release taught one (a new file, never an edit) | The message |
+| G4 | **Last step. Chief of Staff verifies the installed copy**: installs the **uploaded** asset, not the one in `dist` (`scripts/ops/release-install.ps1 -Version X.Y.Z`), then reads the owner's `app.log` (`scripts/ops/release-verify.ps1 -Version X.Y.Z`), both through `Win32_Process` and both writing a report to **K**: the installed exe says `MATCHES`, the old copy logged `quitting` and `quit`, a `startup` follows, and each WhatsApp account logs `read` with a chat count (60–120 s after launch). A `quitting` line **after** the installed files' timestamp is the shutdown race (AGENTS.md gotcha). Chief of Staff closes the row with the sha. A release is **done** when this report is in hand, not before; until then the state is UNKNOWN | The two report files in **K**, counts only |
 
 ## Recovery (the wrong thing is public)
 
@@ -171,4 +183,8 @@ typecheck or tests fail ·
 2. The merge, build and push run in a release worktree **W** cut from `main` for each release and removed after Phase G.
 3. The `scripts/ops/` release and verify scripts still name `D:\um-scratch` and 6.2.x. Version-parameterised copies are a
    **separate commit** under `scripts/ops/`, with a one-line note each on what changed from the September originals,
-   reviewed on its own. Not part of this file.
+   reviewed on its own. Not part of this file. Done: 0299e95, 1363801 (preflight, proof and verify run against v6.2.1;
+   publish and install still UNKNOWN until the first release).
+4. 2026-12-09, the Session Family Playbook: this file now ends with the record in the repo (G2), the Librarian's
+   question (G3) and Chief of Staff's installed-copy check as the last step (G4), and starts Phase A on Chief of
+   Staff's word after the merge (A0).
