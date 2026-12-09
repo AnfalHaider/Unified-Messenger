@@ -4,6 +4,23 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-09 — Phase 1 (honesty on screen) drawn: `docs/design/v6-phase1-honesty/`
+
+- Fifteen boards, today beside proposed, light and dark, 1440 and 1100 (136 pictures in `shots/`), README with the
+  word table, the decisions drawn on, the non-visual surfaces and what a build would touch. Docs only; nothing under
+  `v6/`. Walked every board in both themes at both widths for wraps, clipping, colour and wording; fixed chart label
+  collisions, a clipped Friday band, and the 1100 line overflowing its panel before committing.
+- Boards: line after a gap · accounts after a gap · four ways of not reading · one account not ready · Needs you ·
+  verdict's age (Instagram) · location view · queue cut · "All caught up" (3 states) · Reports after a gap ·
+  Reply times · What this PC covers (+ support report) · morning digest · chart labels (R10) · title bar (R5).
+- Defaults drawn on while Chief of Staff's answers are open (a "no" changes words or one board, not the round):
+  recorded day = at least 1 h of opening hours watched (three states); N = 5 min; "behind" = more than 10 min;
+  dimmed rows after a gap, never "All caught up"; digest, FG7 and R5 included.
+- Rules held: no new colour (ring, dashed, dotted, hatch, dimmed are ink); no salon wording or real business name;
+  invented customers; Q12 (this PC's observation, said so), Q13 (nothing implies sync), Q21 (open, not drawn).
+- Needed from the owner: approval of the drawing through Chief of Staff, words and date on the board. Not done:
+  published as an artifact (not asked); R7 (footnote on Reports/digest) is now covered by boards 10 and 13.
+
 ## 2026-12-08 (final) — R1 SIGNED at 06ab317
 
 - Read the committed files at 06ab317 (`git show`), no launch: `view-model.ts` tile strings, `read-cap.ts` path
