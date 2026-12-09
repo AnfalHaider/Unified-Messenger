@@ -4,6 +4,20 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-09 (later) — Phase A done: 9589a8c, v6.3.0; waiting for the runs and the owner's word
+
+- **9589a8c** on `dev`: `v6/package.json` 6.2.1 → 6.3.0 and the CHANGELOG entry (six bullets). `npm run release:notes
+  v6.3.0` proof: six one-line bullets, 1790 characters, nothing wrapped. Tip when I committed: fd44a97 + this commit;
+  R1 was merged as acc4d3f. No `cloud/` or `site/` change, so no deploy and no `rules:test`.
+- **Decision (Chief of Staff):** `package-lock.json`'s own `version` field has read 6.0.0 since the first v6
+  release and stays as it is for 6.3.0, like every earlier release; checklist A4 and A7 corrected to say so.
+  **For the improvement plan's Phase 4 list:** align package-lock's own version field once, deliberately.
+- `v6/tests/smoke.spec.ts` carried 93 uncommitted lines in the shared checkout: QA's F5 in progress; I did not
+  stage or touch it. QA's two runs will be on F5's commit on top of 9589a8c, which differs from mine by the test
+  file only; B4 checks the tip QA names against `dev`.
+- Waiting for Chief of Staff's three texts (QA's two run summaries, Design's "R1 SIGNED at 06ab317, no drift left")
+  to put in front of the owner with the request for "release v6.3.0" in this chat. Owner's-PC lines: none.
+
 ## 2026-12-09 — Re-briefed under the playbook; R18 prepared, nothing released
 
 - Start ritual done (AGENTS.md roster, board R6/R18, this log, the checklist and `scripts/ops`). State: v6.2.1 is

@@ -53,8 +53,8 @@ here is run until the owner types the word in Release Ops' chat.
 
 ## Phase A — Prepare on `dev` (Release Ops writes; Chief of Staff reviews the diff from the diff)
 
-Release Ops may write two tracked files outside the merge itself: the version in `v6/package.json` (and
-`package-lock.json`'s own `version` fields) and the new top entry of `CHANGELOG.md`. Both are release content.
+Release Ops may write two tracked files outside the merge itself: the version in `v6/package.json` and the new top
+entry of `CHANGELOG.md`. Both are release content.
 Neither is committed by anyone but Release Ops.
 
 | # | Step | Command / action | Evidence | Stop if |
@@ -63,10 +63,10 @@ Neither is committed by anyone but Release Ops.
 | A1 | Know what is going out | `git log --oneline main..dev` and `git diff --name-only main..dev` | The commit list and the touched paths, pasted | The list is docs-only: **there is nothing to release**; say so and stop |
 | A2 | Decide whether `cloud/` or `site/` moved | `git diff --name-only main..dev -- v6/cloud v6/site` | Empty, or the paths | (informs Phase F, and whether `rules:test` is required of QA) |
 | A3 | Choose the version | Patch for fixes, minor for a visible feature; one version above `v6/package.json` | `X.Y.Z` > the latest published tag | It is not strictly greater than `gh release list`'s Latest |
-| A4 | Bump | Edit `v6/package.json` `version` (and the lockfile's) on `dev` | `git diff` shows only version lines | Anything else changed |
+| A4 | Bump | Edit `v6/package.json` `version` on `dev`. **Not the lockfile:** `package-lock.json`'s own `version` field has read 6.0.0 since the first v6 release and no release has touched it (decided 2026-12-09; aligning it is one deliberate change, queued for the improvement plan's Phase 4) | `git diff` shows only the one version line | Anything else changed |
 | A5 | CHANGELOG entry | New `## vX.Y.Z` section, newest first, bullets a customer reads, wrapped like the rest | `npm run release:notes vX.Y.Z` prints the unwrapped body (A6) | The entry is missing, empty, or reads like a commit log |
 | A6 | Notes shape | `cd v6; npm run release:notes vX.Y.Z` | Body printed and written to `v6/dist/release-notes-vX.Y.Z.md`; every bullet on one line (lesson `v6-release-notes-must-not-arrive-wrapped`) | A bullet is split, or the entry is not found |
-| A7 | Commit | `git add v6/package.json v6/package-lock.json CHANGELOG.md && git commit -m "v6: X.Y.Z, <what a customer gets>"` | The commit hash | Any other file is staged |
+| A7 | Commit | `git add v6/package.json CHANGELOG.md && git commit -m "v6: X.Y.Z, <what a customer gets>"` | The commit hash | Any other file is staged |
 | A8 | Ask for the word | One message to the owner in this chat: the version, the CHANGELOG entry as it will be shown, the touched paths from A1, whether `cloud/` or `site/` moved, and the exact request for the pre-release evidence | The message itself | — |
 
 The word, QA's two runs and Design's sign-off arrive **in one message** after A8. The runs must be on the commit
