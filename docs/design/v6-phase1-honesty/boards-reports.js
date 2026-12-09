@@ -55,7 +55,7 @@ const ser = (z) => [
   const page = (w, prop) => `<main class="main" style="gap:16px">
     ${prop ? head('Most replies are quick. The slow ones are slow.', 'Of the 3 recorded days, the median first reply was <b>11 min</b> and the slowest one in ten took <b class="late">29 min or more</b>. Instagram replies are not measured.') : head('Most replies are quick. The slow ones are very slow.', 'Median first reply <b>11 min</b>, but the slowest one in ten took <b class="late">28 min or more</b>. Instagram is slower than WhatsApp at every location.')}
     ${reportsNav('Reply times')}
-    ${prop ? coverBar('<b>Recorded 3 of 7 days</b>: Sat, Sun, Tue. Timed in opening hours (11 am to 9 pm). Closing messages such as “ok thanks” are not counted.', '') : ''}
+    ${prop ? coverBar('<b>Recorded 3 of 7 days</b>: Sat, Sun, Tue. Timed in opening hours (11 am to 9 pm), closing messages such as “ok thanks” not counted. <b>41 replies on Sat were measured before 6.4</b> by the old rule (wall-clock minutes, closers counted), kept and not in Today.', '') : ''}
     <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
       <div class="panel"><h3>First replies by how long they took</h3><p class="sub" style="margin:-4px 0 6px">${prop ? '178 first replies on the 3 recorded days, counted in opening hours' : '486 replies in the last 7 days'}</p>${histo({ buckets: prop ? propB : todayB, targetAt: 3, max: prop ? 72 : 180, h: w === 'narrow' ? 200 : 230 })}</div>
       <div class="panel" style="padding:0;overflow:hidden"><div style="padding:14px 18px 4px"><h3 style="margin:0">By account</h3></div>${tbl(prop ? pAcct : tAcct, prop)}
@@ -101,6 +101,7 @@ Coverage (this PC only, last 7 days)
   Accounts: 5 have a reader, of 9 · 2 read since this start · 4 have no reader yet
   Oldest read: Tue 18:10 (F-11 WhatsApp, DHA-2 WhatsApp, Men DHA-2 WhatsApp) · newest: Fri 12:30
   Counted: opening hours 11:00-21:00 · closing messages excluded · Instagram reply times not measured
+  Before 6.4: 41 replies (Sat) measured by the old rule · kept, labelled, not in Today
 
 Accounts (5)
   F-11 WhatsApp — whatsapp at F-11 — awake
@@ -130,7 +131,8 @@ Readers
         <div class="check"><span>${ic('check', 16)}</span><span><b>Reply target 15 minutes</b><span>The same target on the line and here.</span></span></div></div></div>
       <div class="panel"><h3>Not measured</h3><div class="checks">
         <div class="check"><span>${ic('ig', 16)}</span><span><b>Instagram reply times</b><span>Instagram does not show who wrote last.</span></span></div>
-        <div class="check"><span>${ic('chat', 16)}</span><span><b>Closing messages</b><span>“Ok thanks” and similar are not counted as a reply.</span></span></div></div></div>
+        <div class="check"><span>${ic('chat', 16)}</span><span><b>Closing messages</b><span>“Ok thanks” and similar are not counted as a reply.</span></span></div>
+        <div class="check"><span>${ic('clock', 16)}</span><span><b>41 replies measured before 6.4</b><span>Timed in wall-clock minutes with closing messages counted. Kept, labelled, and left out of Today. Never recomputed.</span></span></div></div></div>
     </div></main>`;
   pairs.push({
     id: 'coverage', title: 'What this PC covers: the Reports sentence and the support report',

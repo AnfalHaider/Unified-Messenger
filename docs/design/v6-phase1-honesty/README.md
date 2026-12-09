@@ -60,6 +60,8 @@ One word per thing, the same on every screen, in the support report and in what 
 | Line's freshness | "**Oldest read** Tue 6:10 pm · 3 reading now" (ring); "Read 20 s ago" (green dot) once every account in scope is current. It follows the location filter. |
 | A count that is only part | "**3+**", "At least 3 customers are waiting", "so far". |
 | Signed out | **Sign in needed** ("The page is asking for a login…"). |
+| "From me" unknown (RD6) | Shown as **Not ready**, never as replied. |
+| Replies measured before 6.4 | "**41 replies on Sat were measured before 6.4** by the old rule (wall-clock minutes, closers counted), kept and not in Today." |
 | Signed in, store not built | **Not ready, 3 min** ("…WhatsApp has not built its chats yet. The app asks again every 15 seconds. After 5 minutes this counts as a failure, and you are told."). |
 | Not ready for 5 minutes | **Reader stopped** ("…signed in but not ready for 6 minutes, so its customers are not being counted"). |
 | Page never loaded | **Page did not load** ("This PC could not reach WhatsApp. Is it online? The app tries again every minute, and after 5 minutes it counts as a failure."). |
@@ -78,13 +80,28 @@ One word per thing, the same on every screen, in the support report and in what 
 
 1. **A day is "recorded" at ≥ 1 hour of opening hours watched.** Three states, not two. Builder needs a watched-minutes
    count per day.
-2. **N = 5 minutes.** A signed-in page not ready for 5 minutes is a failure and fires the existing reader-stopped
-   alert once. A page that fails to load is reloaded at 15 s, 1 min and 5 min and is a failure after 5. After
-   waking from sleep, reads and alerts hold 60 s ("Waking up · reading in a minute", not drawn).
-3. **"Behind" is more than 10 minutes** since this PC read an account while the app runs, and always after a gap.
-   The line's freshness is the oldest in scope and names the stale ones.
+2. **N = 5 minutes** (five read cycles at the default 60 s). A signed-in page not ready for 5 minutes is a failure
+   and fires the existing reader-stopped alert once; not 30. A page that fails to load is reloaded at 15 s, 1 min and
+   5 min and is a failure after 5. **After waking from sleep, reads and alerts wait until the store reports ready**
+   (the RD6 tri-state carries that), never less than 60 s, and the not-ready clock starts only after the wait.
+   The words ("Waking up · reading in a minute", not drawn) must stay true if the store takes two.
+3. **"Behind" is more than 10 minutes** since this PC read an account while the app runs (ten missed reads is a stall,
+   not jitter), and **always after a gap, with the age shown from the first second.** The line's freshness is the oldest
+   in scope and names the stale ones. *Builder's list proposes three read intervals (3 minutes) here; see Open below.*
 4. **After a gap, old rows stay visible, dimmed**, with no lateness colour, and the headline never says "All caught up".
 5. Three extras: the digest (board 13), period-over-period arrows only at equal coverage (board 10), and R5 (board 15).
+6. **FG5/FG6 apply to new samples only** (opening-hours timing, closing messages excluded). Samples recorded before the
+   change are kept, labelled "measured before 6.4" in the coverage sentence, left out of Today, and **never recomputed**
+   (boards 11 and 12 draw it: "41 replies on Sat were measured before 6.4").
+7. **From me is yes / no / unknown (RD6).** Unknown is shown as **Not ready**, never as replied.
+
+### Open between Chief of Staff's two messages (the owner settles it with the drawing)
+
+- **"Behind" threshold:** 10 minutes (drawn, my view: a read that is a few minutes late is jitter, and 3 minutes would
+  flag a healthy WhatsApp reader that takes two to read) against three read intervals (Builder; follows the setting).
+  The pictures carry no number either way: they say "Reading now" and "Oldest read Tue 6:10 pm".
+- **After waking:** hold until the store is ready with a 60 s floor (drawn) against a flat 90 s hold (Builder). My view:
+  "until ready, 60 s at least, 90 s at most before the 5-minute clock may start" satisfies both.
 
 ## Not on a screen, and must carry the same marks (non-visual surfaces)
 
