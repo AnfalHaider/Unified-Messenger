@@ -1509,6 +1509,101 @@ test('help screenshots', async () => {
   }
 });
 
+// ---- the read cap says so (roadmap 5.10, docs/plans/r1-acceptance.md F5) -------------------------------------
+// Invented data only. about:blank never reaches a reader, so the cap comes from the snapshot, which is also what a
+// restart reads (B20). The live `limit`/`held` log line cannot be produced here (the fixtures have no chat store).
+
+test('a read that stopped at its limit says so on every board, survives a restart, and an old snapshot says nothing', async () => {
+  test.setTimeout(240_000);
+  const now = Date.now();
+  const chat = (key: string, minutesAgo: number) => ({
+    conversationKey: key, customerName: `Sample Customer ${key.slice(0, 1).toUpperCase()}`, unread: 1, lastActivity: now - minutesAgo * 60_000, preview: 'Is anyone there?',
+    awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '',
+  });
+  const chats = (n: number, p: string) => Array.from({ length: n }, (_, i) => chat(`${p}${i}@c.us`, 5 + i * 7));
+  const accounts = [
+    { id: 'f11-wa', name: 'F-11 WhatsApp', channel: 'whatsapp', url: 'about:blank', professional: true, location: 'F-11' },
+    { id: 'dha2-wa', name: 'DHA-2 WhatsApp', channel: 'whatsapp', url: 'about:blank', professional: true, location: 'DHA-2' },
+  ];
+  const locations = [{ name: 'F-11' }, { name: 'DHA-2' }];
+  const data = dataFolder({ accounts, locations, settings: { readLimits: { whatsappChats: 1000 } } });
+  const readEvent = (minutesAgo: number, chats: number, waiting: number, capped: { limit: number; held: number } | null) =>
+    ({ account: 'f11-wa', channel: 'whatsapp', at: now - minutesAgo * 60_000, outcome: 'read', chats, waiting, stage: null, capped });
+  writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
+    'f11-wa': { capturedAt: now, capped: { limit: 1000, held: 1412 }, chats: chats(8, 'f') },
+    'dha2-wa': { capturedAt: now, capped: null, chats: chats(3, 'd') },
+  }));
+  writeFileSync(join(data, 'events.json'), JSON.stringify({ 'f11-wa': [
+    ...Array.from({ length: 16 }, (_, i) => readEvent(48 - i, 998, 7, null)),
+    ...Array.from({ length: 32 }, (_, i) => readEvent(32 - i, 1000, 8, { limit: 1000, held: 1412 })),
+  ] }));
+  const rail = (win: Page, name: string) => win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: new RegExp(`^${name}`) });
+  const body = (win: Page) => win.locator('body');
+  const accountsAndDetail = async (win: Page) => {
+    await rail(win, 'Accounts').click();
+    await expect(body(win)).toContainText('Read stopped at 1,000 chats. The 412 oldest conversations are not counted.');
+    await win.getByRole('button', { name: 'Figures' }).first().click();
+    await expect(body(win)).toContainText('of 1,412');
+    await expect(body(win)).toContainText('in the last read · stopped at the limit set in Settings');
+    await expect(body(win)).toContainText('1,000 chats in the last read, the most one read takes');
+    await expect(body(win)).toContainText('Read stopped at its limit');
+    await expect(body(win)).toContainText('The inbox holds 1,412 chats; the read took the newest 1,000. The 412 oldest are not counted: not waiting, not backlog, not in reports.');
+  };
+  let { app, win } = await open(data);
+  try {
+    // B1 and B2: the line says so, and follows the title bar's location filter.
+    const scope = (name: string) => win.getByRole('group', { name: 'Locations' }).getByRole('button', { name: new RegExp(`^${name}`) });
+    await expect(body(win)).toContainText('F-11 WhatsApp is read up to 1,000 chats, so its 412 oldest conversations are not on this line.');
+    await scope('DHA-2').click();
+    await expect(body(win)).not.toContainText('is read up to 1,000 chats');
+    // B3 and B4: Needs you keeps the item whatever location is filtered.
+    await win.getByRole('button', { name: /^Needs you/ }).click();
+    await expect(body(win)).toContainText('F-11 WhatsApp: read stopped at 1,000');
+    await expect(body(win)).toContainText('Its inbox holds 1,412. The 412 oldest conversations are not counted anywhere until the limit is raised.');
+    await win.keyboard.press('Escape');
+    await scope('All locations').click();
+    // B5, B7, B9, B10.
+    await accountsAndDetail(win);
+    // B12: the record groups the run that stopped at its limit on its own.
+    await win.getByRole('button', { name: 'Reading record' }).click();
+    await expect(body(win)).toContainText('16 good reads');
+    await expect(body(win)).toContainText('32 good reads, all stopped at the limit');
+    await expect(body(win)).toContainText('The last saw 1,000 of 1,412 chats read, 8 waiting.');
+    await expect(body(win)).not.toContainText('each stopped');
+    // B13: Settings names the account and the step that would take its inbox in.
+    await rail(win, 'Settings').click();
+    await win.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Look and reading' }).click();
+    await expect(body(win)).toContainText('F-11 WhatsApp reached this limit on its last read: its inbox holds 1,412 chats, so one step up would take all of them in.');
+    // Settings has its own 'Quit' choice (what closing does), so leave it before the window's Quit is pressed.
+    await rail(win, 'The line').click();
+    await quit(app, win);
+    // B20: the same folder, relaunched, says the same before any read.
+    ({ app, win } = await open(data));
+    await accountsAndDetail(win);
+    // C2: the log carries no customer's name or number.
+    await quit(app, win);
+    const log = readFileSync(join(data, 'app.log'), 'utf8');
+    expect(log).not.toContain('Sample Customer');
+    expect(log).not.toContain('@c.us');
+    // B19: a snapshot from before the cap existed says nothing, either way.
+    const old = JSON.parse(readFileSync(join(data, 'snapshot.json'), 'utf8'));
+    for (const id of Object.keys(old)) delete old[id].capped;
+    writeFileSync(join(data, 'snapshot.json'), JSON.stringify(old));
+    ({ app, win } = await open(data));
+    await rail(win, 'Accounts').click();
+    await expect(win.getByRole('heading', { level: 1, name: 'Accounts', exact: true })).toBeVisible();
+    await expect(body(win)).not.toContainText('Read stopped at');
+    await expect(body(win)).not.toContainText('not capped');
+    await win.getByRole('button', { name: /^Needs you/ }).click();
+    await expect(body(win)).not.toContainText('Read limit');
+    await win.keyboard.press('Escape');
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
 /** An invented Google and Firebase in the test's own process: the authorize page sends the browser straight back to
  *  the app's loopback port, and each call is recorded so the test can check what was sent. */
 async function fakeCloud() {
