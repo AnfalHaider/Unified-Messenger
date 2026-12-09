@@ -20,6 +20,12 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-09 (R20 acceptance list) — the rest of Phase 1, before the code
+
+- Wrote `docs/plans/r20-acceptance.md` from the approved README: 14 node checks (A), 24 screen checks over boards 1 to 15 (B), 7 on non-screen surfaces (C), help (D), docs (E), gate (F), plus the order in which groups are run. Words are Design's, final. LC3, LC4 and RD6 stay in test-design §10 and are not repeated.
+- Limits stated in the file: no clock hook in the app, so every date word is computed from the seed's own timestamps and today's own day state is not asserted; the seeding field names for watched minutes, per-account read time and verdict age are Builder's and the helper is finished when a group is reported ready. Today red where known: freshness threshold is 30 min (core/freshness.ts:5), README says 10 (A6).
+- Brought forward from Phase 4: the a11y test seeds no gap (B23). Not run, nothing built. Standing by for "a group is ready".
+
 ## 2026-12-09 (Phase 1, red runs) — all three seeds red on unchanged dev
 
 - Ran the LC4, LC3 and RD6 seeds once on dev 2726b68 (3 Playwright-Electron launches, invented data, machine not held). 3 failed, each on its intended assertion (f70f4bb, section 10.8). LC4: 1 `page-load-failed`, reading record `awake, not-ready x3`, 0 alerts; the error page takes the injection without an exception and reads as not ready. LC3: `forcefullyCrashRenderer` reports reason `crashed`; page still dead 30 s later; no read after it. RD6: with the real bridge fed a stub store, heading "Nobody is waiting" inside the cold window, "1 customer is waiting" once the store fills.
