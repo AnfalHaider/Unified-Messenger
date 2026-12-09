@@ -29,11 +29,22 @@ $kept = Join-Path $KeepDir 'UnifiedMessenger6Setup.exe'
 $lines += "downloaded sha256: $((Get-FileHash $setup -Algorithm SHA256).Hash)"
 if (Test-Path $kept) { $lines += "kept copy sha256: $((Get-FileHash $kept -Algorithm SHA256).Hash)" }
 if (Test-Path $exe) { $e = Get-Item $exe; $lines += "before: version=$($e.VersionInfo.ProductVersion.Trim()) built=$($e.LastWriteTime)" }
-$lines += "running before: $((Get-Process -Name 'UnifiedMessenger6' -ErrorAction SilentlyContinue).Count)"
+$before = (Get-Process -Name 'UnifiedMessenger6' -ErrorAction SilentlyContinue).Count
+$lines += "running before: $before  $(if ($before -eq 0) { '(the app was not running: the quit-race part of an install was NOT exercised)' } else { '(the app was running: the shutdown race was exercised)' })"
+$inno = Join-Path $KeepDir 'inno.log'
+Remove-Item -LiteralPath $inno -ErrorAction SilentlyContinue
 # Not -Wait: PowerShell waits for the whole process tree, and Setup launches the app, so it would block until the owner
 # quits. The installer's own log says when it finished.
-Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$(Join-Path $KeepDir 'inno.log')"
+# ONE string, with the log path quoted the way Inno documents it (/LOG="filename"). As separate ArgumentList elements
+# Start-Process does not quote an element, so a path with a space ("D:\Projects\Unified Messenger\...") was cut at
+# the space: Inno wrote its log to a file called D:\Projects\Unified, outside the project, and K got no inno.log.
+Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=`"$inno`""
 Start-Sleep -Seconds 150
 if (Test-Path $exe) { $e = Get-Item $exe; $lines += "after: version=$($e.VersionInfo.ProductVersion.Trim()) built=$($e.LastWriteTime)" }
 $lines += "running after: $((Get-Process -Name 'UnifiedMessenger6' -ErrorAction SilentlyContinue).Count) at $(Get-Date -Format 'HH:mm:ss')"
+# A silent missing log reads exactly like a blocked installer (lesson v6-a-missing-script-looks-exactly-like-a-blocked-installer): say which.
+$lines += $(if (Test-Path -LiteralPath $inno) { "inno.log: present, $((Get-Item -LiteralPath $inno).Length) bytes" } else { 'inno.log: MISSING - the installer ran but its log did not land where asked' })
+$projectsDir = Split-Path (Split-Path (Split-Path (Split-Path $KeepDir)))   # K -> dist -> v6 -> the project -> its parent
+$stray = Get-ChildItem -LiteralPath $projectsDir -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-10) }
+if ($stray) { $lines += "WARNING: file(s) written outside the project in the last 10 minutes: $(($stray | ForEach-Object { $_.FullName }) -join ', ')" }
 Set-Content -Path $out -Value $lines -Encoding utf8

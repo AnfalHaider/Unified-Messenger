@@ -30,8 +30,19 @@ there, and names no `D:\um-scratch` path. The September scripts above stay as th
 PASS for E1-E4 and E6 with the two lines that need a kept local installer reading UNKNOWN, not FAIL; verify read
 MATCHES from the installed exe and the owner's `app.log`. The run found three bugs, now fixed: a Go template printed
 an asset size as `1.44605339e+08`, `git ls-remote` ran outside the repo from a `Win32_Process` shell (so a tag that
-existed read "ok"), and verify listed 883 reads in one report. **`release-publish.ps1` and `release-install.ps1`
-are UNKNOWN: never run.** The first real release is their first run, reviewed against its report file.
+existed read "ok"), and verify listed 883 reads in one report.
+
+**Run status (2026-12-09, the v6.3.0 release):** all five have now run for real. `release-publish.ps1` created the
+release, attached the 144,720,330-byte installer and printed the one asset (exit 0); `release-proof.ps1` printed
+PASS on every line; `release-install.ps1` installed the uploaded asset (before 6.2.1, after 6.3.0, equal SHA256),
+and `release-verify.ps1` read MATCHES. Two defects in `release-install.ps1`, fixed after that run but **not yet
+re-run (UNKNOWN until the next install)**: (1) the Inno log was never written to `<K>\inno.log`, because
+`Start-Process -ArgumentList` does not quote array elements and K's path contains a space, so Inno cut `/LOG=` at
+the space and wrote its log to a file named `D:\Projects\Unified`, outside the project (found, recognised as the
+install's log, moved into K as `inno.log`; "Installation process succeeded."). The argument is now one string with
+the path quoted as Inno documents it, the report says `inno.log: present, N bytes` or `MISSING`, and it warns about
+any file written in `D:\Projects` in the last ten minutes. (2) The report said "running before: 0" without saying
+what that meant; it now says the quit-race part of an install was **not** exercised when the app was not running.
 
 | New script | Replaces | What changed from the September original |
 |---|---|---|

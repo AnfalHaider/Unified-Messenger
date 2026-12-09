@@ -4,6 +4,22 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-09 (after G4's first half) — release-install.ps1 worked; its inno.log defect found and fixed
+
+- Chief of Staff ran G4's first half: install 6.2.1 → 6.3.0, SHA256 equal, `verify` MATCHES, startup 13:43:46Z. They
+  noted `inno.log` was not in K and that "running before: 0" (the app had not run since 29 Nov, so the quit race was
+  not exercised). Both are fixed in `scripts/ops/release-install.ps1` and **not re-run: UNKNOWN until the next install**.
+- **Cause of the missing log:** K's path contains a space ("Unified Messenger"); `Start-Process -ArgumentList` with
+  separate elements does not quote them, so Inno read `/LOG=D:\Projects\Unified` and wrote its log to a file named
+  `D:\Projects\Unified` (37,638 bytes, 18:43:46), **outside the project**. I found it, checked its first lines (Inno Setup
+  6.7.3, our downloaded Setup's path, "Installation process succeeded."), and moved it into K as `inno.log`. Nothing
+  else was written there. The argument is now one string with the log path quoted as Inno documents it; the report
+  says `inno.log: present, N bytes` or `MISSING`, warns about files written in `D:\Projects` in the last ten minutes,
+  and states whether the quit race was exercised. The other `Start-Process` calls are the September originals,
+  whose paths had no spaces.
+- `git worktree prune` run from the main checkout; `git worktree list` shows the main checkout and Builder's only.
+- Left to others: the live `read` line with `limit` and `held` (Researcher), and R18's move to DONE (Chief of Staff).
+
 ## 2026-12-09 (release) — v6.3.0 published; installed-copy check (G4) is Chief of Staff's and still open
 
 - **The word:** the owner typed "release v6.3.0" in this chat with the three texts pasted in the same message (first
