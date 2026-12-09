@@ -5,6 +5,29 @@ All notable changes to Unified Messenger. Newest first.
 Release notes and installers for each version are on the
 [Releases page](https://github.com/AnfalHaider/Unified-Messenger/releases).
 
+## v6.3.0
+
+- **A WhatsApp account that was read only to its limit now says so.** Each read takes in the newest chats, up to
+  the number set in Settings. When an inbox holds more, the oldest conversations were never counted, yet the app
+  showed "1,000 chats" as if that were everything. Now it says "1,000 of 1,412", and how many of the oldest
+  conversations are not counted: on the line's headline, under **Read limit** in **Needs you**, on the Accounts
+  grid, on the account's own page, in Settings and in the reading record.
+- **It is a note, not a fault.** The account stays **Reading**, nothing turns a colour, and nobody is shown as
+  late because of it. Colour still means lateness and nothing else.
+- **Settings tells you what would help.** The row under **Chats each WhatsApp read takes in** names the account,
+  how many chats its inbox holds, and the setting that would take them all in: one step up, or 2,000. An inbox
+  larger than 2,000 says how many conversations stay out at any setting.
+- **The assistant no longer says "nobody is waiting" about an inbox it did not see whole.** For a location with
+  an account read only to its limit, it says which account was cut and how many conversations are left out, and
+  leaves out the "nobody", "none" and "0 customers" statements it could not know. Everything it counted is
+  still said.
+- **When the app reads WhatsApp's saved list**, which cannot count the inbox, it says "at least 1,000" instead
+  of a total it does not have, and that saved-list read now follows the limit in Settings. It used to stop at
+  1,000 whatever you set.
+- **The support report and the reading record carry the same figures**, so what you send to support says
+  "1000 of 1412 chats, stopped at the limit" rather than a number that looks complete. Help pages and pictures
+  show it too.
+
 ## v6.2.1
 
 - **The bar above a docked page now reaches the end of the window.** It stopped part of the way across, with
