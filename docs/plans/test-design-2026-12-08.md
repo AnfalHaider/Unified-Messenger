@@ -467,3 +467,74 @@ real launch, in about 5 s, on invented chats only.
 3. Whether `UM_PAGE_FAIL_MS` is acceptable as a knob, or the window should live in a setting (Builder, with Chief of Staff).
 4. Whether the store bridge can be run in `node:vm` with a small stub (Builder) — decides P1-RD6-7.
 5. What "not read yet" looks like in the figures (Design) — decides P1-RD6-4 and P1-RD6-10's wording.
+
+### 10.8 Red runs on today's code (dev at 2726b68, 2026-12-09, one run)
+
+Seeds: `docs/plans/p1-red-seeds/p1-red.spec.ts.txt` (a `.txt` on purpose: renamed to `tests/p1-red.spec.ts` for the run
+and removed after, because a red spec in `tests/` would fail the gate) and `v6/tests/fixtures/whatsapp-stub-store.html`.
+Three Playwright-Electron launches, invented data, 1 worker, the machine not held (so no timing is claimed beyond "the
+window was about 30–45 s"). Command: `P1_SEEDS=<dir> npx playwright test tests/p1-red.spec.ts --workers=1`. Result:
+`3 failed`, each on the assertion it was written to fail on, and the observations the checks had marked UNKNOWN:
+
+| Seed | What the unchanged app did (OBS lines) | Verdict |
+|---|---|---|
+| **P1-LC4-11 / -12 / -14** (url = a refused loopback port, `readEverySeconds` 15, 45 s) | `page-load-failed` **1** line in 45 s (no reload); reading record `awake, not-ready, not-ready, not-ready`; `reader-not-ready` **3**; `inject-failed` 0; `read-failed` 0; `alert` **0** | RED as predicted. **Resolves the UNKNOWN in 10.3:** the error page takes the injection without an exception, the scan answers "bridge absent", and the account reads as *not ready*, never as a failure. The reading record never says the page did not load |
+| **P1-LC3-6 / -8** (fixture page, `forcefullyCrashRenderer()` from `app.evaluate`, 30 s) | the call ran; `page-gone` **1** line with `reason: "crashed"`; the page was still crashed 30 s later (`isCrashed: true`); reading record `awake, page-gone`, no read after it; `alert` 0 | RED as predicted. **Resolves the UNKNOWN in 10.4:** `forcefullyCrashRenderer` reports `crashed`, one of the reasons Builder will reload. Today's timeline therefore says "…and was opened again" about a page that stays dead |
+| **P1-RD6-8 / -9 / -12** (stub store: the **real** bridge reads a stub `window.require`; one customer chat, last message 40 min old and from the customer, `unreadCount` 0, `msgs.last()` empty for the first 10 s of the page's life; `snapshot.json` already holds that chat as waiting) | first read: 1 chat, **awaiting 0**; heading inside the window **"Nobody is waiting"**; after the store filled (second read) **"1 customer is waiting"** | RED on -8 as predicted (the chat leaves the line while the store is cold), green on the -9 control (it comes back), which is also the "reappears later, counted as a new conversation" path of the audit row. No `times.json` was written, so the sample/new-conversation half of RD6 is not shown by this seed (a second chat with a later answer is needed; see below) |
+
+**A change to the RD6 seed, learned from the run.** 10.5 proposed a fixture that *poses as the bridge*. That would have
+tested only the TypeScript side, because the bug is in the bridge script itself (`fromMe = unread === 0`, whatsapp-store-bridge.js).
+The run used a stub `window.require` with the module map and two collections, so the **real bridge runs**, and that is
+what went red. Builder says the same stub (about 35 lines in `node:vm`) works for a node test, so P1-RD6-7 becomes
+a node test and is no longer UNKNOWN. The stub is deliberately the only way the bridge's own direction logic is exercised
+by any test; it does not prove WhatsApp's real store behaves like it (10.6 stands).
+
+**Not yet seeded:** P1-RD6-10 (a chat first seen inside the window) and the half of RD6 that writes samples: a second
+stub chat whose direction becomes known as *answered* after the window, with a pending entry for it in `times.json`,
+to see whether one sample is written with the real gap. Added when Builder's build exists, because it needs the
+tri-state to be red against anything but today's coerced `false`.
+
+### 10.9 Answers received (Chief of Staff, Design 21a86a4, Builder 751971a) and what they change
+
+Proposed until the board says the drawing is approved; the checks use these values and say so.
+
+- **N = 5 min, one constant; a failure is declared when the episode has lasted at least N** (exactly N is a failure,
+  so P1-LC4-3 is "N − 1 s: not a failure; N: a failure"). **Backoff 15 s, 1 min, then every 5 min** (ceiling), no two
+  reloads inside one interval, a good load resets ladder and clock, sleep has no timers, quit cancels them. "Not ready"
+  (signed in, store not built) is not on the ladder: the same N in read cycles, started after the wake wait
+  (60 s at least, 90 s at most, until ready) — RD8, kept out of this group, but the smoke needs one check that the two
+  do not blur (P1-LC4-15 below).
+- **Reload reasons (Builder):** `crashed`, `oom`, `killed`, `abnormal-exit`, `launch-failed` reload; `clean-exit`
+  does not; `integrity-failure` does not reload and is a failure at once (reason logged). P1-LC3-1 has these seven
+  cases with those verdicts; Design's "all reload except clean-exit" differs on `integrity-failure`, which Builder and
+  Design settle; the test follows whichever the board records.
+- **`UM_PAGE_FAIL_MS`** (Chief of Staff: accepted, default N, one place, never set by the app, ignored below 1,000).
+  Builder: it also scales the backoff (gaps are fractions of N), so a 4–6 s run has the shape of a 5-minute one.
+  The tier-1 checks pin the properties at the real N and at a scaled N; the smoke seeds set 5000.
+- **The tri-state** `lastMessageFromMe: boolean | null`; extra readers Builder found: `core/snapshot.ts:69`, `:77`
+  (the sticky carry already fires for `!null`), `:92`; `core/calls.ts:27` needs `=== false`; `core/history.ts:89` must not
+  count null as "customer wrote". The saved-list fallback has the same bug (`whatsapp-idb.js`). Added to P1-RD6-5 as
+  cases (calls: null is not a missed call; history: null is not an inbound). Instagram stays a literal `false`
+  (RD2, Phase 5), so a test pins that Phase 1 does not change Instagram.
+- **`unknownDirection`:** a number in the bridge's and the fallback's diag and on the WhatsApp `read` line of
+  `app.log`; `0` = measured, none unknown; absent = older build; never on Instagram's line. P1-RD6-6 pins all three.
+- **Words (Design, proposed):** Accounts: "Page did not load, 3 min" counting, "Page did not load, 6 min" as a failure,
+  "Reader stopped" for a not-ready failure; Needs you "<account>: page did not load" / "<account>: reader stopped",
+  one item per episode, cleared by the first good read; reading record "Page did not load" (×N "Page did not load,
+  3 times"), the failure "Page did not load for 5 minutes", retry "Page reloaded by the app" ("try 2; the next is in
+  1 minute"); crash reopened "Page stopped and reopened", not reopened "Page stopped"; health line while direction
+  is unknown "Not ready: who wrote last is not known yet", never "Reader working". Unknown-direction chats are neither
+  waiting nor replied; the count carries a "+" ("5+ waiting", "At least 5 customers are waiting"); the screen says
+  "12 chats are not counted yet: WhatsApp has not said who wrote last."; never "caught up" while that number is above
+  zero; the account detail tile note "12 not counted yet"; the support report line "12 chats direction unknown".
+  The smoke checks use these strings and are re-pinned when the drawing is approved.
+
+New checks from these answers:
+
+| ID | Check | Expected |
+|---|---|---|
+| P1-LC4-15 | Page failure and reader failure do not blur | an account whose page did not load says "Page did not load…" and never "Reader stopped"; an account on `about:blank` or a signed-in page with no store says "Reader stopped" only after its own window and never "Page did not load" (Design's rule: the state names what is broken) |
+| P1-LC3-9 | A crash loop cannot reset itself | a page that loads and crashes again repeatedly keeps its backoff and clock until a good *read* (Builder's rule); tier 1 |
+| P1-LC3-10 | `integrity-failure` | a failure at once, one alert, no reload, reason in the log |
+| P1-RD6-13 | The wording | with direction unknown the line says "At least N customers are waiting" or the "+" form, the screen says "N chats are not counted yet…", the health line says "Not ready: who wrote last is not known yet", and none of "caught up", "Nobody is waiting" or "Reader working" appears while N > 0 (today's seed shows "Nobody is waiting") |
+| P1-RD6-14 | Instagram unchanged | an Instagram account's rows keep `lastMessageFromMe: false` and no `unknownDirection` on its read line |

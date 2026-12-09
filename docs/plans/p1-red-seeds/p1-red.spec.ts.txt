@@ -1,0 +1,103 @@
+// Phase 1 red seeds (test-design-2026-12-08.md section 10), run on the UNCHANGED app. Invented data only.
+// Each test prints what it saw as OBS lines and asserts what the fixed app must do, so red = today's behaviour.
+import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const V6 = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SEEDS = process.env.P1_SEEDS!;
+
+function dataFolder(config: Record<string, unknown>) {
+  const data = mkdtempSync(join(tmpdir(), 'um-p1-'));
+  const settings = { closeToBackground: false, morningDigest: false, readEverySeconds: 15, ...(config.settings as Record<string, unknown> | undefined) };
+  writeFileSync(join(data, 'config.json'), JSON.stringify({ ...config, settings }));
+  return data;
+}
+async function open(data: string): Promise<{ app: ElectronApplication; win: Page }> {
+  const google = join(V6, 'tests', 'fixtures', 'google');
+  const app = await electron.launch({ args: ['app/main.ts'], cwd: V6, env: {
+    ...process.env, UM_DATA: data, UM_V5: join(data, 'no-v5'), UM_LOCALAPPDATA: join(data, 'no-local-app-data'),
+    UM_GOOGLE_REVIEWS_URL: pathToFileURL(join(google, 'reviews', 'index.html')).href, UM_GOOGLE_PROFILE_URL: pathToFileURL(join(google, 'profile.html')).href,
+    UM_CLOUD_ENDPOINT: 'http://127.0.0.1:9', UM_FIRESTORE: 'http://127.0.0.1:9/v1/projects/test-project/databases/(default)',
+  } });
+  return { app, win: await app.firstWindow() };
+}
+const log = (data: string) => existsSync(join(data, 'app.log')) ? readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return {}; } }) : [];
+const count = (data: string, event: string) => log(data).filter((l) => l.event === event).length;
+const outcomes = (data: string) => { try { return Object.fromEntries(Object.entries(JSON.parse(readFileSync(join(data, 'events.json'), 'utf8'))).map(([k, v]) => [k, (v as { outcome: string }[]).map((e) => e.outcome)])); } catch { return {}; } };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const freePort = () => new Promise<number>((res) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = (s.address() as { port: number }).port; s.close(() => res(p)); }); });
+async function finish(app: ElectronApplication, data: string) {
+  await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
+  await app.close().catch(() => {});
+  rmSync(data, { recursive: true, force: true });
+}
+
+test('P1-LC4: a page refused at launch is reloaded, and after the window it is a failure with one alert', async () => {
+  const port = await freePort();
+  const data = dataFolder({ accounts: [{ id: 'p1-a', name: 'Seed account', channel: 'whatsapp', url: `http://127.0.0.1:${port}/`, professional: true }] });
+  const { app } = await open(data);
+  try {
+    await sleep(45_000);
+    const failed = count(data, 'page-load-failed');
+    console.log('OBS LC4 page-load-failed lines in 45 s:', failed, '| events:', JSON.stringify(outcomes(data)),
+      '| alert lines:', count(data, 'alert'), '| inject-failed:', count(data, 'inject-failed'), '| reader-not-ready:', count(data, 'reader-not-ready'),
+      '| read-failed:', count(data, 'read-failed'), '| read-empty:', count(data, 'read-empty'));
+    expect.soft(failed, 'P1-LC4-11: the app reloads the failed page, so it fails again').toBeGreaterThan(1);
+    expect.soft(count(data, 'alert'), 'P1-LC4-12 (with the window shortened): one alert names the failure').toBe(1);
+  } finally { await finish(app, data); }
+});
+
+test('P1-LC3: a crashed page is opened again', async () => {
+  const fixture = pathToFileURL(join(V6, 'tests', 'fixtures', 'whatsapp-web.html')).href + '?acct=p1';
+  const data = dataFolder({ accounts: [{ id: 'p1-a', name: 'Seed account', channel: 'whatsapp', url: fixture, professional: true }] });
+  const { app } = await open(data);
+  try {
+    await expect.poll(() => count(data, 'awake'), { timeout: 30_000 }).toBeGreaterThan(0);
+    await sleep(2_000);
+    const crashed = await app.evaluate(({ webContents }) => {
+      const w = webContents.getAllWebContents().find((x) => x.getURL().includes('acct=p1'));
+      if (!w) return 'no-page';
+      w.forcefullyCrashRenderer();
+      return 'crashed';
+    });
+    await sleep(30_000);
+    const state = await app.evaluate(({ webContents }) => {
+      const w = webContents.getAllWebContents().find((x) => x.getURL().includes('acct=p1'));
+      return w ? { isCrashed: w.isCrashed(), url: w.getURL().includes('acct=p1') } : null;
+    });
+    const gone = log(data).filter((l) => l.event === 'page-gone');
+    console.log('OBS LC3 crash call:', crashed, '| page-gone lines:', gone.length, '| reason:', gone[0]?.reason, '| page state 30 s later:', JSON.stringify(state),
+      '| events:', JSON.stringify(outcomes(data)), '| read-failed:', count(data, 'read-failed'), '| alert lines:', count(data, 'alert'));
+    expect.soft(crashed).toBe('crashed');
+    expect.soft(gone.length, 'the handler ran').toBeGreaterThan(0);
+    expect.soft(state?.isCrashed, 'P1-LC3-6: the page is alive again within the first backoff').toBe(false);
+  } finally { await finish(app, data); }
+});
+
+test('P1-RD6: a chat whose direction is not known yet is not read as answered', async () => {
+  const now = Date.now();
+  const fixture = pathToFileURL(join(V6, "tests", "fixtures", "whatsapp-stub-store.html")).href;
+  const data = dataFolder({ accounts: [{ id: 'p1-a', name: 'Seed account', channel: 'whatsapp', url: fixture, professional: true }] });
+  writeFileSync(join(data, 'snapshot.json'), JSON.stringify({ 'p1-a': { capturedAt: now, chats: [{
+    conversationKey: '923001112233@c.us', customerName: 'Sample Customer A', unread: 1, lastActivity: now - 40 * 60_000, preview: 'Do you have space on Friday?',
+    awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '' }] } }));
+  const { app, win } = await open(data);
+  const h1 = async () => (await win.getByRole('heading', { level: 1 }).first().textContent()) ?? '';
+  try {
+    await expect.poll(() => count(data, 'read'), { timeout: 40_000 }).toBeGreaterThan(0);
+    await sleep(1_000);
+    const inside = await h1();
+    const firstRead = log(data).find((l) => l.event === 'read');
+    await expect.poll(() => count(data, 'read'), { timeout: 60_000 }).toBeGreaterThan(1);
+    await sleep(1_000);
+    const after = await h1();
+    console.log('OBS RD6 first read:', JSON.stringify({ chats: firstRead?.chats, awaiting: firstRead?.awaiting }), '| heading inside the window:', JSON.stringify(inside),
+      '| heading after the store filled:', JSON.stringify(after), '| samples:', existsSync(join(data, 'times.json')) ? readFileSync(join(data, 'times.json'), 'utf8').slice(0, 300) : 'no times.json');
+    expect.soft(inside, 'P1-RD6-8: inside the window the chat is still on the line').toContain('1 customer is waiting');
+    expect.soft(after, 'P1-RD6-9 (control): once the direction is known it is still waiting').toContain('1 customer is waiting');
+  } finally { await finish(app, data); }
+});

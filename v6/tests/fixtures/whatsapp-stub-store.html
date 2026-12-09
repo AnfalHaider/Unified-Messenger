@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- An invented WhatsApp page that gives the REAL store bridge a stub store (window.require, the module map and two
+     collections), so the bridge's own direction logic runs. One chat has no message in its store for the first 10 s
+     of the page's life, which is what a store that has not synced looks like; then it fills in. All invented. -->
+<meta charset="utf-8"><title>Stub store</title><div id="app">Chats</div>
+<script>
+  localStorage.setItem('last-wid-md', '"923000000000:1@c.us"');
+  var now = Math.floor(Date.now() / 1000);
+  var lastMsg = { t: now - 40 * 60, id: { fromMe: false }, body: 'Do you have space on Friday?', type: 'chat' };
+  var filled = false;
+  setTimeout(function () { filled = true; }, 10000);
+  var chat = {
+    id: { _serialized: '923001112233@c.us' }, t: now - 40 * 60, unreadCount: 0, formattedTitle: 'Sample Customer A',
+    msgs: { last: function () { return filled ? lastMsg : null; } },
+  };
+  var contact = { id: { _serialized: '923001112233@c.us' }, pushname: 'Sample Customer A' };
+  var chats = { getModelsArray: function () { return [chat]; } };
+  var contacts = { getModelsArray: function () { return [contact]; } };
+  window.require = function (name) {
+    if (name === '__debug') return { modulesMap: { WAWebChatCollection: {}, WAWebContactCollection: {} } };
+    if (name === 'WAWebChatCollection') return { ChatCollection: chats };
+    if (name === 'WAWebContactCollection') return { ContactCollection: contacts };
+    return null;
+  };
+</script>
