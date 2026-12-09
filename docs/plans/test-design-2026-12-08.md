@@ -506,8 +506,7 @@ Proposed until the board says the drawing is approved; the checks use these valu
   do not blur (P1-LC4-15 below).
 - **Reload reasons (Builder):** `crashed`, `oom`, `killed`, `abnormal-exit`, `launch-failed` reload; `clean-exit`
   does not; `integrity-failure` does not reload and is a failure at once (reason logged). P1-LC3-1 has these seven
-  cases with those verdicts; Design's "all reload except clean-exit" differs on `integrity-failure`, which Builder and
-  Design settle; the test follows whichever the board records.
+  cases with those verdicts; Design's "all reload except clean-exit" differed on `integrity-failure`; **ruled by Chief of Staff 2026-12-09: Builder's** (no reload, a failure at once, health line "the page's content failed its check; not reloaded"), so P1-LC3-10 expects exactly that and Design carries it in the README.
 - **`UM_PAGE_FAIL_MS`** (Chief of Staff: accepted, default N, one place, never set by the app, ignored below 1,000).
   Builder: it also scales the backoff (gaps are fractions of N), so a 4–6 s run has the shape of a 5-minute one.
   The tier-1 checks pin the properties at the real N and at a scaled N; the smoke seeds set 5000.
