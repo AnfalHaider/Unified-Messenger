@@ -20,6 +20,21 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-09 (Phase 1) — acceptance checks for LC3, LC4 and RD6, before the code
+
+- `docs/plans/test-design-2026-12-08.md` §10 (04a72c3), asked for by Chief of Staff: what the code does today
+  with `file:line`; the numbers needed from Design and Builder (N, backoff, which crash reasons reload, a
+  `UM_PAGE_FAIL_MS` knob, `lastMessageFromMe: boolean | null`); LC4 (10 tier-1 checks, 4 smoke), LC3 (5 + 3),
+  RD6 (7 + 5, plus one live count probe). Seeds, all on invented data: a refused loopback port that a test-owned
+  server later answers (page fails to load, then comes back); `webContents.getAllWebContents()
+  .forcefullyCrashRenderer()` from `app.evaluate` (page crashes); a fixture page posing as the store bridge that
+  answers "direction unknown" and then known (the 60–120 s launch window in about 5 s).
+- Every seed runs once on the unchanged app first and the result is recorded; red is the finding. Nothing built or
+  run. UNKNOWN until run: what the Chromium error page does with the injection today, and which
+  `render-process-gone` reason `forcefullyCrashRenderer` reports.
+- Open for Design/Builder (§10.7): N and backoff, the words, the reload reasons, the knob, whether the bridge runs
+  in `node:vm` with a small stub, what "not read yet" looks like in the figures.
+
 ## 2026-12-09 (later) — F5 landed; R18's two green runs on dev
 
 - R1 merged as acc4d3f. F5 landed as fecbb25 (`v6/tests/smoke.spec.ts` +95, its own `v6:` commit, no trailers):
