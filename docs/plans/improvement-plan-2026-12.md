@@ -186,7 +186,7 @@ first read completes; two PCs never disagree longer than one cycle while both ar
   summary recorded and a quarantine list with reasons (TS5); the real clock seeded relative to app start (TS8).
 - **Lifecycle:** quit only after Setup has started, with a message on failure (LC1); an `app.exit` watchdog after
   pages close, and an installer that says when it gives up (LC2); cookies flushed at shutdown (LC7); a time limit on
-  the Google page load (LC8); a corrupt config says so on screen (LC9).
+  the Google page load (LC8); a corrupt config says so on screen (LC9). Align `v6/package-lock.json`'s own `version` field once, deliberately (it has read 6.0.0 since the first v6 release; Release Ops, 2026-12-09).
 - **Safety:** SHA-256 for update downloads (LC13); deny new windows and allowlist permissions on account pages (LC14);
   the remaining fuses flipped and the menu nulled in packaged builds (LC15); `.broken` copies expire and the error log
   carries no path or fragment (LC16); the support report's guard enforced in main (LC17); a removed account's partition
