@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unified Messenger: honesty on screen, Phase 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,650;12..96,750&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="../v6-front-desk/app.css">
+<link rel="stylesheet" href="../v6-front-desk/more.css">
+<link rel="stylesheet" href="honesty.css">
+
+<div class="page">
+  <section class="intro">
+    <div>
+      <h1>The app says what it saw, and when</h1>
+      <p>This PC is not on all day. After a gap, the first screen has to say when each account was last read, show nothing as current until a read lands, and never turn “not read” into “nobody”. These boards put today’s screens beside the proposal for Phase 1 of the improvement plan, with the same labels, at the width the app opens at (1440 × 900) and the smallest it goes (1100 × 700).</p>
+      <p>Customers and figures are invented; the account and location names are yours. The scene throughout: it is Friday 12:32 pm, this PC last read on Tuesday at 6:10 pm, and the app was started two minutes ago.</p>
+      <div class="page-theme">
+        <span>Theme for every board</span>
+        <div class="theme3" role="group" aria-label="Theme" id="pageTheme"></div>
+      </div>
+    </div>
+    <ul class="changes">
+      <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8.5l3 3 7-7"/></svg><span><b>Unknown is unknown.</b> A ring, a dashed outline and a three-dot sign, all in ink. A count that is only part of the answer says so with a “+”.</span></li>
+      <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8.5l3 3 7-7"/></svg><span><b>Colour still means lateness.</b> An old figure is never coloured late: it is dimmed, with its time.</span></li>
+      <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8.5l3 3 7-7"/></svg><span><b>Reports say which days they cover.</b> Recorded, partly recorded, not recorded; “of the 3 recorded days”; a coverage line that names accounts, days and settings.</span></li>
+      <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8.5l3 3 7-7"/></svg><span><b>The same labels in every place.</b> Title bar, line, accounts, Needs you, reports, digest, support report and the assistant’s facts.</span></li>
+    </ul>
+  </section>
+  <nav class="contents" id="contents" aria-label="Boards"></nav>
+  <div id="shots" style="display:grid;gap:64px"></div>
+</div>
+
+<script src="../v6-front-desk/lib.js"></script>
+<script src="../v6-front-desk/charts.js"></script>
+<script src="boards-core.js"></script>
+<script src="boards-charts.js"></script>
+<script src="boards-line.js"></script>
+<script src="boards-reports.js"></script>
+<script src="mount.js"></script>
