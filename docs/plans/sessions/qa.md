@@ -20,6 +20,13 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-09 (Phase 1, red runs) — all three seeds red on unchanged dev
+
+- Ran the LC4, LC3 and RD6 seeds once on dev 2726b68 (3 Playwright-Electron launches, invented data, machine not held). 3 failed, each on its intended assertion (f70f4bb, section 10.8). LC4: 1 `page-load-failed`, reading record `awake, not-ready x3`, 0 alerts; the error page takes the injection without an exception and reads as not ready. LC3: `forcefullyCrashRenderer` reports reason `crashed`; page still dead 30 s later; no read after it. RD6: with the real bridge fed a stub store, heading "Nobody is waiting" inside the cold window, "1 customer is waiting" once the store fills.
+- RD6 seed changed from "fixture poses as the bridge" to "fixture gives the real bridge a stub window.require", because the bug is in the bridge script. Builder says the same stub works in node:vm, so P1-RD6-7 is a node test.
+- Design (21a86a4) and Builder (751971a) answers folded into 10.9; 5 new checks. One disagreement for the board: integrity-failure (Builder: no reload, failure at once; Design: all reload except clean-exit).
+- Not seeded yet: P1-RD6-10 and the samples half of RD6.
+
 ## 2026-12-09 (Phase 1) — acceptance checks for LC3, LC4 and RD6, before the code
 
 - `docs/plans/test-design-2026-12-08.md` §10 (04a72c3), asked for by Chief of Staff: what the code does today
