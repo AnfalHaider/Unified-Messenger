@@ -20,6 +20,20 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-09 (later) — F5 landed; R18's two green runs on dev
+
+- R1 merged as acc4d3f. F5 landed as fecbb25 (`v6/tests/smoke.spec.ts` +95, its own `v6:` commit, no trailers):
+  seeds F-11 1,000 of 1,412 and DHA-2 read to the end; walks the board texts, a restart, app.log without names,
+  and an old snapshot saying nothing. Alone: `1 passed (44.1s)`; went red with a wrong seeded figure, then restored.
+  Two repairs on the way (old tile wording; Settings has its own "Quit" button, so leave it before quitting).
+- R18 runs on dev: run A `1 skipped, 37 passed (13.1m)`, run B `1 skipped, 37 passed (9.4m)`, both exit 0, no
+  "failed" line; typecheck 0; node 413/413. Machine busy with other sessions and not held: loads, not timings.
+  Tip fecbb25 at the start, b25df00 at the end (docs commits only, `git diff fecbb25..HEAD -- v6` empty).
+- Results and what the evidence does not say (assistant facts: node tests only; the live `limit`/`held` log line
+  unseen) are in `docs/plans/r1-qa-results-2026-12-08.md`, section "R18's two green runs" (704af98).
+- Not mine and left alone in the shared checkout: `docs/plans/pending-register.md`, `docs/design/v6-phase1-honesty/`.
+- Next: nothing owed on R1 or R18 from QA. R17's live tier is designed only; no harness built.
+
 ## 2026-12-09 — R1 re-check on 06ab317: clear for merge on QA's list
 
 - Builder held at 06ab317 (clean before, between and after the runs). typecheck 0; node 413/413. Smoke run 1:
