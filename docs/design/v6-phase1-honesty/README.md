@@ -109,7 +109,10 @@ One word per thing, the same on every screen, in the support report and in what 
 (exactly N is a failure). A page that did not load, or crashed, is reopened after 15 s, then 1 min, then every 5 min
 (the ceiling); never two reloads inside one interval; a good load resets the ladder and the clock; a sleeping account
 has no timers; quitting cancels them. "Not ready" (signed in, store not built) is not on the ladder: it is the same N,
-counted in read cycles, started after the wake wait. Every Electron crash reason reloads except `clean-exit`.
+counted in read cycles, started after the wake wait. **Crash reasons (Chief of Staff's ruling, 2026-12-09, Builder's view):**
+every `render-process-gone` reason reloads with the backoff, except `clean-exit` (neither a failure nor a reload) and
+`integrity-failure`, which is **not reloaded and is a failure at once**: reloading a page that failed its check can loop and
+tells nobody anything.
 
 | Where | Words |
 |---|---|
@@ -122,7 +125,9 @@ counted in read cycles, started after the wake wait. Every Electron crash reason
 | Reading record, a retry | **Page reloaded by the app**, tone due. "The page had not loaded, or had stopped, so the app opened it again (try 2; the next is in 1 minute)." Different from today's "Page reloaded", whose "the app did not ask it to" stays true of a page that reloaded itself. |
 | Reading record, a crash, reopened | **Page stopped and reopened**, tone due. "The page stopped running, and the app opened it again." Today's "…and was opened again" is only ever true on this line. |
 | Reading record, a crash, not reopened | **Page stopped**, tone late. "The page stopped running and has not been opened again. The app will try in 15 seconds." After N: "…Counted as a failure." |
+| Reading record, health line and Needs you, `integrity-failure` | **Page failed its check**, tone late, a failure at once with no counting and no retry: "The page's content failed its check and was not reloaded. Open the page to see what it shows." Button **Open page**. Clears on the first good read. |
 | Health line, direction unknown (RD6) | **Not ready: who wrote last is not known yet**, never "Reader working". "WhatsApp has not said who wrote last in 12 chats, so they are not counted as waiting or as answered." The state on Accounts reads **Not ready, 2 min**, ring, like an unbuilt store, and it is the same N. |
+| *What this replaces* | QA's red baseline proved the store bridge sets `fromMe = unread === 0` when direction is null, so today a cold store reads "Nobody is waiting". The words in the two rows around this one are what replace that. |
 | Figures, a chat whose direction is unknown | Counted as neither waiting nor replied. The count carries "+" ("5+ waiting", "At least 5 customers are waiting") and the sentence says why: "**12 chats are not counted yet:** WhatsApp has not said who wrote last." The account detail's Chats read tile note reads "12 not counted yet". It never reads "caught up" while the number is above zero. |
 | Support report | `12 chats direction unknown` on the account's line, counts only. |
 
