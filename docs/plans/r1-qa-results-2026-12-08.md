@@ -153,3 +153,45 @@ Chief of Staff, 2026-12-08: noted for Phase 4.
 2. **C1 cannot be seen in a smoke run** (no chat store in the fixtures), so the first observed `limit` / `held`
    figures come from the owner's installed copy after a release, read by Researcher.
 3. Nothing needed from the owner.
+
+---
+
+# Re-check on 06ab317 (2026-12-09)
+
+Builder's post-hold tip: `06ab317` on `um-builder-read-cap`, worktree clean before, between and after the runs.
+Since 1578cd8: the tile wording per Design at every width, "Settings › Look and reading" on screen, the assistant's
+facts per capped account, the `STEPS` import, the roadmap sentence, and two retaken help pictures (`line.jpg`,
+`account-detail.jpg`). The first smoke attempt was cut off by a shutdown (`13 passed, 21 did not run`) and is not
+counted; run 1 below is the restart. Machine not held: durations, not timings.
+
+| Gate | Result | Evidence |
+|---|---|---|
+| `npm run typecheck` | PASS | `tsc --noEmit`, exit 0 |
+| `npm test` | PASS | `tests 413 · pass 413 · fail 0 · skipped 0` (410 at 1578cd8: 3 new, all in the assistant's facts) |
+| `npm run smoke`, run 1 | PASS | `1 skipped`, `36 passed (3.4m)`, exit 0, no "failed" line |
+| `npm run smoke`, run 2 | PASS | `1 skipped`, `36 passed (3.1m)`, exit 0, no "failed" line |
+
+| ID | Result | Evidence |
+|---|---|---|
+| B8 (QA-R1-1) | **PASS** | measured and photographed at 1440 and 1100, light and dark: the tile reads **1,000** `of 1,412` on its first line, then "in the last read · stopped at the limit set in Settings", which wraps after "…at the" at 1100 as the drawing's does; no orphan word. Fallback: **1,000** `at least`, "in the last read; the saved list holds more" (Design's wording) |
+| B10 (QA-R1-4) | **PASS** | fourth line ends "under Settings › Look and reading."; help unchanged, so screen and help now agree |
+| B18 | **PASS** | the fallback tile is now in Design's words; no total anywhere on the fallback boards |
+| B1–B7, B9, B12, B13, B16, B22 | PASS | the capped and fallback walk re-run on 06ab317: 25 of 25 checks, four cells for the capped data |
+| E2 (QA-R1-2) | **PASS** | `docs/revamp/roadmap.md` §5 item 10 now says the change is built in R1 with "merge sha to be added by Chief of Staff", and §6's first bullet says a read that stopped at N "says so wherever the figures are". The sha is Chief of Staff's after the merge |
+| A10 (QA-R1-5) | PASS | `ui/screens/settings.tsx` imports `STEPS`; the stepper has no second copy |
+| D (`line.jpg`, `account-detail.jpg`) | PASS | `line.jpg`: the headline names the account in bold and the count of oldest conversations; `account-detail.jpg`: "1,000 of 1,412", the note, and the fourth line "…under Settings › Look and reading."; invented names only. `line.md` already points at `shot:line`, so the sixth picture is used |
+| Assistant's facts (new in this tip, not on QA's list) | PASS by node tests, UNKNOWN end to end | `core/assistant-summary.test.ts` (3 new tests): a capped account gets its own fact ("…so its 412 oldest conversations are not counted."), its location is never told "nobody is waiting", and while any account is capped no "nobody" or zero fact is made about an unseen inbox; positive counts are still said; an unknown cap adds nothing. `app/main.ts` passes the whole UI state into `buildFacts`, so `readCaps` reaches it. What QA did not do: ask the on-device model a question and read its answer (no Ollama in the run) |
+
+New notes, none blocking:
+
+```
+QA-R1-7 · NOTE · roadmap.md §5 item 10 still names "Settings › Reading" in its prose, where the screen now says
+          "Look and reading". Builder's to tidy with the sha edit, or leave.
+QA-R1-8 · NOTE · help/shots/account-detail.jpg: in the invented chart the "Target 15 min" label overlaps the
+          "16" and "14" bar labels. Pre-existing chart layout with this seed, not from R1; Design's to see.
+```
+
+**Verdict: CLEAR for merge on QA's list.** Both findings are closed (QA-R1-1 and QA-R1-2), the gate is green twice on
+06ab317 (:2095 and :142 passed in both runs), and the six 1100 pictures were signed by Design earlier. Still open and
+not QA's to close: the merge sha in the roadmap (Chief of Staff), the `CHANGELOG.md` entry (Release Ops at the version
+bump), and F5, which lands on `dev` after the merge and runs once alone before R18's two green runs.
