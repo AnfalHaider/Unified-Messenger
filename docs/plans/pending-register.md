@@ -26,9 +26,8 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 
 | Board | What | Session |
 |---|---|---|
-| R2, R3 | `smoke.spec.ts:142` still open; the `:2095` fix landed (e1a2224); the confirming runs are folded into R18's two runs | UM · QA |
-| R6 | `release-publish.ps1` and `release-install.ps1` are UNKNOWN until the first real release | UM · Release Ops |
-| R18 | Release v6.3.0 is published (`main` `b25df00`, tag `v6.3.0`; Release Ops' commit `173cfdd` says all proof passed) and installed on the owner's PC. Closes when Researcher confirms the live read lines in `app.log` read from the installed copy | UM · Researcher, then Chief of Staff |
+| R2, R3 | `smoke.spec.ts:142` is still unexplained (it passed in QA's R1 runs, cause not found); the `:2095` fix landed (e1a2224); two green runs stay the bar | UM · QA |
+| R6 | `release-publish.ps1` ran for the first real release (v6.3.0, proofs E1–E6 PASS); `release-install.ps1` ran, but its fixed Inno log path (`2f1e3fa`) is UNKNOWN until the next install's report says `inno.log: present` (Release Ops, 2026-12-09) | UM · Release Ops |
 | R20 | Phase 1 build, honesty on screen (MEDIUM), from the approved drawing: Builder on its branch from `dev`, then QA and Design sign-offs, the Librarian's lessons line, Chief of Staff's diff read, the merge, two green runs. QA's red baseline is `f70f4bb`; the Librarian sent Builder ten lessons and Q12, Q14, Q22 at its task start | UM · Builder, UM · QA, UM · Design |
 | R19 | Roadmap §5.9's Meta figure brought to R14's rate file (effective 2026-10-01), pointing at the research note | UM · QA |
 | R17 | Test design: written, not run (`docs/plans/test-design-2026-12-08.md`). Open for Chief of Staff: who runs the owner's-PC start and stop lines; a second reader for the live tier's scrubber before any live run; step 0 (is the loopback port reachable from the agent shell?) is UNKNOWN until run | UM · QA, Chief of Staff |
@@ -108,3 +107,4 @@ words in the Answer column.
 | R16: v1 of the improvement plan, and the owner's approval | v1 `19bf8f0`; approved 2026-12-09, `b54a421` |
 | R15: the application audit | Done at `27859c5` (about 120 weak links in 11 areas, evidence and the ranked ten); board line and Researcher's log committed with it |
 | R16 Phase 1: the drawing approval | Q22, "Yes, build it", 2026-12-09 (`361cb6b`) |
+| R18: release v6.3.0 | Published and installed: `main` and tag `v6.3.0` at `b25df00`, E1–E6 PASS, the owner's PC 6.2.1 → 6.3.0, the cap mark seen live on a real account (QA's note `61b60d4`); board row DONE at `3f9ea17`; Release Ops' log and lesson at `f50dae0` |
