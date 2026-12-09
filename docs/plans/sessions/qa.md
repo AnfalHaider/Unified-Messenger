@@ -20,6 +20,18 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-09 — R1 re-check on 06ab317: clear for merge on QA's list
+
+- Builder held at 06ab317 (clean before, between and after the runs). typecheck 0; node 413/413. Smoke run 1:
+  `1 skipped, 36 passed (3.4m)`; run 2: `1 skipped, 36 passed (3.1m)`; both exit 0, no "failed" line. The first
+  attempt, cut off by a shutdown (`13 passed, 21 did not run`), was not counted. Machine not held.
+- Re-walked the capped and fallback boards (25 of 25) and measured the "Chats read" tile at 1440 and 1100, light
+  and dark: B8, B10, B18, E2 closed (`docs/plans/r1-qa-results-2026-12-08.md`, section "Re-check on 06ab317", 1c4475a).
+  Two notes (QA-R1-7 roadmap prose, QA-R1-8 chart label overlap in a help picture). The assistant's facts, new in
+  this tip, are checked by node tests only, not by asking the model.
+- Next: F5 lands on `dev` after the merge, runs once alone, then R18's two green runs include it. Scratchpad
+  scripts (`r1-walk*.mjs`, `axe-tail.mjs`, `tile-tail.mjs`, `f5-test.ts.txt`) are not in the repository.
+
 ## 2026-12-08 (after the results) — decisions and what is next
 
 - Chief of Staff accepted the R1 results (2259852). F5 lands on `dev` right after the merge, runs once alone, and
