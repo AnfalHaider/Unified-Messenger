@@ -20,6 +20,10 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-09 (R20 group 1, node tier) — adadf32: pass, two notes
+
+- Read-only on um-phase1-honesty @ adadf32 (RD6 4fdb3a9 + LC3/LC4 rules adadf32): typecheck 0, node 465/465. All node-tier §10 checks PASS; smoke seeds and screen checks not run (words not built). Own sweep of core/page-health.ts: 18,132 reloads, 20,294 declarations, 0 violations (5 first-pass hits were my harness). Findings QA-R20-1 (a good load ends a load episode before a read; Design says first good read) and QA-R20-2 (saved-list fallback null-direction has no node test), both NOTE. Results in docs/plans/r20-qa-results-2026-12-09.md; C8 added to the acceptance list.
+
 ## 2026-12-09 (R20 acceptance list) — the rest of Phase 1, before the code
 
 - Wrote `docs/plans/r20-acceptance.md` from the approved README: 14 node checks (A), 24 screen checks over boards 1 to 15 (B), 7 on non-screen surfaces (C), help (D), docs (E), gate (F), plus the order in which groups are run. Words are Design's, final. LC3, LC4 and RD6 stay in test-design §10 and are not repeated.

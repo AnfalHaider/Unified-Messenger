@@ -97,6 +97,7 @@ Settings: `closeToBackground: false`, `morningDigest: false` except where the di
 | C5 | The digest and the weekly report | use the same recorded / partly recorded / not recorded days as Reports | — | |
 | C6 | Export (Reports › Export) | carries the coverage line | — | |
 | C7 | Nothing new leaves the machine | the workspace sync (`core/workspace-sync.ts`) carries no per-account read time, no verdict age and no day state; `site/site.test.ts` stays green and unchanged; the Q13 wording is not touched in this phase | — | |
+| C8 | A stopped account is announced once | with the shortened window (`UM_PAGE_FAIL_MS`), after the failure is declared and several 5-second pushes, `app.log` has exactly one `alert` line of kind reader-stopped for that account (Builder's fix, `core/alerts.ts readingIds`; node test passes at adadf32) | — | |
 
 ## D. Help, five pages against the screen
 
@@ -126,7 +127,7 @@ Settings: `closeToBackground: false`, `morningDigest: false` except where the di
 | F1 | `npm run typecheck` | exit 0 | — | |
 | F2 | `npm test` | all pass; the count stated, not assumed (413 today, so the number must rise by Builder's new cases) | — | |
 | F3, F4 | `npm run smoke`, two runs | summary pasted whole, "N failed" read above "N passed"; both green clears; otherwise the failing sets are named and compared with the known flaky sets (:142, :549, :618, :2095) | — | |
-| F5 | The Phase 1 smoke tests | QA's own, written from the built code in `tests/smoke.spec.ts`: one walking B1 to B6, B8 to B11 and B22 on the gap seed (with a landing variant for B5); one walking B13 to B17; the P1 seeds of section 10 turned into tests (the red spec at `docs/plans/p1-red-seeds/`); no time is quoted because the machine is not held | — | |
+| F5 | The Phase 1 smoke tests | QA's own, written from the built code in `tests/smoke.spec.ts`: one walking B1 to B6, B8 to B11 and B22 on the gap seed (with a landing variant for B5); one walking B13 to B17; the P1 seeds of section 10 turned into tests (the red spec at `docs/plans/p1-red-seeds/`); no time is quoted because the machine is not held; also the `unknownDirection` number on the `app.log` read line with the stub store (first read 1, later 0), and a saved-list fixture whose chat has no last message (QA-R20-2) | — | |
 
 **Order of readiness.** QA's checks for a group run when Chief of Staff says "a group is ready". The groups are:
 LC3, LC4 and RD6 (section 10); the first screen after a gap (B1 to B6, A5 to A7, A14); the verdict's age (B8, A8);
