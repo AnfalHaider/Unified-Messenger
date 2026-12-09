@@ -25,8 +25,10 @@ export interface AlertInput {
   signedIn: string[];
   /** Missed calls not returned yet, with who called. Absent means none. */
   calls?: { accountId: string; accountName: string; key: string; customer: string; at: number }[];
-  /** Accounts whose last few reads all failed (core/events.ts readersStopped). Absent means none. */
-  stopped?: { id: string; name: string }[];
+  /** Accounts that are not being read: their last few reads all failed (core/events.ts readersStopped), or their page
+   *  did not load or kept stopping for N minutes (core/page-health.ts). `body` says which; absent means the reads
+   *  failed. Absent list means none. */
+  stopped?: { id: string; name: string; body?: string }[];
   /** Accounts that read cleanly on this pass: like `signedIn`, they make the next failure news again. */
   reading?: string[];
   /** One- and two-star reviews seen within the hour (core/reviews.ts unhappyReviews). Absent means none. */
@@ -94,7 +96,7 @@ export function alertsDue({ rows, signedOut, signedIn, calls = [], stopped = [],
   if (readerStopped) {
     // Once per run of failures, not once per failed read: the id clears when the account reads again.
     for (const a of stopped) {
-      candidates.push({ id: `reader-stopped:${a.id}`, kind: 'reader-stopped', title: `${a.name} is not being read`, body: 'Three reads in a row failed. Its figures say so rather than showing zero.', accountId: a.id, key: null, customer: null });
+      candidates.push({ id: `reader-stopped:${a.id}`, kind: 'reader-stopped', title: `${a.name} is not being read`, body: a.body ?? 'Three reads in a row failed. Its figures say so rather than showing zero.', accountId: a.id, key: null, customer: null });
     }
   }
   if (unhappyReview) {
@@ -121,6 +123,16 @@ export function alertsDue({ rows, signedOut, signedIn, calls = [], stopped = [],
     shown.push({ id: `${kind}:summary:${now}`, kind, title, body: 'Open the app to see them.', accountId: null, key: null, customer: null });
   }
   return shown;
+}
+
+/**
+ * The accounts that count as "reading again", which re-arm their next reader-stopped alert. An account that has read
+ * this run but is stopped NOW must not be among them: re-arming it every tick would announce it every five seconds.
+ * (`lastRead` ids are proof of a good read at some point, not of a good one lately.)
+ */
+export function readingIds(lastRead: string[], signedOut: Set<string>, stopped: { id: string }[]): string[] {
+  const stoppedIds = new Set(stopped.map((s) => s.id));
+  return lastRead.filter((id) => !signedOut.has(id) && !stoppedIds.has(id));
 }
 
 /** Forgets old alerts so the record cannot grow without end. Call before saving. */

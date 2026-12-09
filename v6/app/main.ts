@@ -13,7 +13,11 @@ import { supportReport } from '../core/support-report.ts';
 import { admission, mayRun, type Admission } from '../core/admission.ts';
 import { google, GOOGLE_PROFILE_URL, GOOGLE_REVIEWS_URL, parseProfileRead } from '../channels/google/index.ts';
 import { parseProfile, parseReviewsRead, RATING_EVERY_MS, REVIEWS_EVERY_MS, unhappyReviews, type Reviews } from '../core/reviews.ts';
-import { alertsDue, pruneNotified, type Alert, type Notified } from '../core/alerts.ts';
+import { alertsDue, pruneNotified, readingIds, type Alert, type Notified } from '../core/alerts.ts';
+import {
+  newPageHealth, nextDueAt, onLoaded, onLoadFailed, onQuit, onRead, onRenderGone, onSleep, onWake, pageHealthConfig, pageStatus, tick as pageTick,
+  type PageHealth, type PageStatus, type Step as PageStep,
+} from '../core/page-health.ts';
 import { CHANNELS, emptyConfig, OPACITY_MAX, OPACITY_MIN, parseConfig, type Account, type Config } from '../core/config.ts';
 import { clear, markHandled, markNotCustomer, pruneExpired, snooze, type Overrides } from '../core/awaiting-overrides.ts';
 import { emptyResponseTimes, pruneResponseTimes, type ResponseTimes } from '../core/response-times.ts';
@@ -266,6 +270,16 @@ const lastUsedAt: Record<string, number> = {};
 const lastRead: Record<string, { chats: number; awaiting: number; at: number; capped?: ReadCap | null }> = {};
 /** Accounts whose last read found a sign-in screen. Their figures are hidden on screen, never guessed. */
 const signedOut = new Set<string>();
+/**
+ * Per account, whether its page loads and runs (LC3, LC4; core/page-health.ts owns the rules). N and the waits come from
+ * one place, `UM_PAGE_FAIL_MS` being the test knob that shortens them together; nothing is persisted, so a restart
+ * starts every account fresh. One timer per account, always the earliest thing due, always replaced, never stacked.
+ */
+const pageCfg = pageHealthConfig(process.env.UM_PAGE_FAIL_MS);
+const pageHealths = new Map<string, PageHealth>();
+const pageTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const pageHealthOf = (id: string) => { let h = pageHealths.get(id); if (!h) { h = newPageHealth(); pageHealths.set(id, h); } return h; };
+const pageStatusOf = (id: string): PageStatus => pageStatus(pageHealthOf(id), pageCfg, Date.now());
 /** Per channel, not per account: a reader that breaks breaks for every account on that channel. */
 const health = new Map<string, ModuleHealth>();
 // Seeded from the accounts that exist, so the screen names every reader in use from the moment the app opens
@@ -335,6 +349,7 @@ const userAgent = (ua: string) => ua.replace(/\(KHTML, like Gecko\) .*?Chrome\//
 
 function wake(a: Account) {
   if (quitting || views.has(a.id)) return;
+  onWake(pageHealthOf(a.id)); // a woken account starts a fresh episode, with no timers carried over
   const partition = `persist:${a.id}`;
   const ses = session.fromPartition(partition);
   // WhatsApp refuses a browser whose user agent carries the Electron token, and shows "update your browser".
@@ -352,13 +367,31 @@ function wake(a: Account) {
         });
     });
   }
-  // A page that crashes or fails to load says so in the log; otherwise it only shows up as reads that never come.
+  // A page that crashes or fails to load says so in the log, and is reopened with a growing wait; after N minutes
+  // without a good read it is a failure, and the owner is told once (core/page-health.ts owns the rules).
+  view.webContents.on('did-finish-load', () => {
+    // A failed load leaves Chromium's error page, which also "finishes loading": only a real page is a good load.
+    if (view.webContents.getURL().startsWith('chrome-error:')) return;
+    onLoaded(pageHealthOf(a.id));
+    armPage(a.id);
+  });
   view.webContents.on('render-process-gone', (_e, details) => {
-    remember(a, 'page-gone');
     log({ event: 'page-gone', account: a.id, reason: details.reason, exitCode: details.exitCode });
+    const step = onRenderGone(pageHealthOf(a.id), pageCfg, Date.now(), details.reason);
+    if (!step.ignored) {
+      const status = pageStatusOf(a.id);
+      remember(a, 'page-gone', { reason: details.reason, kind: status.kind ?? 'crash', nextInMs: step.scheduled?.inMs ?? null });
+      handlePageStep(a, step);
+      armPage(a.id);
+    }
   });
   view.webContents.on('did-fail-load', (_e, code, description, _url, isMainFrame) => {
     if (isMainFrame) log({ event: 'page-load-failed', account: a.id, code, description: String(description).slice(0, 80) });
+    const step = onLoadFailed(pageHealthOf(a.id), pageCfg, Date.now(), code, isMainFrame);
+    if (!step.ignored) {
+      remember(a, 'load-failed', { nextInMs: step.scheduled?.inMs ?? null });
+      armPage(a.id);
+    }
   });
   view.webContents.loadURL(a.url || CHANNELS[a.channel].url);
   win.contentView.addChildView(view);
@@ -372,6 +405,8 @@ function wake(a: Account) {
 function sleep(id: string) {
   const view = views.get(id);
   if (!view) return;
+  onSleep(pageHealthOf(id)); // an account with no page has no timers, and no failure to count
+  armPage(id);
   win.contentView.removeChildView(view);
   view.webContents.close();
   views.delete(id);
@@ -418,14 +453,75 @@ function plainError(e: unknown): string {
 /** One line of an account's own record of what its reads did. Counts and outcomes only, like `app.log`, because
  *  these lines are shown on the lost-login and reader screens. Saved as it goes, so a sign-out at midnight is still
  *  explained in the morning. */
-function remember(a: Account, outcome: Outcome, o: { chats?: number | null; waiting?: number | null; stage?: string | null; capped?: ReadCap | null } = {}) {
+function remember(a: Account, outcome: Outcome, o: {
+  chats?: number | null; waiting?: number | null; stage?: string | null; capped?: ReadCap | null;
+  attempt?: number; nextInMs?: number | null; minutes?: number; reason?: string | null; kind?: 'load' | 'crash' | 'integrity';
+} = {}) {
   recordEvent(events, {
     account: a.id, channel: a.channel, at: Date.now(), outcome,
     chats: o.chats ?? null, waiting: o.waiting ?? null, stage: o.stage ?? null,
     ...(o.capped === undefined ? {} : { capped: o.capped }),
+    // The page lines carry numbers and names only (core/events.ts): never a URL or anything the page said.
+    ...(o.attempt === undefined ? {} : { attempt: o.attempt }), ...(o.nextInMs === undefined ? {} : { nextInMs: o.nextInMs }),
+    ...(o.minutes === undefined ? {} : { minutes: o.minutes }), ...(o.reason === undefined ? {} : { reason: o.reason }),
+    ...(o.kind === undefined ? {} : { kind: o.kind }),
   });
   saveJson(FILE.events, events);
 }
+
+// ---- a page that does not load, or stops (LC3, LC4) ---------------------------------------------
+
+/** A page already on a sign-in screen is signed out, not broken: reloading it would only send it round again
+ *  (lesson v6-a-failed-read-must-record-its-attempt). Matched on host and path, never the query. */
+const SIGN_IN_PAGE = /^accounts\.google\.com|\/accountchooser|\/accounts\/login|\/signin|\/login/i;
+/** N in minutes as the words say it ("did not load for 5 minutes"): the rule, not the stopwatch, so a shortened test
+ *  run reads the same as a real one. */
+const FAIL_MINUTES = 5;
+
+/** The one timer per account: the earliest thing due (a reload, or N running out). Always replaced, never stacked. */
+function armPage(id: string) {
+  const old = pageTimers.get(id);
+  if (old) clearTimeout(old);
+  pageTimers.delete(id);
+  const due = nextDueAt(pageHealthOf(id), pageCfg);
+  if (due === null || quitting) return;
+  pageTimers.set(id, setTimeout(() => runPage(id), Math.max(0, due - Date.now())));
+}
+
+function runPage(id: string) {
+  pageTimers.delete(id);
+  const a = account(id), view = views.get(id);
+  if (!a || !view || quitting) return;
+  const step = pageTick(pageHealthOf(id), pageCfg, Date.now());
+  handlePageStep(a, step);
+  if (step.reload) reloadPage(a, view, step.reload);
+  armPage(id);
+}
+
+/** Records and logs what a step did. Counts and names only: the log may be sent to support as it is. */
+function handlePageStep(a: Account, step: PageStep) {
+  if (!step.declared) return;
+  const status = pageStatusOf(a.id);
+  log({ event: 'page-failure', account: a.id, channel: a.channel, kind: status.kind, minutes: status.minutes, reason: status.reason });
+  // An integrity failure has its own line already (the stopped page's); load and crash failures add theirs.
+  if (status.kind !== 'integrity') remember(a, 'page-failure', { kind: status.kind ?? 'load', minutes: FAIL_MINUTES });
+}
+
+function reloadPage(a: Account, view: WebContentsView, r: { attempt: number; nextInMs: number }) {
+  const page = pageOf(view);
+  if (SIGN_IN_PAGE.test(page)) { log({ event: 'page-reload-skipped', account: a.id, why: 'sign-in-page', page }); return; }
+  remember(a, 'reloaded', { attempt: r.attempt, nextInMs: r.nextInMs });
+  log({ event: 'page-reload', account: a.id, channel: a.channel, attempt: r.attempt, nextInMs: r.nextInMs });
+  // Opening the account's own address, not "reload": a page that failed to load is Chromium's error page, and a page
+  // that stopped has no renderer to reload. A failure here arrives as did-fail-load and is counted there.
+  view.webContents.loadURL(a.url || CHANNELS[a.channel].url).catch(() => undefined);
+}
+
+/** Why an account is not being read, for the one alert of an episode. */
+const pageFailureBody = (s: PageStatus) => s.kind === 'integrity'
+  ? 'The page’s content failed its check and was not reloaded.'
+  : s.kind === 'crash' ? 'The page keeps stopping, so its customers are not being counted.'
+    : 'This PC could not reach the page for 5 minutes. Its customers are not being counted.';
 
 async function readAccount(a: Account, reason: string) {
   const module = moduleFor(a.channel);
@@ -465,6 +561,10 @@ async function readAccount(a: Account, reason: string) {
       }
       signedOut.delete(a.id);
       recordHealth(a.channel, true);
+      // A read that found chats proves the page works: that ends any page episode (a good load alone does not end a
+      // crash episode, so a page that loads and stops again cannot reset itself into a tight loop).
+      onRead(pageHealthOf(a.id));
+      armPage(a.id);
       const waiting = entries.filter((c) => c.awaiting).length;
       lastRead[a.id] = { chats: entries.length, awaiting: waiting, at: now, capped };
       if (wasSignedOut) remember(a, 'signed-in');
@@ -913,6 +1013,16 @@ function notifyDue() {
   if (quitting || !Notification.isSupported()) return;
   const now = Date.now();
   const before = JSON.stringify(notified);
+  // An account that is not being read: three failed reads in a row, from the record the reader screens draw, or a page
+  // that did not load or kept stopping for N minutes. An account reading again clears either, so one bad afternoon is
+  // announced once.
+  const failedReads = readersStopped(events).flatMap((id) => { const a = account(id); return a ? [{ id, name: a.name }] : []; });
+  const pageFailed = config.accounts.flatMap((a) => {
+    if (!views.has(a.id) || failedReads.some((f) => f.id === a.id)) return [];
+    const s = pageStatusOf(a.id);
+    return s.state === 'failed' ? [{ id: a.id, name: a.name, body: pageFailureBody(s) }] : [];
+  });
+  const stopped = [...failedReads, ...pageFailed];
   const shown = alertsDue({
     rows: waitingQueue(config, snapshots, overrides, now, signedOut),
     signedOut: config.accounts.filter((a) => signedOut.has(a.id)).map((a) => ({ id: a.id, name: a.name })),
@@ -925,8 +1035,10 @@ function notifyDue() {
     }),
     // A reader that has stopped: three failed reads in a row on the same account, from the record the reader
     // screens already draw. An account reading again clears it, so one bad afternoon is announced once.
-    stopped: readersStopped(events).flatMap((id) => { const a = account(id); return a ? [{ id, name: a.name }] : []; }),
-    reading: Object.keys(lastRead).filter((id) => !signedOut.has(id)),
+    stopped,
+    // Only accounts reading well NOW re-arm their alert: one that read earlier this run and is stopped is not "reading
+    // again", or it would be announced afresh on every push (core/alerts.ts readingIds).
+    reading: readingIds(Object.keys(lastRead), signedOut, stopped),
     unhappy: unhappyReviews(reviews).map((r) => ({ accountId: r.accountId, accountName: account(r.accountId)?.name ?? r.accountId, reviewer: r.card.reviewer, stars: r.card.stars, minutes: r.minutes })),
     settings: config.settings, now,
   }, notified);
@@ -1023,6 +1135,10 @@ async function quitNow(reason: string) {
   quitting = true;
   const started = Date.now();
   clearInterval(readTimer);
+  // Quitting cancels every page timer: a reload during a 90-second shutdown would undo the quit work.
+  for (const h of pageHealths.values()) onQuit(h);
+  for (const t of pageTimers.values()) clearTimeout(t);
+  pageTimers.clear();
   engine.stop();
   cloud.stop();
   updater.stop();
