@@ -18,6 +18,9 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   dimmed rows after a gap, never "All caught up"; digest, FG7 and R5 included.
 - Rules held: no new colour (ring, dashed, dotted, hatch, dimmed are ink); no salon wording or real business name;
   invented customers; Q12 (this PC's observation, said so), Q13 (nothing implies sync), Q21 (open, not drawn).
+- Later the same day (3fd7298, 4ab2b16): drew Builder's rules FG5/FG6 on new samples only ("measured before 6.4"
+  label on boards 11 and 12) and the RD6 tri-state; Chief of Staff settled "behind" at 10 min and the wake wait at
+  60 to 90 s, now "Decided" in the README. Chief of Staff takes the drawing to the owner after the release word.
 - Needed from the owner: approval of the drawing through Chief of Staff, words and date on the board. Not done:
   published as an artifact (not asked); R7 (footnote on Reports/digest) is now covered by boards 10 and 13.
 
