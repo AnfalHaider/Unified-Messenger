@@ -195,3 +195,55 @@ QA-R1-8 · NOTE · help/shots/account-detail.jpg: in the invented chart the "Tar
 06ab317 (:2095 and :142 passed in both runs), and the six 1100 pictures were signed by Design earlier. Still open and
 not QA's to close: the merge sha in the roadmap (Chief of Staff), the `CHANGELOG.md` entry (Release Ops at the version
 bump), and F5, which lands on `dev` after the merge and runs once alone before R18's two green runs.
+
+---
+
+# R18's two green runs, on `dev` (2026-12-09)
+
+After the merge of R1 (acc4d3f, merge of 06ab317) and QA's F5 (fecbb25). Tip at the start of run A: `fecbb25`; at the
+end of run B: `b25df00`, which differs from `fecbb25` by docs commits only (`git diff --stat fecbb25..HEAD -- v6` is
+empty), so the app and the tests the runs saw are the same. The shared checkout also carried two uncommitted files
+that are not QA's and do not touch the app (`docs/plans/pending-register.md` during the runs, an untracked
+`docs/design/v6-phase1-honesty/`). **The machine was not held and other sessions were working**: durations below are
+load, not figures about the app.
+
+| Check | Result | Evidence |
+|---|---|---|
+| F5 alone, on `dev` | PASS | `npx playwright test … -g "a read that stopped at its limit says so on every board"`: `1 passed (44.1s)`. It also went red with a wrong seeded figure (held 1,500 against the 412 the screens say) and was restored, so it can fail |
+| `npm run typecheck` on `dev` | PASS | exit 0 |
+| `npm test` on `dev` | PASS | `tests 413 · pass 413 · fail 0` |
+| `npm run smoke`, run A | **PASS** | `1 skipped`, `37 passed (13.1m)`, exit 0, no "failed" line |
+| `npm run smoke`, run B | **PASS** | `1 skipped`, `37 passed (9.4m)`, exit 0, no "failed" line |
+
+37 passed is the 36 of the branch plus F5. :142 and :2095 are in the 37 and passed in both runs (a failing test would
+have printed a "failed" line). The one skipped test is "help screenshots", skipped unless `UM_HELP_SHOTS` is set.
+Two green runs clear the change under the standing rule (AGENTS.md; lesson on the :142 relaunch race).
+
+## What this evidence does not say
+
+```
+QA-R1-9 · NOTE · assistant facts: node tests only, no model asked
+Checked:  core/assistant-summary.test.ts (three tests, in the 413) and the wiring (app/main.ts passes the whole UI
+          state to buildFacts, so readCaps reaches it)
+Not done: no question was put to the on-device model and no answer read; the run had no Ollama. Chief of Staff
+          (2026-12-09): not needed for this release, the three node tests stand
+Fix is:   nobody's (said so here, so it is not read as checked)
+```
+
+```
+QA-R1-10 · NOTE · the live read line
+Not seen: the `read` line in app.log carrying `limit` and `held` as numbers. The smoke fixtures have no chat store,
+          so no capped read can be made here; it is read from the owner's installed copy after a release, by
+          Researcher, counts only. C1 stays "PASS by code, UNKNOWN as observed" until then
+Fix is:   nobody's
+```
+
+```
+QA-R1-11 · NOTE · the first run on the branch was slower than the second; the two dev runs were slower than both
+Saw:      branch: 3.4m and 3.1m; dev: 13.1m and 9.4m, with other sessions' work on the machine
+Fix is:   nobody's. A slow run is not a finding about the app (lesson on shared-machine timing); no figure from
+          these runs belongs in any log as a timing
+```
+
+**Open findings from R1: none.** QA-R1-7 was fixed in Chief of Staff's roadmap commit (fd44a97); QA-R1-8 (the chart label
+overlap in a help picture) is R10's. The CHANGELOG entry is in 9589a8c (Release Ops).
