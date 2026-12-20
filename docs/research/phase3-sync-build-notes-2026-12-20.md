@@ -375,3 +375,85 @@ composite index is required and sufficient for `IN` + range and how `IN` is bill
 ordering (the 2-minute overlap); the `toMillis()` rules form; that a `retryDelay` is ever returned. Real unknowns: the
 mark count M and the changes per day C (the budget is a table in M for that reason); whether a limited admin exists
 today; the contents of the console's usage graph. No manager's PC or log was read.
+
+---
+
+## Addendum (QA's acceptance list, 220068a): the index, and the cursor against clock skew
+
+### A.1 The composite index for a limited member, and why its deploy is its own step
+
+- **What `v6/cloud/firestore.indexes.json` must carry.** Its `"indexes"` array is empty today (`:4`); it holds only the
+  two collection-group overrides for `members.email` and `invites.email` (`:5-30`). Add one entry to `"indexes"`:
+
+  ```
+  { "collectionGroup": "marks", "queryScope": "COLLECTION",
+    "fields": [ { "fieldPath": "accountId", "order": "ASCENDING" },
+                { "fieldPath": "writtenAt", "order": "ASCENDING" } ] }
+  ```
+  Equality or `IN` field first, the range field last **[UNVERIFIED: Firestore's rule for `IN` + range on another
+  field, from the documentation as I remember it; the console reports the exact index it wants if this is wrong]**.
+  The query it serves is `readMarks`' limited-member branch (`workspace.ts:223-227`), `accountId IN [≤30] AND
+  writtenAt > T`. The whole-business query (`writtenAt > T` alone, `:221`) needs only the automatic single-field index
+  and no entry. Note this is `writtenAt`, not `at` (A.2): an index on `at` would serve the wrong cursor.
+- **The emulator enforces no indexes.** The file's own header says so (`firestore.indexes.json:2`), and two lessons
+  record what that cost: `docs/memory/lessons/v6-group-query-needs-an-index-the-emulator-never-asks-for.md` (the live
+  service refused the members group query with `400 FAILED_PRECONDITION` while every test passed) and
+  `v6-rules-tested-on-the-emulator-are-not-rules-deployed.md`. So `rules:test` and `sync.spec` can be green and the
+  query still fail live for every restricted member. The client must therefore treat `FAILED_PRECONDITION` on this
+  query as "read everything instead and log the word" (it is not a back-off case), and the acceptance for the index
+  is a live call, not a test.
+- **Its deploy is a separate `cloud:deploy`, with the owner's go.** `npm run cloud:deploy` is
+  `firebase deploy --only firestore --project unified-messenger-5549a` (`package.json:24`), which sends rules **and**
+  indexes together. The index alone is `firebase deploy --only firestore:indexes --project unified-messenger-5549a`
+  (not an npm script today). AGENTS.md: the command is written out, the owner's go is waited for, the run is logged
+  after. Order: **index first, alone**, because an index builds asynchronously (minutes, longer with more documents)
+  and a query that arrives before it is `READY` fails; check the console's Firestore › Indexes tab for it enabled;
+  then the additive rules (`writtenAt` optional, the 3a `myAccounts(wid) == null` on config writes); then the client
+  release. Older copies are unaffected by the index and by the additive rules.
+
+### A.2 The cursor and the PCs' clocks — which fits this codebase
+
+**Where `at` is set today (all on the PC's own `Date.now()`):**
+
+| Mark | Where `at` comes from |
+|---|---|
+| Handled | `main.ts:892` `markHandled(overrides, id, key, chat.lastActivity, Date.now())`; stored by `core/awaiting-overrides.ts:20` |
+| Snoozed | `main.ts:898` `snooze(…, Date.now())` (`awaiting-overrides.ts:23`) |
+| Not a customer | `main.ts:1127` `markNotCustomer(overrides, accountId, key, Date.now())` (`awaiting-overrides.ts:26`) |
+| Put-back | `core/mark-sync.ts:147-148`: `cleared` with `at: Math.max(now, at + 1)`, where `now` is the workspace's clock, `workspace.ts:101, 194` |
+| Carried to Firestore | `mark-sync.ts:47-52` (`shared`), written by `workspace.ts:199-202`; no `at` at all on a v5-imported mark (`mark-sync.ts:44-45`: it loses to anything dated) |
+
+**What `at` is used for, and what it must keep doing:** it decides **which press wins** (`mark-sync.ts:111, 115, 132-133`)
+and when a put-back ages out (`staleCleared`, `:165-166`, 30 days). That is the mark's own moment, chosen on purpose
+(`:20-22`), and a skewed PC clock already decides ties wrongly, which the code accepts (`mark-sync.ts:89-91`; SY6 in
+the audit). **That stays on `at`.** The question here is only the **cursor**: which documents a PC has not yet seen.
+
+**Verdict: the cursor is a server timestamp, queried on that field; an overlap window rides on top of it as a margin,
+and cannot replace it.**
+
+- **Why an overlap on `at` alone cannot work.** A window of N minutes on `at` assumes `at` is close to the time the
+  document became visible. Neither holds: an offline press is written days after its `at`
+  (`workspace.ts:176-177`: a mark held here "goes with the next round that succeeds"), and a PC whose clock is one hour
+  behind writes marks that are "an hour old" the moment they exist. Any N small enough to be cheap loses them; any N
+  large enough to keep them is a full read.
+- **Why the server timestamp fits this codebase.** The mechanism is already in use and tested: the field transform
+  `now(fieldPath)` = `{ fieldPath, setToServerValue: 'REQUEST_TIME' }` (`workspace.ts:638`; `serverTimestamp()` is the
+  Web SDK's name for the same thing), used at `:303` (`createdAt`), `:305` (`joinedAt`, `lastSeen`), `:308`/`:552`
+  (`updatedAt`), `:359` (`invitedAt`), `:582` (`lastSeen`), each paired with a rule `field == request.time`
+  (`firestore.rules:61, 80-81, 100, 123, 138`). A mark write gains `updateTransforms: [now('writtenAt')]` at
+  `workspace.ts:199-202` and the rule gains the same shape. The cursor is then the server's clock for every PC, so no
+  PC's skew changes which documents come back.
+- **The overlap still earns its place, smaller, on `writtenAt`.** A request's server time can precede the moment the
+  write is visible to a reader **[UNVERIFIED]**; reading `writtenAt > cursor − 2 minutes` and de-duplicating by
+  `markId` costs only the few marks written in those two minutes and closes that gap.
+- **Precision.** `fromFs` turns a timestamp into milliseconds with `Date.parse` (`core/workspace-sync.ts:114`),
+  dropping Firestore's microseconds. Keep the cursor as the ISO string the document returned (`Kept.marksCursor`),
+  or floor it; a cursor that is slightly low only re-reads a document the de-duplication discards, one that is
+  slightly high could lose one.
+- **The `at` clamp is separate and optional** (SY6): `at <= request.time + 5 minutes` in the same rules edit stops a
+  far-future `at` from making a conversation unmarkable from correct PCs; it does not change the cursor.
+
+**A test that pins it** (`sync.spec.ts`, with `pc(…, { now })`, `:48`): PC `a` has its clock set a day behind and
+presses a mark; PC `b`, clock correct, runs a changed-since round with a cursor taken after `a`'s `at` and gets it
+(a naive `at > cursor` returns nothing, which is the red case); and an offline press made three days before it is
+written is still delivered.
