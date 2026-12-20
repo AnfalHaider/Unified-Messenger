@@ -527,3 +527,27 @@ button:disabled { cursor: default; opacity: .55; }
 .days7 > div b { display: block; color: var(--ink); font-weight: 600; }
 .days7 > div.part { background-image: repeating-linear-gradient(45deg, transparent 0 5px, color-mix(in srgb, var(--ink) 14%, transparent) 5px 6px); }
 .days7 > div.none { opacity: 0.55; border-style: dashed; }
+.asof-row td { opacity: 0.62; }
+.table td.dim { color: var(--ink-3); }
+
+/* R5: the title bar is one row at every width the window can be. At the minimum the name drops to the mark and nothing else
+   leaves the bar; the location filter and the freshness text give way (ellipsis, full text in the tooltip) before anything wraps. */
+.tb { white-space: nowrap; min-width: 0; }
+.tb > * { flex-shrink: 0; }
+.tb .scope { flex-shrink: 1; min-width: 0; overflow: hidden; }
+.tb .scope button { flex-shrink: 1; min-width: 0; padding-inline: 10px; }
+.tb-right { min-width: 0; flex-shrink: 1; }
+.tb-right > * { flex-shrink: 0; }
+.tb-right .fresh { flex-shrink: 1; min-width: 0; overflow: hidden; }
+.fresh-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1279px) {
+  .tb { gap: 8px; }
+  .tb-name { display: none; }
+  .tb .scope { margin-left: 4px; }
+  .tb-right { gap: 8px; }
+  .tb .theme3 button { width: 26px; }
+  .tb kbd { display: none; }
+  .tb .scope button { gap: 5px; padding-inline: 8px; font-size: 12.5px; }
+  .tb .scope { margin-left: 0; }
+  .tb .needs { padding-inline: 9px; }
+}

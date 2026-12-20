@@ -559,33 +559,36 @@ export function DigestScreen({ state, nav }: ScreenProps) {
       </Headline>
       <div className="grid2" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)' }}>
         <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '14px 18px 6px' }}><h3 style={{ margin: 0 }}>Still owed a reply</h3><span className="sub">{d.owedLabel}</span></div>
+          <div style={{ padding: '14px 18px 6px' }}><h3 style={{ margin: 0 }}>{d.stale ? `Owed a reply, as of ${d.stale.asOf}` : 'Still owed a reply'}</h3><span className="sub">{d.stale ? `From this PC’s last read of ${d.stale.what}.${d.stale.reading ? ' Reading now.' : ''}` : d.owedLabel}</span></div>
           <table className="table"><tbody>
             {d.owed.map((o) => (
-              <tr key={`${o.accountId}:${o.key}`}>
+              <tr key={`${o.accountId}:${o.key}`} className={o.asOf ? 'asof-row' : undefined}>
                 <td><b style={{ fontWeight: 600 }}>{o.customer}</b><div className="sub">{o.accountName}{o.preview ? <> · “{o.preview}”</> : null}</div></td>
-                <td className="r late">{since(o.since)}</td>
+                <td className={o.asOf ? 'r dim' : 'r late'}>{since(o.since)}</td>
                 <td className="r"><Btn icon="open" onClick={() => nav.go('dock', o.accountId, o.key)}>Open chat</Btn></td>
               </tr>
             ))}
             {d.owed.length === 0 && <tr><td className="sub" style={{ padding: 18 }}>Nobody from before is still waiting.</td></tr>}
           </tbody></table>
-          {d.owedTotal > d.owed.length && <div className="sub" style={{ padding: '0 18px 10px' }}>And {d.owedTotal - d.owed.length} more on the line.</div>}
-          <div style={{ padding: '12px 18px', borderTop: '1px solid var(--line)' }}><b style={{ fontWeight: 600 }}>{plural(d.overnight, 'customer')} wrote since.</b> <span className="sub">{d.overnightNote}</span></div>
+          {d.owedTotal > d.owed.length && <div className="sub" style={{ padding: '0 18px 10px' }}>And {d.owedTotal - d.owed.length} more{d.stale ? ` as of ${d.stale.asOf}` : ' on the line'}.</div>}
+          <div style={{ padding: '12px 18px', borderTop: '1px solid var(--line)' }}>{d.sinceKnown
+            ? <><b style={{ fontWeight: 600 }}>{plural(d.overnight, 'customer')} wrote since.</b> <span className="sub">{d.overnightNote}</span></>
+            : <><b style={{ fontWeight: 600 }}>Who wrote since: not known yet.</b> <span className="sub">It is counted once {d.stale ? d.stale.what : 'WhatsApp'} has been read{d.stale ? '' : ' and has settled'}.</span></>}</div>
         </div>
-        <Panel title="Yesterday, by location">
-          {d.yesterday.every((y) => y.replies === 0) ? <p className="sub" style={{ margin: 0 }}>No first replies were measured yesterday.</p> : <>
-            <table className="table"><thead><tr><th>Location</th><th className="r">On time</th><th>Last 14 days</th><th className="r">Median reply</th></tr></thead><tbody>
+        <Panel title={d.recentLabel}>
+          {d.recentNote && <p className="sub" style={{ margin: '0 0 8px' }}>{d.recentNote}</p>}
+          {d.yesterday.every((y) => y.replies === 0) ? <p className="sub" style={{ margin: 0 }}>{d.recentLabel === 'Yesterday, by location' ? 'No first replies were measured yesterday.' : 'No first replies were measured on the last recorded day.'}</p> : <>
+            <table className="table"><thead><tr><th>Location</th><th className="r">{d.recentLabel === 'Yesterday, by location' ? 'On time' : `${d.yesterday[0]?.dayName ?? ''}, on time`}</th><th>Last 14 days</th><th className="r">Median reply</th></tr></thead><tbody>
               {d.yesterday.map((y) => (
                 <tr key={y.name}>
                   <td><b style={{ fontWeight: 600 }}>{y.name}</b></td>
                   <td className="r" style={{ color: y.onTimePercent === null ? undefined : toneInk(y.onTimePercent >= 90 ? 'ok' : y.onTimePercent >= 80 ? 'due' : 'late'), fontWeight: 600 }}>{y.onTimePercent === null ? '—' : `${y.onTimePercent}%`}</td>
-                  <td>{y.trend.length > 1 ? <Spark values={y.trend} min={0} max={100} /> : <span className="sub">Not enough days yet</span>}</td>
+                  <td>{y.trend.filter((v) => v !== null).length > 1 ? <Spark values={y.trend} min={0} max={100} /> : <span className="sub">Not enough days yet</span>}</td>
                   <td className="r">{y.medianMinutes === null ? '—' : `${Math.round(y.medianMinutes)} min`}</td>
                 </tr>
               ))}
             </tbody></table>
-            <p className="sub" style={{ margin: '10px 0 0' }}>Aiming for 90%.</p>
+            <p className="sub" style={{ margin: '10px 0 0' }}>Aiming for 90%.{d.recentNote ? ' Breaks in a line are days that were not recorded.' : ''}</p>
           </>}
         </Panel>
       </div>

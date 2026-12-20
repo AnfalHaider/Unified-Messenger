@@ -91,7 +91,15 @@ export interface DigestView {
   title: string;
   summary: string;
   /** Still waiting from before the location closed (or before midnight), oldest first, at most 12. */
-  owed: { accountId: string; accountName: string; key: string; customer: string; preview: string; since: number }[];
+  owed: { accountId: string; accountName: string; key: string; customer: string; preview: string; since: number; asOf: boolean }[];
+  /** Set when any account behind the figures has not been read on this run: the digest is about an earlier read, and says when. */
+  stale: { asOf: string; what: string; reading: boolean } | null;
+  /** False until every account behind the figures has been read on this run (and, for WhatsApp, has settled): "who wrote since" is not known. */
+  sinceKnown: boolean;
+  /** Heading of the right-hand panel: "Yesterday, by location", or "The last recorded days" when yesterday was not recorded. */
+  recentLabel: string;
+  /** "Wednesday and Thursday were not recorded: the app did not run.", or null. */
+  recentNote: string | null;
   owedTotal: number;
   /** Missed calls from the last two days that nobody has returned. */
   callsNotReturned: number;
@@ -99,7 +107,7 @@ export interface DigestView {
   overnight: number;
   overnightNote: string;
   /** Yesterday per location, with the 14 days before it as a trend of the days that had replies. */
-  yesterday: { name: string; replies: number; onTimePercent: number | null; medianMinutes: number | null; trend: number[] }[];
+  yesterday: { name: string; replies: number; onTimePercent: number | null; medianMinutes: number | null; trend: (number | null)[]; dayName: string }[];
 }
 
 /** A missed call, with who called taken from the snapshot, and whether and how it was returned. */
@@ -1212,9 +1220,29 @@ function digestFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
   const callsNotReturned = callRows(config, snapshots, ctx.calls ?? {}, live, now - 2 * DAY_MS, now + 1, judge).filter((c) => c.returnedAt === null).length;
   const accounts = reportAccounts(config);
   const history = ctx.history ?? {};
-  const yesterdayNoon = startOfDay(now, 1) + 12 * 3_600_000;
-  const yesterday = buildReport(history, times, accounts, 1, yesterdayNoon);
-  const fortnight = buildReport(history, times, accounts, 14, yesterdayNoon);
+  // The last day this PC watched in full, looking back a fortnight from yesterday: the digest never reports a day nobody watched
+  // as yesterday's 0%. When it is not yesterday, the panel says which day it is, and the days between were not recorded.
+  const lastDayNoon = startOfDay(now, 1) + 12 * 3_600_000;
+  const fortnight = buildReport(history, times, accounts, 14, lastDayNoon);
+  const recordedDay = [...fortnight.days].reverse().find((d) => d.state === 'recorded') ?? null;
+  const yesterdayKey = fortnight.days.at(-1)!.day;
+  const yesterdayRecorded = recordedDay?.day === yesterdayKey;
+  const dayNoon = recordedDay ? dayDate(recordedDay.day) + 12 * 3_600_000 : lastDayNoon;
+  const yesterday = buildReport(history, times, accounts, 1, dayNoon);
+  const dayName = (k: string) => new Date(dayDate(k)).toLocaleDateString('en-GB', { weekday: 'long' });
+  const missedDays = recordedDay ? fortnight.days.slice(fortnight.days.findIndex((d) => d.day === recordedDay.day) + 1).filter((d) => d.state !== 'recorded') : [];
+  const recentNote = missedDays.length
+    ? `${missedDays.map((d) => dayName(d.day)).join(missedDays.length > 2 ? ', ' : ' and ')} ${missedDays.length === 1 ? 'was' : 'were'} not recorded: the app did not run.` : null;
+  const reads = readViews(config, snapshots, ctx);
+  const staleIds = live.filter((id) => reads[id] && !reads[id].current);
+  const unsettled = live.some((id) => reads[id]?.partial);
+  const oldestRead = staleIds.map((id) => reads[id].lastRead).filter((t): t is number => t !== null).sort((a, b) => a - b)[0] ?? null;
+  const staleChannels = [...new Set(staleIds.map((id) => config.accounts.find((a) => a.id === id)?.channel))].filter(Boolean) as string[];
+  const channelWord = (c: string) => (CHANNELS[c as keyof typeof CHANNELS]?.name ?? c).replace(/ Business$/, '');
+  const what = staleChannels.length === 1 ? channelWord(staleChannels[0]) : 'some accounts';
+  const stale = staleIds.length
+    ? { asOf: oldestRead === null ? 'an earlier read' : whenText(oldestRead, now), what, reading: staleIds.some((id) => reads[id].phase === 'reading-now' || reads[id].phase === 'page-counting') }
+    : null;
   const name = (id: string) => config.accounts.find((a) => a.id === id)?.name ?? id;
 
   const hour = new Date(now).getHours();
@@ -1223,17 +1251,20 @@ function digestFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
   const owed = split.owed.length;
 
   const title = !split.hasData ? `${greeting}. Nothing has been read yet.`
+    : stale ? `${greeting}: the app has not read ${stale.what} since ${oldestRead === null ? 'it started' : new Date(oldestRead).toLocaleDateString('en-GB', { weekday: 'long' })}`
     : split.overnight ? `${greeting}. ${plainCount(split.overnight, 'customer')} wrote ${whenClosed}.`
       : owed ? `${greeting}. ${plainCount(owed, 'customer')} ${owed === 1 ? 'is' : 'are'} still owed a reply.`
         : `${greeting}. Nobody is waiting.`;
 
   const y = yesterday.totals, before = yesterday.previous;
-  const summary = [
+  const summary = stale
+    ? `These customers were waiting at ${stale.asOf}, the last time this PC read ${stale.what}. They may have been answered since: the app will say so once it has read again.`
+    : [
     owed ? `Answer the ${owed} still owed from ${split.byHours ? 'before closing' : 'yesterday'} first.` : '',
     callsNotReturned ? `${plainCount(callsNotReturned, 'missed call')} from the last two days ${callsNotReturned === 1 ? 'has' : 'have'} not been returned.` : '',
-    y.onTimePercent !== null
-      ? `Yesterday ${y.onTimePercent}% were answered on time${before.onTimePercent !== null ? `, ${pointsOn(y.onTimePercent - before.onTimePercent, 'the day before')}` : ''}.`
-      : yesterday.recordingSince !== null ? 'No first replies were measured yesterday.' : '',
+    yesterdayRecorded && y.onTimePercent !== null
+      ? `Yesterday ${y.onTimePercent}% were answered on time${before.onTimePercent !== null && yesterday.coverage.comparable ? `, ${pointsOn(y.onTimePercent - before.onTimePercent, 'the day before')}` : ''}.`
+      : !yesterdayRecorded ? 'Yesterday was not recorded: the app did not run.' : yesterday.recordingSince !== null ? 'No first replies were measured yesterday.' : '',
   ].filter(Boolean).join(' ') || 'The line fills in as the accounts are read.';
 
   return {
@@ -1241,7 +1272,10 @@ function digestFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
     owed: split.owed.slice(0, 12).map(({ account, chat }) => ({
       accountId: account, accountName: name(account), key: chat.conversationKey,
       customer: chat.customerName || chat.contactPhone || 'Unknown number', preview: chat.preview, since: chat.lastActivity,
+      asOf: staleIds.includes(account),
     })),
+    stale, sinceKnown: !stale && !unsettled,
+    recentLabel: yesterdayRecorded ? 'Yesterday, by location' : 'The last recorded days', recentNote,
     owedTotal: owed,
     callsNotReturned,
     owedLabel: split.byHours ? 'Wrote before closing and never got a reply' : 'Wrote before midnight and never got a reply',
@@ -1249,7 +1283,8 @@ function digestFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
     overnightNote: split.byHours ? 'The wait clock starts at opening time.' : 'Opening hours are off, so these waits count from when they wrote.',
     yesterday: yesterday.byLocation.map((l) => ({
       name: l.name, replies: l.replies, onTimePercent: l.onTimePercent, medianMinutes: l.medianMinutes,
-      trend: (fortnight.byLocation.find((f) => f.name === l.name)?.daily ?? []).filter((v): v is number => v !== null),
+      trend: fortnight.byLocation.find((f) => f.name === l.name)?.daily ?? [],
+      dayName: recordedDay ? new Date(dayDate(recordedDay.day)).toLocaleDateString('en-GB', { weekday: 'short' }) : '',
     })),
   };
 }

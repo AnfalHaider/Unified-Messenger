@@ -284,3 +284,36 @@ test('B16: Reply times says it counts opening hours, leaves out closing messages
   const today = view.ranges.today.report.totals;
   assert.equal(today.replies, 0, 'and none of them is in Today');
 });
+
+// ---- The morning digest after a gap (B18, A13)
+
+const digestState = (s: Snapshots, c: Context, history: History) => buildUiState(config, s, emptyResponseTimes(), {}, { ...c, route: 'digest', history }).digest!;
+
+test('B18: the digest is titled with its age, dates its owed list, and does not know who wrote since', () => {
+  const [s, c] = gap();
+  const d = digestState(s, c, hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300)]));
+  assert.match(d.title, /^Good afternoon: the app has not read WhatsApp since Tuesday$/);
+  assert.equal(d.stale?.asOf, 'Tue 6:10 pm');
+  assert.match(d.summary, /^These customers were waiting at Tue 6:10 pm, the last time this PC read WhatsApp\. They may have been answered since/);
+  assert.ok(d.owed.length > 0 && d.owed.every((o) => o.asOf), 'every owed row is from the earlier read, and is dimmed');
+  assert.equal(d.sinceKnown, false);
+  assert.doesNotMatch(d.title + d.summary, /still owed a reply|Answer the/, 'it never says they are still owed');
+});
+
+test('B18: the last recorded days carry their breaks, and yesterday is not reported as 0% when nobody watched it', () => {
+  const [s, c] = gap();
+  const d = digestState(s, c, hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300)]));
+  assert.equal(d.recentLabel, 'The last recorded days');
+  assert.equal(d.recentNote, 'Wednesday and Thursday were not recorded: the app did not run.');
+  assert.ok(d.yesterday.every((y) => y.trend.length === 14 && y.trend.slice(-2).every((v) => v === null)), 'the trend keeps its gaps as nulls');
+});
+
+test('once every account has been read on this run the digest is about now again, and says who wrote since', () => {
+  const s: Snapshots = { f11: { capturedAt: NOW - 10_000, chats: chats('a', 2, { lastActivity: local(2026, 12, 10, 20) }) }, dha: { capturedAt: NOW - 10_000, chats: [] } };
+  const c = ctx({ f11: facts({ firstReadAt: NOW - 10_000 }), dha: facts({ firstReadAt: NOW - 10_000 }) });
+  const d = digestState(s, c, hist([dayRec(1, 300), dayRec(2, 300)]));
+  assert.equal(d.stale, null);
+  assert.equal(d.sinceKnown, true);
+  assert.equal(d.recentLabel, 'Yesterday, by location');
+  assert.ok(d.owed.every((o) => !o.asOf));
+});

@@ -174,18 +174,30 @@ function Lane({ label, note, target, channels, children }: {
 // ---- small multiples ------------------------------------------------------------------------------------
 
 /** A small trend: ink line, soft area, the latest value emphasised. */
-export function Spark({ values, width = 120, height = 30, min = 0, max }: { values: number[]; width?: number; height?: number; min?: number; max?: number }) {
-  if (values.length < 2) return null;
-  const top = max ?? Math.max(...values);
-  const x = (i: number) => 2 + (i * (width - 4)) / (values.length - 1);
+/** A small trend. A null is a day with no figure (not recorded): the line breaks there, and is never drawn to zero. */
+export function Spark({ values, width = 120, height = 30, min = 0, max }: { values: (number | null)[]; width?: number; height?: number; min?: number; max?: number }) {
+  const present = values.filter((v): v is number => v !== null);
+  if (present.length < 2 && !(present.length === 1 && values.length > 1)) return null;
+  const top = max ?? Math.max(...present);
+  const x = (i: number) => 2 + (i * (width - 4)) / Math.max(1, values.length - 1);
   const y = (v: number) => height - 3 - ((v - min) / (top - min || 1)) * (height - 6);
-  const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const end = values.length - 1;
+  const parts = values.reduce<{ start: number; values: number[] }[]>((out, v, i) => {
+    if (v === null) return out;
+    const last = out.at(-1);
+    if (last && last.start + last.values.length === i) last.values.push(v); else out.push({ start: i, values: [v] });
+    return out;
+  }, []);
+  const end = parts.at(-1)!;
+  const endIndex = end.start + end.values.length - 1;
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-      <polygon points={`${x(0)},${height} ${pts} ${x(end)},${height}`} fill="var(--ink)" opacity={0.07} />
-      <polyline points={pts} fill="none" stroke="var(--ink)" strokeWidth={1.6} strokeLinejoin="round" />
-      <circle cx={x(end)} cy={y(values[end])} r={2.6} fill="var(--ink)" />
+      {parts.map((p) => p.values.length === 1
+        ? <circle key={p.start} cx={x(p.start)} cy={y(p.values[0])} r={1.8} fill="var(--ink)" />
+        : <g key={p.start}>
+          <polygon points={`${x(p.start)},${height} ${p.values.map((v, i) => `${x(p.start + i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} ${x(p.start + p.values.length - 1)},${height}`} fill="var(--ink)" opacity={0.07} />
+          <polyline points={p.values.map((v, i) => `${x(p.start + i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} fill="none" stroke="var(--ink)" strokeWidth={1.6} strokeLinejoin="round" />
+        </g>)}
+      <circle cx={x(endIndex)} cy={y(end.values.at(-1)!)} r={2.6} fill="var(--ink)" />
     </svg>
   );
 }
@@ -256,6 +268,7 @@ export function LineChart({ series, labels, min = 0, max = 100, ticks, unit = ''
             {parts.map((p) => p.values.length === 1
               ? <circle key={p.start} cx={x(p.start)} cy={y(p.values[0])} r={2.2} fill="var(--ink)" />
               : <polyline key={p.start} points={p.values.map((v, i) => `${x(p.start + i)},${y(v)}`).join(' ')} fill="none" stroke="var(--ink)" strokeWidth={s.width ?? 2} strokeDasharray={s.dash} strokeLinejoin="round" />)}
+            {Math.abs(labelY - y(endValue)) > 3 && <line x1={x(end) + 4} y1={y(endValue)} x2={x(end) + 8} y2={labelY} stroke="var(--ink-3)" strokeWidth={1} />}
             <circle cx={x(end)} cy={y(endValue)} r={3.2} fill="var(--surface)" stroke="var(--ink)" strokeWidth={2} />
             <text x={x(end) + 9} y={labelY + 4} fontSize={11.5} fontWeight={600} fill="var(--ink)">{s.label} {endValue}{unit}</text>
           </g>
@@ -322,16 +335,17 @@ export interface DayPoint { label: string; median: number; count: number }
 
 /** Median first reply per day against the target. A day with no replies is a gap, not a zero. */
 export function DayBars({ data, target, width = 700, height = 250 }: { data: DayPoint[]; target: number; width?: number; height?: number }) {
-  const pl = 36, pb = 28, pt = 16;
+  // The target's name sits in a gutter to the right of the bars (R10), never over the last one.
+  const pl = 36, pb = 28, pt = 16, pr = 92;
   const max = Math.max(target * 1.6, ...data.map((d) => d.median)) || 1;
   const step = Math.max(5, Math.ceil(max / 5 / 5) * 5);
   const top = step * 5;
   const y = (v: number) => pt + (height - pt - pb) * (1 - v / top);
-  const bw = Math.min(54, (width - pl) / data.length - 16);
-  const gap = (width - pl - data.length * bw) / data.length;
+  const bw = Math.min(54, (width - pl - pr) / data.length - 16);
+  const gap = (width - pl - pr - data.length * bw) / data.length;
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label={`Median first reply per day against the ${target} minute target`}>
-      {[0, 1, 2, 3, 4, 5].map((k) => <g key={k}><line x1={pl} x2={width} y1={y(k * step)} y2={y(k * step)} stroke="var(--line)" /><text x={pl - 8} y={y(k * step) + 4} textAnchor="end" fontSize={11} fill="var(--ink-3)">{k * step}</text></g>)}
+      {[0, 1, 2, 3, 4, 5].map((k) => <g key={k}><line x1={pl} x2={width - pr} y1={y(k * step)} y2={y(k * step)} stroke="var(--line)" /><text x={pl - 8} y={y(k * step) + 4} textAnchor="end" fontSize={11} fill="var(--ink-3)">{k * step}</text></g>)}
       {data.map((d, i) => {
         const x = pl + gap / 2 + i * (bw + gap);
         const over = d.median > target;
@@ -343,8 +357,8 @@ export function DayBars({ data, target, width = 700, height = 250 }: { data: Day
           </g>
         );
       })}
-      <line x1={pl} x2={width} y1={y(target)} y2={y(target)} stroke="var(--ink)" strokeWidth={2} />
-      <text x={width - 4} y={y(target) - 7} textAnchor="end" fontSize={11.5} fontWeight={600} fill="var(--ink)">Target {target} min</text>
+      <line x1={pl} x2={width - pr + 4} y1={y(target)} y2={y(target)} stroke="var(--ink)" strokeWidth={2} />
+      <text x={width - pr + 10} y={y(target) + 4} fontSize={11.5} fontWeight={600} fill="var(--ink)">Target {target} min</text>
     </svg>
   );
 }

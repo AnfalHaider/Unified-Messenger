@@ -156,7 +156,7 @@ function TitleBar({ state, nav, scope, onScope }: { state?: UiState; nav?: Nav; 
       <div className="tb-right">
         {/* The oldest read in the filter, and how many accounts are still being read: a ring while any is not current (ink,
             never a lateness colour), the green dot only once every account in view has a read from this run. */}
-        {fresh && <span className="fresh" title="The oldest read among the accounts in view. This PC's own observation."><i className={fresh.ring ? 'ring' : undefined} style={fresh.ring ? undefined : { background: 'var(--m-ok)' }} />{fresh.text}</span>}
+        {fresh && <span className="fresh" title="The oldest read among the accounts in view. This PC's own observation."><i className={fresh.ring ? 'ring' : undefined} style={fresh.ring ? undefined : { background: 'var(--m-ok)' }} /><span className="fresh-text">{fresh.text}</span></span>}
         {nav && (
           <button className="needs" aria-expanded={nav.view.overlay === 'needs'} onClick={() => nav.open(nav.view.overlay === 'needs' ? null : 'needs')}>
             <Icon name="bell" size={14} />Needs you {needs > 0 && <span className="dot num">{needs}</span>}
