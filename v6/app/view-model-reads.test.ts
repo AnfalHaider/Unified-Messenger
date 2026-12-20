@@ -356,3 +356,13 @@ test('a page that has loaded but has not been read is "Not read yet", never "Pag
   assert.match(failed.detail, /^Its page loaded but has not been read for 6 minutes, so its customers are not being counted\./);
   assert.equal(failed.warn, true);
 });
+
+test('Design ruling 6: the arrow carries its basis, and a day from before 6.4 is marked in the panel', () => {
+  const prev = [7, 8, 9, 10].map((n) => { const d = new Date(2026, 11, 11 - n); return dayRec(0, 300, { day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }); });
+  const view = reportsState(hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300), dayRec(0, 300), ...prev]));
+  const customers = view.ranges.week.facts.find((f) => f.label === 'Customers who wrote')!;
+  assert.match(customers.note, /, 4 recorded days each$/);
+  const old = reportsState(hist([dayRec(6, undefined), dayRec(5, 300)]));
+  const labels = old.ranges.week.dayStates.map((d) => d.label);
+  assert.ok(labels.includes('Recorded · before 6.4') && labels.includes('Recorded'), 'only the day with no watched time is marked');
+});

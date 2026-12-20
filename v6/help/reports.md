@@ -28,7 +28,7 @@ How long first replies took, grouped by speed, and each account's median and slo
 
 ## What this covers
 
-The panel behind **What this covers** lists the seven days and their state, the accounts that have a reader and those that do not, and what is not measured. The same sentence is at the top of the support report.
+The panel behind **What this covers** lists the seven days and their state, the accounts that have a reader and those that do not, and what is not measured. A day recorded before version 6.4 is marked **Recorded · before 6.4**: it did not keep how long the app watched, and it counts because it has measured replies. When an arrow compares two weeks, the sentence beside it says how many recorded days each had. The same sentence is at the top of the support report.
 
 ## Backlog and reopened
 

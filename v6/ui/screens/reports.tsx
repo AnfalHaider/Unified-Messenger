@@ -139,9 +139,9 @@ function CoveragePanel({ range, view }: { range: ReportRange; view: ReportsView 
   const before = cov.measuredBefore64.reduce((n, d) => n + d.replies, 0);
   return (
     <div className="grid2" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
-      <Panel title="Days" note="A day is recorded when the app watched at least an hour of its opening hours. These are this PC’s own observations, and nothing from another PC.">
+      <Panel title="Days" note="A day is recorded when the app watched at least an hour of its opening hours. A day recorded before 6.4 did not keep its watched time: it counts as recorded because it has measured replies. These are this PC’s own observations, and nothing from another PC.">
         <div className="days7">{range.report.days.map((d, i) => (
-          <div key={d.day} className={d.state === 'partly' ? 'part' : d.state === 'none' ? 'none' : ''}><b>{range.dayLabels[i] || d.day.slice(5)}</b>{d.state === 'recorded' ? 'Recorded' : d.state === 'partly' ? (d.watchedMinutes === null ? 'Partly' : `${d.watchedMinutes} min`) : 'Not recorded'}</div>
+          <div key={d.day} className={d.state === 'partly' ? 'part' : d.state === 'none' ? 'none' : ''}><b>{range.dayLabels[i] || d.day.slice(5)}</b>{d.state === 'recorded' ? (d.watchedMinutes === null ? 'Recorded · before 6.4' : 'Recorded') : d.state === 'partly' ? (d.watchedMinutes === null ? 'Partly' : `${d.watchedMinutes} min`) : 'Not recorded'}</div>
         ))}</div>
         <p className="sub" style={{ margin: '10px 0 0' }}>{range.coverageLead}. A day that is partly recorded shows its figure with a hatch and is not counted.</p>
       </Panel>

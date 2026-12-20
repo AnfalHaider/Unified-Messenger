@@ -1065,6 +1065,8 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
   const fullDay = (k: string) => new Date(dayDate(k)).toLocaleDateString('en-GB', { weekday: 'long' });
   const list = (keys: string[]) => (span <= 7 ? keys.map(dayWord).join(', ') : plainCount(keys.length, 'day'));
   const before = key === 'today' ? 'yesterday' : key === 'week' ? 'last week' : 'the month before';
+  // The sentence beside a comparison arrow says what was compared (Design, 2026-12-20): figures are per recorded day.
+  const basis = hadBefore && span > 1 ? `, ${plainCount(cov.recorded.length, 'recorded day')} each` : '';
   const notComparable = !cov.comparable && report.hasData
     ? (span === 1 ? 'Today so far, not compared with yesterday' : `Not comparable with ${before}: recorded ${cov.previousRecorded} of ${span} days`) : null;
   const partsOfDay = cov.partly.map((d) => `${dayWord(d.day)}${d.minutes === null ? '' : ` ${d.minutes} min`}`);
@@ -1082,7 +1084,7 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
     : `${coverageLead}${span <= 7 && cov.recorded.length ? `: ${list(cov.recorded)}` : ''}. Timed in opening hours (${words.hours}), closing messages such as “ok thanks” not counted.${old64 ? ` ${old64} ${cov.measuredBefore64.length === 1 && cov.measuredBefore64[0].replies === 1 ? 'was' : 'were'} measured before 6.4 by the old rule (wall-clock minutes, closers counted), kept and not in Today.` : ''}`;
   const dayStates = report.days.map((d) => ({
     state: d.state,
-    label: d.state === 'recorded' ? 'Recorded' : d.state === 'partly' ? `Partly recorded${d.watchedMinutes === null ? '' : `, ${d.watchedMinutes} min`}` : 'Not recorded',
+    label: d.state === 'recorded' ? (d.watchedMinutes === null ? 'Recorded · before 6.4' : 'Recorded') : d.state === 'partly' ? `Partly recorded${d.watchedMinutes === null ? '' : `, ${d.watchedMinutes} min`}` : 'Not recorded',
   }));
 
   const earlierReplies = report.repliesSince !== null && report.recordingSince !== null && dayKey(report.repliesSince) < dayKey(report.recordingSince);
@@ -1105,18 +1107,18 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
       partial ? gapSentence(cov, span, fullDay) : '',
       t.medianMinutes !== null ? `Median first reply ${Math.round(t.medianMinutes)} minutes across ${t.replies} repl${t.replies === 1 ? 'y' : 'ies'}.` : '',
       lowest ? `Lowest: ${lowest.name} at ${lowest.onTimePercent}%.` : '',
-      hadBefore ? change(t.onTimePercent, p.onTimePercent, 'points', 'up on the period before', 'down on the period before') + '.' : '',
+      hadBefore ? change(t.onTimePercent, p.onTimePercent, 'points', 'up on the period before', 'down on the period before') + basis + '.' : '',
     ].filter((s) => s && s !== 'null.').join(' ');
 
   const onTimeTone: Tone = t.onTimePercent === null ? 'neutral' : t.onTimePercent >= 90 ? 'ok' : t.onTimePercent >= 80 ? 'due' : 'late';
   const facts: Figure[] = [
     { label: 'Answered on time', value: t.onTimePercent === null ? '—' : String(t.onTimePercent), unit: '%', tone: onTimeTone,
-      note: (hadBefore && change(t.onTimePercent, p.onTimePercent, 'points', 'up', 'down')) || (partial && cov.recorded.length ? `of the ${cov.recorded.length} recorded day${cov.recorded.length === 1 ? '' : 's'}` : span === 1 && t.onTimePercent === null ? 'None yet' : `Within the ${target}-minute target`) },
+      note: (hadBefore && change(t.onTimePercent, p.onTimePercent, 'points', 'up', 'down') && `${change(t.onTimePercent, p.onTimePercent, 'points', 'up', 'down')}${basis}`) || (partial && cov.recorded.length ? `of the ${cov.recorded.length} recorded day${cov.recorded.length === 1 ? '' : 's'}` : span === 1 && t.onTimePercent === null ? 'None yet' : `Within the ${target}-minute target`) },
     { label: 'Median first reply', value: t.medianMinutes === null ? '—' : String(Math.round(t.medianMinutes)), unit: 'min',
       tone: t.medianMinutes === null ? 'neutral' : t.medianMinutes <= target ? 'ok' : 'late',
       note: t.replies ? `${t.replies} repl${t.replies === 1 ? 'y' : 'ies'} measured${partial && span <= 7 ? ' in opening hours' : ''}` : span === 1 ? 'None yet' : 'No replies measured yet' },
     { label: 'Customers who wrote', value: t.customersWrote.toLocaleString('en-GB'), unit: '', tone: 'neutral',
-      note: (hadBefore && change(t.customersWrote, p.customersWrote, 'percent', 'more', 'fewer')) || notComparable || 'Each counted once a day',
+      note: (hadBefore && change(t.customersWrote, p.customersWrote, 'percent', 'more', 'fewer') && `${change(t.customersWrote, p.customersWrote, 'percent', 'more', 'fewer')}${basis}`) || notComparable || 'Each counted once a day',
       trend: span > 1 ? report.days.map((d) => d.customersWrote) : undefined },
     { label: 'Waiting over a day', value: t.waitingOverADay === null ? '—' : String(t.waitingOverADay), unit: '',
       tone: t.waitingOverADay ? 'late' : 'neutral', note: 'At the latest morning read' },
