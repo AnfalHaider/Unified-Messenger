@@ -96,7 +96,7 @@ Readers heading holding one stopped reader and one page that did not load.
 > - **Reading now**: the app has just started and this account has not been read yet. The number shown is **as of**
 >   the last read, dimmed, and is counted as current when this read lands.
 > - **Not ready, 3 min**: the page is signed in, but WhatsApp has not built its chats on this PC yet. That usually
->   takes one to two minutes after the app starts. The app asks again every 15 seconds; after 5 minutes it counts as
+>   takes one to two minutes after the app starts. The app asks again at every read, once a minute at the default; after 5 minutes it counts as
 >   a failure and **Reader stopped** appears, with an alert in Needs you.
 > - **Reader stopped**: the page has been signed in but not ready for five minutes, so its customers are not being
 >   counted. Press **Open page** to see what it shows.
@@ -144,8 +144,9 @@ not load, 3 min") as in board 3, referenced under the grid bullets.
 **Add to "Is it being read?" after the Read-stopped sentence:**
 
 > The first line can also read **Not ready yet, 3 min** (the page is signed in, but WhatsApp has not built its chats),
-> **Not ready: who wrote last is not known yet** (WhatsApp has not said who wrote last in 12 chats, so they are not
-> counted as waiting or as answered), or **Last read on this PC: Tue 6:10 pm**. A reader that cannot say who wrote
+> **Not ready: who wrote last is not known yet** (WhatsApp has not said who wrote last in 612 of 714 chats, so they are not
+> counted as waiting or as answered; this appears when half or more are unknown), a note **12 of 714 chats are not counted yet** (a few
+> chats with no message: the reader is working), or **Last read on this PC: Tue 6:10 pm**. A reader that cannot say who wrote
 > last is never shown as "Reader working".
 
 **Pictures to retake:** `account-detail.jpg`, from an account that has not been read since the app started
