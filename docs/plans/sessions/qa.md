@@ -20,6 +20,20 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-20 (R20 group 1, screens) — b5e308c: seeds green, one BLOCKS, smoke seeds need a rewrite
+
+- Own throwaway worktree `.claude/worktrees/um-qa-p1` at b5e308c (removed after); Builder's worktree and the shared
+  branch untouched. Announced the smoke look's start; it ran about 8 minutes, machine not held. Results:
+  `docs/plans/r20-qa-results-2026-12-20.md`.
+- typecheck 0; `npm test` 507/507; the three §10 seeds green (were red on dev); RD6 boundaries 12/8, 12/4, 9/9, 10/5 as
+  ruled; four independent mutations each turned a test red.
+- QA-R20-3 BLOCKS (a lane says "nobody waiting" about accounts not read this run, `ui/charts.tsx:91`; Design's board 9
+  has no chart there). QA-R20-4/5 FIX BEFORE MERGE (undrawn words; tile counts the 60 drawn rows). QA-R20-6/7/8 notes.
+- Smoke on b5e308c: 17 passed, 1 skipped, 20 failed: seeds that rely on a saved snapshot counting as current. Mine to
+  rewrite before "screens ready"; recommended: point them at the stub store (a read on this run).
+- What a successor would get wrong untold: the smoke failures are the drawn behaviour (as-of until the first read),
+  not a regression; the loaded-but-unread wording is a ruling after the build, not a FAIL.
+
 ## 2026-12-20 (later) — Design's rulings folded into the Phase 1 checks
 
 - Design 002e39f: not-ready asks at every read (never "every 15 seconds"); direction unknown is not ready only at half or more with at least ten handed over, otherwise Reader working plus "N of M chats are not counted yet", no clock below the line. Added section 10.10 (P1-RD6-15 to -18: the boundaries 5 of 10, 4 of 10, 9 of 9, 357 and 356 of 714, both numbers in the words, no clock below the line); P1-RD6-8/-13 single-chat expectation superseded. The stub-store fixture takes ?n and ?u (defaults unchanged, so the red run stands, checked in node:vm). First figures added to the R20 list: A15, A16, B25 to B28. Nothing run.
