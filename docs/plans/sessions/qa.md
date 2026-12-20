@@ -4,6 +4,13 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-20 (R20 group 2, full A–E) — 07f79a3: 544/544, one BLOCKS still open, seed branch done
+
+- **Seeds:** `um-qa-smoke-seeds` at 2079245 (tests only). Every smoke seed that needs figures to count reads an invented store (WhatsApp stub, Instagram Relay stub) on this run through `openReading()`. Full run on it with one local, uncommitted patch for QA-R20-9: 37 passed, 1 skipped. Builder told to merge; the four tests that need QA-R20-9 (handled/snoozed, alert, both docked) stay red until its fix. Expectations moved on purpose are listed in the results file.
+- **A–E on 07f79a3 + seeds** (`docs/plans/r20-qa-results-2026-12-20.md`, "Group 2"): typecheck 0, node 544/544. Screens walked at both widths and themes on invented data. Open: QA-R20-3 BLOCKS (lane says "nobody waiting" on an unread account), -4, -5, -9, -11 (help/line.md lacks the cut sentence), -6 grammar. New NOTEs: -10 (strip says "Reading now", Accounts says "Reader not working"), -12 (tile says "in opening hours" about pre-6.4 replies), -13 (digest "PM"). QA-R20-7 (1100 title bar) now passes.
+- **Not done, owed:** the arrow with equal coverage on screen, B8 with a Relay seed on screen, B19 chart labels, B22 restart marks, B23 a gap seed for the a11y test. The two gate runs wait for Design's sign-off and Chief of Staff's diff read; the tip moves again after Design's S1 to S5, H1 to H5, D1, D3, D4, S6.
+- **Hand-over:** worktree `.claude/worktrees/um-qa-p1` (branches `um-qa-smoke-seeds` and `um-qa-accept`) stays until the next tip; remove the `node_modules` junction with `cmd /c rmdir` first, never `Remove-Item -Recurse`.
+
 ## 2026-12-08 (later) — R1 checks A–F run on 1578cd8; two green smoke runs; not clear on one tile
 
 - Chief of Staff's "Builder held, tip 1578cd8" arrived; worktree clean at 1578cd8 at the start, middle and end,
