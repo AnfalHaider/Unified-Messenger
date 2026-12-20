@@ -88,7 +88,7 @@ One word per thing, the same on every screen, in the support report and in what 
    5 min and is a failure after 5. **After waking from sleep, reads and alerts wait until the store reports ready**
    (the RD6 tri-state carries that), at least 60 s and at most 90 s, and the not-ready clock starts only after the wait.
    The words ("Waking up · reading in a minute", not drawn) must stay true if the store takes two.
-3. **"Behind" is more than 10 minutes** since this PC read an account while the app runs (ten missed reads is a stall,
+3. **"Behind" is more than 10 minutes, or twice the read interval if that is larger,** since this PC read an account while the app runs (ten missed reads is a stall,
    not jitter), and **always after a gap, with the age shown from the first second.** The line's freshness is the oldest
    in scope and names the stale ones. *Settled: 10 minutes, not three read intervals; see Decided below.*
 4. **After a gap, old rows stay visible, dimmed**, with no lateness colour, and the headline never says "All caught up".
@@ -100,7 +100,7 @@ One word per thing, the same on every screen, in the support report and in what 
 
 ### Decided with Chief of Staff, 2026-12-09 (Builder's list proposed otherwise; the owner approves with the drawing)
 
-- **"Behind" is 10 minutes while running**, not three read intervals: a read a few minutes late is jitter, and 3 minutes
+- **"Behind" is 10 minutes while running (twice the read interval if that is larger; ruled 2026-12-20)**, not three read intervals: a read a few minutes late is jitter, and 3 minutes
   would flag a healthy WhatsApp reader that takes two minutes to read. The pictures carry no number: they say
   "Reading now" and "Oldest read Tue 6:10 pm".
 - **After waking from sleep:** reads and alerts wait until the store reports ready, **60 s at least and 90 s at most**
@@ -146,6 +146,30 @@ A WhatsApp account therefore has three states after a start: **Reading now** (no
    three chats and two unknown from reading as a broken reader; such an account shows the note only. The words always
    carry both numbers ("612 of 714"), so a reader can see how near half it is. Builder's half is accepted; the floor is
    Design's addition.
+
+## Rulings, 2026-12-20 (second): a page that has loaded but has not been read yet; Builder's departures at b5e308c
+
+3. **A page that has loaded but has no good read yet says "Not read yet, N min", not "Page did not load".** "Page did not
+   load" is true only while the page itself has not loaded. Once it has loaded and been signed in, the state is one of:
+   **Not ready** (the reader asked and the store has not built its chats, the words in ruling 1) or **Not read yet** (no
+   read has completed yet): "The page has loaded, and the app has not had a read from it yet. It reads again at every
+   read, once a minute at the default. After 5 minutes without one this counts as a failure, and you are told." Ring,
+   ink, no lateness colour. The "N min" is the episode's count and does not restart when the page loads (the episode ends
+   on the first good read, QA-R20-1). At N the failure is **Reader stopped** with "Its page loaded but has not been read
+   for 6 minutes, so its customers are not being counted." If Builder cannot tell "not ready" from "not read yet", the
+   Not ready words cover both (they are true of both); the only wrong word is "did not load".
+4. **Builder's departures, none changes a picture; one changes a README sentence.**
+   - *First figures = the saved list, or a store read until two consecutive store reads hand over the same chat count*:
+     no change. It is the one boolean the screen needs, and the third frame of board 1 and its words stand. The "usually
+     within ten minutes" help line stays a typical, not a promise.
+   - *"Behind" is 10 minutes, or twice the read interval if larger*: changes one sentence only (rule 3 above and the
+     Decided bullet now say "more than 10 minutes, or twice the read interval if that is larger"). The pictures carry no
+     number and are unchanged; at the default 60 s setting the two rules agree.
+   - *No facts from main (previews, older tests): a snapshot counts as read*: no change to any word. One consequence for
+     the pictures: a preview that takes that path never dims or says "as of", so the gap-week `help:shots` seed has to
+     reach the real path (facts from main), or the retaken pictures will show nothing of the gap.
+   - Builder's other note, the title bar: the drawn words are **"Oldest read Tue 6:10 pm · 2 not reading"**. If the build
+     says "reading now" the sign-off will ask for the drawn words.
 
 ## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
 

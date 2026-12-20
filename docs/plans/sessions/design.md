@@ -16,6 +16,9 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   failing forms, in Settings › Workspace (own row above the setup row) and in Needs you after 15 minutes; not on
   Accounts (no workspace line there; its chip is about readers). 24 pictures, README with exact words, rules and the
   questions left for Builder. Docs only. Needed from the owner: approval of the drawing through Chief of Staff.
+- Later (Builder's b5e308c, group 1): ruled that a loaded page with no good read yet says "Not read yet, N min", never
+  "Page did not load" (README rulings 3 and 4); Builder's three departures change no picture, one README sentence
+  ("behind" = 10 min or twice the interval). All 24 Phase 3 pictures opened and checked.
 - Slip noted: one commit carried a Co-Authored-By trailer against the repo rule; amended before anything was shared.
 
 ## 2026-12-09 — Phase 1 (honesty on screen) drawn: `docs/design/v6-phase1-honesty/`
