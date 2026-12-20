@@ -15,7 +15,28 @@
     { id: { fromMe: false }, type: 'e2e_notification', body: 'security code changed', t: now - 3200 },
     { id: { fromMe: false }, type: 'chat', body: 'Can I collect it today?', t: now - 600 },
   ];
+  // With ?c=<chats> (see whatsapp-seeded-store.html) the page also holds the store the app's own bridge reads, so a read lands on
+  // this run while the open chat's messages stay what the suggestion reads.
+  var stub = null;
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (!q.has('c')) return;
+    var given = []; try { given = JSON.parse(q.get('c') || '[]'); } catch (e) { given = []; }
+    var models = given.map(function (g) {
+      var last = { t: g.t, id: { fromMe: !!g.me }, body: g.b || '', type: g.ty || 'chat' };
+      return { id: { _serialized: g.k }, t: last.t, unreadCount: g.u === undefined ? (g.me ? 0 : 1) : g.u, formattedTitle: g.n, msgs: { last: function () { return last; } } };
+    });
+    var contacts = given.map(function (g) { return { id: { _serialized: g.k }, pushname: g.n }; });
+    stub = function (name) {
+      return name === '__debug' ? { modulesMap: { WAWebChatCollection: {}, WAWebContactCollection: {} } }
+        : name === 'WAWebChatCollection' ? { ChatCollection: { getModelsArray: function () { return models; } } }
+        : name === 'WAWebContactCollection' ? { ContactCollection: { getModelsArray: function () { return contacts; } } } : null;
+    };
+    localStorage.setItem('last-wid-md', '"923000000000:1@c.us"');
+  })();
   window.require = function (name) {
+    if (stub && name !== 'WAWebChatCollection') { var r = stub(name); if (r) return r; }
+    if (name === 'WAWebChatCollection' && stub) { var base = stub(name).ChatCollection; var own = { get: function (key) { return key === 'a@c.us' ? { id: key, msgs: { getModelsArray: function () { return msgs; } } } : undefined; } }; return { ChatCollection: Object.assign({}, base, own) }; }
     if (name === 'WAWebChatCollection') return { ChatCollection: { get: function (key) { return key === 'a@c.us' ? { id: key, msgs: { getModelsArray: function () { return msgs; } } } : undefined; } } };
     throw new Error('no module ' + name);
   };

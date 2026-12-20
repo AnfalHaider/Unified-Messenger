@@ -2,7 +2,7 @@
 <!-- An invented WhatsApp page that gives the REAL store bridge a stub store (window.require, the module map and two
      collections), so a test can have a read land on this run through the app's own path. It carries whatever chats the
      test hands it, in the query string; nothing here is a real customer.
-       ?c=<url-encoded JSON array of { k: jid, n: name, m: minutes ago, b: last message text, me: true when the business
+       ?c=<url-encoded JSON array of { k: jid, n: name, t: seconds since the epoch of the last message (or m: minutes ago), b: last message text, me: true when the business
            wrote last, u: unread count, ty: message type, co: call outcome }>
        &pad=<how many more answered chats, older than every chat in c, so the inbox can hold more than a read limit>
      The chats are all known (nothing is "who wrote last: unknown"); tests/fixtures/whatsapp-stub-store.html is the one
@@ -15,18 +15,20 @@
   var given = []; try { given = JSON.parse(q.get('c') || '[]'); } catch (e) { given = []; }
   var pad = Math.max(0, Number(q.get('pad')) || 0);
   var chatList = [], contactList = [];
-  function add(jid, name, minutesAgo, body, fromMe, unread, type, outcome) {
-    var t = now - Math.round(minutesAgo * 60);
+  function add(jid, name, when, body, fromMe, unread, type, outcome) {
+    // An absolute time when the test gives one: a restart then reads the very same second, so a "handled" mark does not see
+    // a customer who wrote again. Minutes ago otherwise.
+    var t = when.at !== undefined ? when.at : now - Math.round(when.minutes * 60);
     var last = { t: t, id: { fromMe: !!fromMe }, body: body || '', type: type || 'chat', callOutcome: outcome || undefined };
     chatList.push({ id: { _serialized: jid }, t: t, unreadCount: unread, formattedTitle: name, msgs: { last: function () { return last; } } });
     contactList.push({ id: { _serialized: jid }, pushname: name });
   }
   for (var i = 0; i < given.length; i++) {
     var g = given[i];
-    add(g.k, g.n, g.m, g.b, g.me, g.u === undefined ? (g.me ? 0 : 1) : g.u, g.ty, g.co);
+    add(g.k, g.n, g.t !== undefined ? { at: g.t } : { minutes: g.m }, g.b, g.me, g.u === undefined ? (g.me ? 0 : 1) : g.u, g.ty, g.co);
   }
   // Older than anything the test seeded (a fortnight and more), answered, so none of them waits.
-  for (var p = 0; p < pad; p++) add('92311' + String(100000 + p) + '@c.us', 'Sample Padding ' + (p + 1), 20 * 24 * 60 + p, 'Thank you', true, 0);
+  for (var p = 0; p < pad; p++) add('92311' + String(100000 + p) + '@c.us', 'Sample Padding ' + (p + 1), { minutes: 20 * 24 * 60 + p }, 'Thank you', true, 0);
   var chats = { getModelsArray: function () { return chatList; } };
   var contacts = { getModelsArray: function () { return contactList; } };
   window.require = function (name) {
