@@ -484,7 +484,7 @@ export function waitingQueue(config: Config, snapshots: Snapshots, overrides: Ov
   return liveIds(config, signedOut).filter((id) => !notCurrent.has(id)).flatMap((id) => queueFor(config, snapshots, judge, id, now)).sort((x, y) => y.waited - x.waited);
 }
 
-const OK_PAGE: PageStatus = { state: 'ok', kind: null, minutes: 0, attempts: 0, nextInMs: null, reason: null };
+const OK_PAGE: PageStatus = { state: 'ok', kind: null, loaded: false, minutes: 0, attempts: 0, nextInMs: null, reason: null };
 /** The rule's N, as the owner is told it. The test knob shortens the real clock, never the words. */
 const FAIL_MINUTES = 5;
 

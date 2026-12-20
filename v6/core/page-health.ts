@@ -46,6 +46,8 @@ export interface Episode {
   nextReloadAt: number | null;
   /** A failure has been declared, and its alert given, for this episode. */
   declared: boolean;
+  /** The page has loaded since the last load failure of this episode: it is there, and has not produced a read yet. The episode still ends only on a read. */
+  loaded: boolean;
   /** Chromium's error code for a load failure, or Electron's reason for a stop. Counts and names only. */
   code: number | null;
   reason: string | null;
@@ -73,7 +75,7 @@ const none = (ignored = false): Step => ({ ignored, declared: false, scheduled: 
 const gapAfter = (cfg: PageHealthConfig, attempts: number) => cfg.gapsMs[Math.min(attempts, cfg.gapsMs.length - 1)];
 
 const fresh = (kind: EpisodeKind, at: number): Episode =>
-  ({ kind, since: at, attempts: 0, nextReloadAt: null, declared: false, code: null, reason: null });
+  ({ kind, since: at, attempts: 0, nextReloadAt: null, declared: false, loaded: false, code: null, reason: null });
 
 /** The page's main frame failed to load. Error -3 and sub-frames are not failures. */
 export function onLoadFailed(h: PageHealth, cfg: PageHealthConfig, at: number, code: number, isMainFrame: boolean): Step {
@@ -81,6 +83,7 @@ export function onLoadFailed(h: PageHealth, cfg: PageHealthConfig, at: number, c
   const e = (h.episode ??= fresh('load', at));
   if (e.kind !== 'integrity') {
     e.code = code;
+    e.loaded = false;
     // A reload already waiting is kept: a second failure inside the wait must not add a second reload.
     if (e.nextReloadAt === null) e.nextReloadAt = at + gapAfter(cfg, e.attempts);
   }
@@ -111,7 +114,8 @@ export function onRenderGone(h: PageHealth, cfg: PageHealthConfig, at: number, r
  * must stay in its episode and be announced once. The call is kept so main still says what happened, and a later change
  * of this rule is one line.
  */
-export function onLoaded(_h: PageHealth) { /* a good load is not a good read */ }
+/** A good load is not a good read: it does not end the episode or restart its clock, it only changes what the words may say (the page is there). */
+export function onLoaded(h: PageHealth) { if (h.episode?.kind === 'load') h.episode.loaded = true; }
 
 /** A read produced chats: the page works. Ends any episode, so the next failure starts a new one and may alert again. */
 export function onRead(h: PageHealth) {
@@ -163,6 +167,8 @@ export function tick(h: PageHealth, cfg: PageHealthConfig, at: number): Step {
 export interface PageStatus {
   state: 'ok' | 'counting' | 'failed';
   kind: EpisodeKind | null;
+  /** The page has loaded but has not been read yet (only for a load episode). */
+  loaded: boolean;
   /** Whole minutes the episode has lasted, rounded down. */
   minutes: number;
   /** Reloads made so far. */
@@ -174,10 +180,10 @@ export interface PageStatus {
 
 export function pageStatus(h: PageHealth, cfg: PageHealthConfig, now: number): PageStatus {
   const e = h.episode;
-  if (!e) return { state: 'ok', kind: null, minutes: 0, attempts: 0, nextInMs: null, reason: null };
+  if (!e) return { state: 'ok', kind: null, loaded: false, minutes: 0, attempts: 0, nextInMs: null, reason: null };
   return {
     state: e.declared || now - e.since >= cfg.failAfterMs ? 'failed' : 'counting',
-    kind: e.kind, minutes: Math.floor((now - e.since) / 60_000), attempts: e.attempts,
+    kind: e.kind, loaded: e.loaded, minutes: Math.floor((now - e.since) / 60_000), attempts: e.attempts,
     nextInMs: e.nextReloadAt === null ? null : Math.max(0, e.nextReloadAt - now), reason: e.reason,
   };
 }

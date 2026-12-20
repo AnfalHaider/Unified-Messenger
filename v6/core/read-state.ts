@@ -58,17 +58,19 @@ export interface AccountRead {
   minutes: number;
   /** For a page problem: which kind. */
   pageKind: 'load' | 'crash' | 'integrity' | null;
+  /** The page has loaded, and the app has not had a read from it yet. "Page did not load" is true only while it has not loaded. */
+  pageLoaded: boolean;
 }
 
 /** Whether a state is a failure (the owner is told) as opposed to the app still working on it. */
 export const needsOwner = (r: Pick<AccountRead, 'phase'>) => r.phase === 'signed-out' || r.phase === 'page-failed' || r.phase === 'reader-stopped';
 
 export function accountRead(i: AccountReadInput): AccountRead {
-  const base = { lastRead: i.capturedAt, beforeThat: null as number | null, minutes: 0, pageKind: null as AccountRead['pageKind'] };
+  const base = { lastRead: i.capturedAt, beforeThat: null as number | null, minutes: 0, pageKind: null as AccountRead['pageKind'], pageLoaded: false };
   const readThisRun = i.capturedAt !== null && i.capturedAt >= i.startedAt;
   if (i.signedOut) return { ...base, phase: 'signed-out', current: false };
-  if (i.page.state === 'failed') return { ...base, phase: 'page-failed', current: false, minutes: i.page.minutes, pageKind: i.page.kind };
-  if (i.page.state === 'counting') return { ...base, phase: 'page-counting', current: false, minutes: i.page.minutes, pageKind: i.page.kind };
+  if (i.page.state === 'failed') return { ...base, phase: 'page-failed', current: false, minutes: i.page.minutes, pageKind: i.page.kind, pageLoaded: i.page.loaded };
+  if (i.page.state === 'counting') return { ...base, phase: 'page-counting', current: false, minutes: i.page.minutes, pageKind: i.page.kind, pageLoaded: i.page.loaded };
   if (i.notReadySince !== null) {
     const elapsed = i.now - i.notReadySince;
     return { ...base, phase: elapsed >= i.failAfterMs ? 'reader-stopped' : 'not-ready', current: false, minutes: Math.floor(elapsed / 60_000) };
@@ -225,10 +227,14 @@ export function readWords(r: AccountRead, o: ReadWordsOptions): ReadWords {
     case 'signed-out':
       return out('Sign in needed', 'The page is asking for a login, so its customers are not being counted.', false, true);
     case 'page-counting':
+      if (r.pageKind === 'load' && r.pageLoaded) {
+        return out(`Not read yet, ${minutesText(r.minutes)}`, `The page has loaded, and the app has not had a read from it yet. It reads again at every read, ${readEveryText(o.readEverySeconds)}. After ${N} minutes without one this counts as a failure, and you are told.`, true, false);
+      }
       return r.pageKind === 'crash'
         ? out(`Page stopped, ${minutesText(r.minutes)}`, `The page stopped running and the app is opening it again. ${ladder} After ${N} minutes it counts as a failure.`, true, false)
         : out(`Page did not load, ${minutesText(r.minutes)}`, `This PC could not reach ${o.channel}. Is it online? ${ladder} After ${N} minutes it counts as a failure.`, true, false);
     case 'page-failed':
+      if (r.pageKind === 'load' && r.pageLoaded) return out('Reader stopped', `Its page loaded but has not been read for ${r.minutes} minutes, so its customers are not being counted. ${last}`.trim(), false, true);
       if (r.pageKind === 'integrity') return out('Page failed its check', 'The page’s content failed its check and was not reloaded. Open the page to see what it shows.', false, true);
       return r.pageKind === 'crash'
         ? out(`Page stopped, ${minutesText(r.minutes)}`, `The page stopped running for ${r.minutes} minutes, so its customers are not being counted. The app keeps trying every ${N} minutes. ${last}`.trim(), false, true)

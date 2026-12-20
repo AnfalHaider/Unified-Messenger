@@ -186,7 +186,7 @@ test('with no facts from main (a preview), an account that has a snapshot is cur
 test('a page that did not load is shown with the ladder, and its old figures stay dimmed', () => {
   const [s] = gap();
   const h = newPageHealth();
-  h.episode = { kind: 'load', since: NOW - 3 * MIN, attempts: 1, nextReloadAt: NOW + MIN, declared: false, code: -105, reason: null };
+  h.episode = { kind: 'load', since: NOW - 3 * MIN, attempts: 1, nextReloadAt: NOW + MIN, declared: false, loaded: false, code: -105, reason: null };
   const state = build(s, ctx({ f11: facts({ firstReadAt: NOW - 20_000 }), dha: facts({ page: pageStatus(h, CFG, NOW) }) }));
   assert.equal(state.accountReads.dha.label, 'Page did not load, 3 min');
   assert.equal(state.accountReads.dha.warn, false);
@@ -338,4 +338,21 @@ test('B28: a digest taken from first figures never states a count without "at le
   assert.equal(d.sinceKnown, false);
   assert.match(d.summary, /will go up/);
   assert.doesNotMatch(d.title, /^Good afternoon\. 3 /);
+});
+
+test('a page that has loaded but has not been read is "Not read yet", never "Page did not load"; at N it is Reader stopped', () => {
+  const [s] = gap();
+  const at = (minutes: number) => {
+    const h = newPageHealth();
+    h.episode = { kind: 'load', since: NOW - minutes * MIN, attempts: 1, nextReloadAt: null, declared: minutes >= 5, loaded: true, code: -105, reason: null };
+    return build(s, ctx({ f11: facts({ firstReadAt: NOW - 20_000 }), dha: facts({ page: pageStatus(h, CFG, NOW) }) })).accountReads.dha;
+  };
+  const counting = at(3);
+  assert.equal(counting.label, 'Not read yet, 3 min');
+  assert.match(counting.detail, /^The page has loaded, and the app has not had a read from it yet\. It reads again at every read, once a minute at the default\. After 5 minutes without one this counts as a failure, and you are told\.$/);
+  assert.equal(counting.warn, false);
+  const failed = at(6);
+  assert.equal(failed.label, 'Reader stopped');
+  assert.match(failed.detail, /^Its page loaded but has not been read for 6 minutes, so its customers are not being counted\./);
+  assert.equal(failed.warn, true);
 });
