@@ -4,6 +4,34 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-20 (R20, Phase 1) — group 1 "the first screen after a gap" is built; ready for QA's seeds
+
+Branch `um-phase1-honesty` (cut from dev, dev merged in 2026-12-20). Owner's go: "Yes, build it" (Q22, 2026-12-09); "resume
+phase 1" typed here 2026-12-20 after a pause. Commits, in order: 2d4dc63 (core: `core/read-state.ts` — one model of what this PC
+knows about each account's reading, its words, `directionNotReady`, `loadStep`; a page episode ends on the first good READ,
+QA-R20-1), f1e5f41 (view model + main: `lines` per location, `accountReads`, as-of rows, this run's clock, not-ready episodes,
+reader-stopped alert RD8), 6c8410e (the line, Accounts, Needs you), b5e308c (title bar, pills, rail badge).
+Proof at b5e308c: `npm run typecheck` exit 0; `npm test` 507 tests, 507 pass, 0 fail (493 before this group; 14 new in
+`app/view-model-reads.test.ts`, 26 in `core/read-state.test.ts`). I broke the not-current filter in `waitingQueue` on purpose:
+3 of the new tests went red (as-of counted nowhere; nothing alerts; "not all caught up"); restored, green.
+Covers (QA's ids): B1–B6, B9–B11, A1–A3, A5–A7, A14–A16 in part — the view-model side is tested; the drawn side is looked at in
+a browser on built data (gap scene and first-figures scene, 1440, light) and matches the drawing; I have not taken both widths
+or the dark theme yet. **Not run: `npm run smoke` (QA's).**
+
+Where my build differs from the lists I received, one line each:
+- First figures = the saved list always, or a store read until two consecutive store reads hand over the same chat count.
+- "Behind" is 10 minutes, or twice the read interval if that is larger (a 15-minute setting is not "behind" at minute 11).
+- With no facts from main (previews, older tests) an account that has a snapshot counts as read, so nothing dims in a preview.
+- Wording caveat for Design: a page that loaded but has not produced a good read yet still says "Page did not load, N min",
+  because the episode ends on a good read (QA-R20-1), not on a load.
+- The title bar's "Oldest read … · N reading now" counts accounts with no read from this run; "behind" accounts are included in the oldest.
+- The account cell for an account not read on this run says "5 waiting, as of Tue 6:10 pm" in dim ink; `waiting` on the view
+  model's account row is now only the count from THIS run (null otherwise); `asOfWaiting` carries the old one.
+
+Still to build in Phase 1, in QA's order: verdict's age (Instagram), Reports, digest, chart labels (R10) and the 1100 title
+bar (R5), assistant facts / support report / `app.log` read line / export coverage, wake settle (LC6), help text and pictures,
+CHANGELOG/roadmap/README. Then Phase 3a/3b on `um-phase3-sync` after "screens ready".
+
 ## 2026-12-08 (rulings applied) — Design's tile and wording rulings, and the assistant's "nobody" facts
 
 - The commit after d6767c8: QA-R1-1 the Chats read tile, one wording at every width (known: unit "of 1,412", note
