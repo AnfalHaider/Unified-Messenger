@@ -5,6 +5,31 @@ All notable changes to Unified Messenger. Newest first.
 Release notes and installers for each version are on the
 [Releases page](https://github.com/AnfalHaider/Unified-Messenger/releases).
 
+## Next (6.4.0, not yet released)
+
+- **After the app has been off, it no longer pretends.** Each account says when it was last read and whether it is **Reading now**.
+  Customers from an earlier read are shown dimmed, under **As of Tue 6:10 pm**, and are not counted. The headline says "At least 3
+  customers are waiting" until every account has been read, and **All caught up** is said only when every account was.
+- **WhatsApp still loading says so.** In the first minutes WhatsApp hands over its chats a batch at a time. The line says **First
+  figures, loading** and shows every count with a **+** until it has settled.
+- **A page that did not load, or a reader that is not ready, is named and timed.** **Page did not load, 3 min**, **Not ready, 3 min** and
+  **Reader stopped** each say what is wrong and what the app does next, and a failure appears under **Readers** in Needs you. After the PC
+  wakes from sleep the app waits up to a minute and a half before calling anything a failure.
+- **Instagram threads opened on the phone are not guessed at.** Instagram does not show who wrote last. A thread that was waiting and has
+  been opened since is listed apart as **Answered on the phone? Not known**, and after a day it is counted nowhere.
+- **Reports count only days the app watched.** A day is **Recorded** (an hour or more of opening hours watched), **Partly recorded** (shown
+  hatched, not counted) or **Not recorded** (dimmed, no figure, never 0%). The sentence under the tabs says which days, accounts and
+  hours the figures cover, and a week-on-week arrow appears only when both weeks were recorded for the same number of days.
+- **Reply times are counted in opening hours, and "ok thanks" is not a reply.** Instagram says **Not measured**. Replies measured before
+  this version keep their old figure, are labelled "measured before 6.4", and are never in Today.
+- **The morning digest says how old it is**: "the app has not read WhatsApp since Tuesday", the owed list dated, and "who wrote since: not
+  known yet" until WhatsApp has been read.
+- **Charts and the title bar.** End labels on the lines are spaced apart with leaders, the target label sits beside the bars, and the
+  title bar stays on one row at the smallest window.
+- **Support report, export and assistant say the same.** The support report has a Coverage section and "last read Tue 18:10 (not yet read
+  this run)"; the CSV export marks partly recorded days; the weekly report names the days it covers; the assistant never says "nobody"
+  about an account that has not been read.
+
 ## v6.3.0
 
 - **A WhatsApp account that was read only to its limit now says so.** Each read takes in the newest chats, up to

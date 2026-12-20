@@ -9,15 +9,22 @@ Every account, arranged by location and channel, with whether each one is being 
 One row per location, one column per channel. Each account shows its state:
 
 - **Reading**: signed in and read every minute. The number is how many are waiting.
+- **Reading now**: the app has just started and this account has not been read yet. The number shown is **as of** the last read, dimmed, and is counted as current when this read lands.
+- **First figures, loading**: this account has been read, but WhatsApp is still building its chats on this PC, so the count is partial and will go up. It is shown with a **+** until the store has settled.
+- **Not ready, 3 min**: the page is signed in, but WhatsApp has not built its chats on this PC yet. That usually takes one to two minutes after the app starts. The app asks again at every read, once a minute at the default; after 5 minutes it counts as a failure and **Reader stopped** appears, with an alert in Needs you.
+- **Reader stopped**: the page has been signed in but not ready for five minutes, so its customers are not being counted. Press **Open page** to see what it shows.
+- **Page did not load, 3 min**: this PC could not reach the page. Is it online? The app tries again after 15 seconds, a minute, then every five minutes; after 5 minutes it counts as a failure and the state reads **Page did not load, 6 min**, with an alert.
 - **Read stopped at 1,000 chats**: shown under a WhatsApp account's count when its last read took in only as
   many chats as the limit allows and its inbox holds more. The oldest conversations past that number are not
   counted: not waiting, not backlog, not in reports. The account is still being read, so its state stays
   **Reading**. Raise **Chats each WhatsApp read takes in** under Settings › Look and reading.
 - **Asleep**: the page is closed to save memory; it wakes when you open it.
-- **Sign in needed**: the page is asking for a login, so its customers are not being counted. Press **Sign in**.
+- **Sign in needed**: the page is asking for a login, so its customers are not being counted. Press **Sign in**. A signed-out account is reported before a page that is not ready, and that before a reader that failed, so the one cause you can fix first is the one you see.
 - **Reader not working**: the channel's page changed and the app cannot read it. See [Channel readers](help:reader).
 - **Not counted**: a personal account. Its page stays open but nobody on it is counted.
 - **Open, no figures**: a channel the app cannot read yet, such as Google or Messenger.
+
+Each location's label says how many are waiting now and how many are as of an earlier read: "2 now · 5 as of Tue 6:10 pm". The line under the **Accounts** title counts the accounts in each state.
 
 Each account's buttons: **Open page**, **Figures** ([one account](help:account-detail)), **What happened** when it is signed out ([reading record](help:lost-login)), and **Edit**.
 
@@ -31,4 +38,4 @@ Each account's buttons: **Open page**, **Figures** ([one account](help:account-d
 
 ## Channel readers
 
-At the bottom, one line per channel says whether its reader is working. Click one for its [history](help:reader).
+At the bottom, one line per channel says whether its reader is working: **Healthy**, **Reading now** just after the app starts, **Not reading** when no account on the channel is being read, or **1 stopped**. Click one for its [history](help:reader).

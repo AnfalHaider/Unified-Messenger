@@ -10,21 +10,25 @@ How the business has been answering customers, day by day. Reports follow the lo
 - **Range**: Today, 7 days or 30 days.
 - **Export**: saves the range's figures as a CSV file you can open in Excel.
 
-Reports start from the day the app began recording. A short history says so at the top instead of showing a quiet month.
+Reports count only days this PC watched. A day it watched for at least an hour of opening hours is **Recorded**; a shorter one is **Partly recorded** (hatched, with its figure and its minutes, and not counted as recorded); a day the app was off is **Not recorded** (dimmed, with no figure). The sentence under the report tabs says which days, accounts and settings the figures cover: "Recorded 3 of 7 days on this PC: Sat, Sun, Tue. Partly: Mon 35 min, Fri 30 min. Not recorded: Wed, Thu." **What this covers** opens the full list. These are this PC's own observations; another PC may have seen other days.
 
 ## Overview
 
-- **Answered on time**: of the replies measured, the share within your target.
-- **Median first reply** and how many replies were measured.
-- **Customers who wrote**, **Waiting over a day**, **Reopened** (wrote again after an answer), **Missed calls**.
-- **Answered on time, by location, day by day**, against a 90% goal.
+- **Answered on time**: of the replies measured on the recorded days, the share within your target. The headline says "of the 3 recorded days".
+- **Median first reply** and how many replies were measured, in opening hours.
+- **Customers who wrote**, **Waiting over a day**, **Reopened** (wrote again after an answer), **Missed calls**. A week-on-week arrow appears only when both weeks have the same coverage; otherwise the tile says "Not comparable with last week: recorded 5 of 7 days". Today's tiles are today's, or "None yet".
+- **Answered on time, by location, day by day**, against a 90% goal. A gap is a day this PC did not record, not a day at 0%; a hatched day is partly recorded.
 - **When customers write**: the busiest hours of each weekday, darker is busier.
 
 ## Reply times
 
-How long first replies took, grouped by speed, and each account's median and slowest.
+How long first replies took, grouped by speed, and each account's median and slowest. Replies are timed in opening hours only, and a closing message such as "ok thanks" is not counted as a reply. **Instagram replies are not measured:** Instagram does not show who wrote last, so its rows say "Not measured". Replies measured before version 6.4 were timed in plain minutes with closing messages counted; they are kept, labelled "measured before 6.4", and are not in Today.
 
 ![Reply times](shot:reports-reply-times)
+
+## What this covers
+
+The panel behind **What this covers** lists the seven days and their state, the accounts that have a reader and those that do not, and what is not measured. The same sentence is at the top of the support report.
 
 ## Backlog and reopened
 

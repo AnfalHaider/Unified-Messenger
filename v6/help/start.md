@@ -15,7 +15,7 @@ Unified Messenger keeps every WhatsApp and Instagram account your business uses 
 ## Finding your way
 
 - The strip on the left moves between the main screens: **The line**, **Accounts**, **Reviews**, **Reports**, **Assistant**, **Help** and **Settings**.
-- The title bar picks a **location**, shows how fresh the figures are, and opens [Needs you](help:line) and the search, `Ctrl K`.
+- The title bar picks a **location**, says when the figures were last read (and which account is oldest), and opens [Needs you](help:line) and the search, `Ctrl K`.
 - Press **?** in the title bar, or `F1`, on any screen to open its help beside it.
 
 ## What the colours mean
