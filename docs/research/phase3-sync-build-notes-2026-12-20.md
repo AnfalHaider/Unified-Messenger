@@ -382,8 +382,8 @@ today; the contents of the console's usage graph. No manager's PC or log was rea
 
 ### A.1 The composite index for a limited member, and why its deploy is its own step
 
-- **What `v6/cloud/firestore.indexes.json` must carry.** Its `"indexes"` array is empty today (`:4`); it holds only the
-  two collection-group overrides for `members.email` and `invites.email` (`:5-30`). Add one entry to `"indexes"`:
+- **What `v6/cloud/firestore.indexes.json` must carry.** Its `"indexes"` array is empty today (`:3`); it holds only the
+  two collection-group overrides for `members.email` and `invites.email` (`:4-25`). Add one entry to `"indexes"`:
 
   ```
   { "collectionGroup": "marks", "queryScope": "COLLECTION",
