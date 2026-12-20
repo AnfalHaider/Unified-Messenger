@@ -45,8 +45,10 @@ const channelTitle = (c: { count: number; name: string }) => `${c.count} waiting
  * over an hour is counted in one chip at the end of the lane instead of a pile of tokens whose positions say
  * nothing: past an hour the exact minute has stopped mattering, and the pile hid how many there were.
  */
-export function TheLine({ rows, locations, target, selected, onSelect, onOpen }: {
+export function TheLine({ rows, asOfRows = [], locations, target, selected, onSelect, onOpen }: {
   rows: QueueRow[]; locations: string[]; target: number; selected?: string | null;
+  /** Readings this run has not replaced: drawn as dashed ink rings, never coloured, and not counted in a lane's note. */
+  asOfRows?: QueueRow[];
   onSelect?: (row: QueueRow) => void;
   /** Clicking a token, or the "over an hour" chip, goes to that conversation. */
   onOpen?: (row: QueueRow) => void;
@@ -81,9 +83,15 @@ export function TheLine({ rows, locations, target, selected, onSelect, onOpen }:
           const last = [-Infinity, -Infinity];
           const late = here.filter((r) => r.tone === 'late').length;
           const oldest = over.at(-1);
+          const before = asOfRows.filter((r) => (r.location || 'No location') === location && r.waited <= 60).sort((a, b) => a.waited - b.waited);
+          const beforeAll = asOfRows.filter((r) => (r.location || 'No location') === location).length;
+          const beforeWhen = beforeAll ? [...new Set(asOfRows.filter((r) => (r.location || 'No location') === location).map((r) => (r.asOf ?? '').replace(/^As of /, '')))] : [];
+          const unread = beforeAll > 0 && here.length === 0;
+          const asOfSaid = beforeAll ? `${beforeAll} as of ${beforeWhen.length === 1 ? beforeWhen[0] : 'earlier reads'}` : '';
+          const hereSaid = here.length ? `${here.length} waiting${asOfRows.length ? ' now' : ''}${late ? `, ${late} late` : ''}` : unread ? 'not read yet' : asOfRows.length ? 'nobody waiting now' : 'nobody waiting';
           return (
             <Lane key={location} label={location} target={target} channels={byChannel(here)}
-              note={here.length ? `${here.length} waiting${late ? `, ${late} late` : ''}` : 'nobody waiting'}>
+              note={[hereSaid, asOfSaid].filter(Boolean).join(' · ')}>
               {shown.map((r) => {
                 const x = trackX(r.waited);
                 let slot = last.findIndex((prev) => x - prev >= 3.4);
@@ -101,6 +109,13 @@ export function TheLine({ rows, locations, target, selected, onSelect, onOpen }:
                   </button>
                 );
               })}
+              {before.map((r, i) => (
+                <span key={`${r.accountId}:${r.key}`} className="tok asof" style={{ left: `${trackX(r.waited)}%`, top: i % 2 ? 36 : 4 }}
+                  title={`${r.customer} · waiting ${waitLabel(r.waited)} at the last read · ${r.accountName} · ${r.asOf ?? ''}. Not counted until the account is read again.`}
+                  aria-label={`${r.customer}, as of the last read, waiting ${waitLabel(r.waited)} on ${r.accountName}. Not counted.`}>
+                  {initials(r.customer)}
+                </span>
+              ))}
               {oldest && (
                 <button className="over-chip"
                   title={`${over.length} waiting more than an hour. Longest: ${oldest.customer}, ${waitLabel(oldest.waited)} on ${oldest.accountName}. Click to open that chat.`}

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { UiState } from '../../app/view-model.ts';
 import { DayBars, toneInk } from '../charts.tsx';
 import { channelIcon, Icon, type IconName } from '../icons.tsx';
-import { bridge, Btn, Check, Chip, Facts, Headline, Panel, plural, type ScreenProps, Timeline, Wait } from '../parts.tsx';
+import { bridge, Btn, Check, Chip, Facts, Headline, Panel, plural, type ScreenProps, Timeline, Wait, waitText } from '../parts.tsx';
 
 type Column = { key: string; name: string; icon: IconName; channels: string[] };
 const COLUMNS: Column[] = [
@@ -22,8 +22,13 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
   const others = state.accounts.filter((a) => !COLUMNS.some((c) => c.channels.includes(a.channel)));
   const columns = others.length ? [...COLUMNS, { key: 'other', name: 'Other pages', icon: 'more' as IconName, channels: [...new Set(others.map((a) => a.channel))] }] : COLUMNS;
   const brokenReader = (channel: string) => moduleFor(state, channel)?.tone === 'late';
-  const reading = state.accounts.filter((a) => a.waiting !== null && !a.signedOut && !brokenReader(a.channel)).length;
-  const notReading = state.accounts.filter((a) => a.reads && a.counted && !a.signedOut && brokenReader(a.channel)).length;
+  const counted = state.accounts.filter((a) => a.reads && a.counted && !a.signedOut);
+  const readOf = (id: string) => state.accountReads[id];
+  // What each counted account's reader is doing, in the words the cells use: read on this run, working on it, or stopped.
+  const read = counted.filter((a) => readOf(a.id)?.current && !readOf(a.id)?.ring && !readOf(a.id)?.warn && !brokenReader(a.channel)).length;
+  const readingNow = counted.filter((a) => readOf(a.id) && !readOf(a.id).current && !readOf(a.id).warn).length;
+  const stopped = counted.filter((a) => readOf(a.id)?.warn || (readOf(a.id)?.current && brokenReader(a.channel))).length;
+  const firstFigures = counted.filter((a) => readOf(a.id)?.current && readOf(a.id)?.ring).length;
   const signIn = state.accounts.filter((a) => a.signedOut).length;
   const noReader = state.accounts.filter((a) => !a.reads && !a.signedOut).length;
   const personal = state.accounts.filter((a) => a.reads && !a.counted).length;
@@ -31,17 +36,27 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
   return (
     <main className="main">
       <Headline title="Accounts" actions={<><Btn icon="refresh" onClick={() => bridge.readNow()}>Read all now</Btn><Btn icon="users" kind="primary" onClick={() => nav.open('add-account')}>Add an account</Btn></>}>
-        {plural(state.accounts.length, 'account')} at {plural(locations.length, 'location')}. <b>{reading} reading</b>
-        {signIn > 0 && <>, <b className="late">{signIn} need signing in</b></>}{notReading > 0 && <>, <b className="late">{notReading} not being read</b></>}{noReader > 0 && <>, {noReader} with no reader yet</>}{personal > 0 && <>, {personal} not counted</>}.
+        {plural(state.accounts.length, 'account')} at {plural(locations.length, 'location')}. <b>{read} read just now</b>
+        {readingNow > 0 && <>, <b>{readingNow} reading now</b></>}{firstFigures > 0 && <>, {firstFigures} on first figures</>}
+        {signIn > 0 && <>, <b className="late">{signIn} need signing in</b></>}{stopped > 0 && <>, <b className="late">{stopped} not being read</b></>}{noReader > 0 && <>, {noReader} with no reader yet</>}{personal > 0 && <>, {personal} not counted</>}.
       </Headline>
       <div className="board-grid" style={{ gridTemplateColumns: `170px repeat(${columns.length}, minmax(0, 1fr))` }}>
         <div className="bg-h" />
         {columns.map((c) => <div key={c.key} className="bg-h" style={{ borderLeft: '1px solid var(--line)' }}><Icon name={c.icon} size={15} />{c.name}</div>)}
         {locations.map((location) => {
           const here = state.accounts.filter((a) => (a.location || 'No location') === location);
-          const waiting = here.reduce((n, a) => n + (a.waiting ?? 0), 0);
+          // A location's own line, from the view model: "2 now · 5 as of Tue 6:10 pm", never a sum of readings of different ages.
+          const line = state.lines[location];
+          const nowWaiting = here.reduce((n, a) => n + (a.waiting ?? 0), 0);
+          const olderWaiting = here.reduce((n, a) => n + (a.asOfWaiting ?? 0), 0);
+          const olderWhen = [...new Set(here.filter((a) => a.asOfWaiting !== null).map((a) => readOf(a.id)?.asOf?.replace(/^As of /, '')).filter(Boolean))];
+          const notRead = here.some((a) => a.reads && a.counted && !a.signedOut && !readOf(a.id)?.current);
+          const nowSaid = line
+            ? (line.current === 0 && line.accounts > 0 ? 'not read yet' : line.total === 0 && !line.atLeast ? 'nobody waiting' : `${notRead ? line.total.toLocaleString('en-GB') : line.countText} ${notRead ? 'now' : 'waiting'}`)
+            : (nowWaiting ? `${nowWaiting} waiting` : 'nobody waiting');
+          const said = olderWaiting ? `${nowSaid} · ${olderWaiting} as of ${olderWhen.length === 1 ? olderWhen[0] : 'earlier reads'}` : nowSaid;
           return [
-            <div key={location} className="bg-loc"><b>{location}</b><span>{waiting ? `${waiting} waiting` : 'nobody waiting'}</span></div>,
+            <div key={location} className="bg-loc"><b>{location}</b><span>{said}</span></div>,
             ...columns.map((c) => {
               const inCell = here.filter((a) => c.channels.includes(a.channel));
               if (!inCell.length) return <div key={location + c.key} className="cell off"><p>No account here.</p></div>;
@@ -50,21 +65,40 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
                   {inCell.map((a) => {
                     const module = moduleFor(state, a.channel);
                     const broken = module && module.tone === 'late';
-                    const kind = a.signedOut ? 'warn' : a.waiting === null ? 'off' : '';
+                    const r = readOf(a.id);
                     const personal = a.reads && !a.counted;
-                    const [dot, label] = a.signedOut ? ['var(--m-due)', 'Sign in needed'] : broken && !personal ? ['var(--m-late)', 'Reader not working'] : personal ? ['var(--line-2)', 'Not counted'] : a.waiting === null ? ['var(--line-2)', 'Open, no figures'] : ['var(--m-ok)', a.asleep ? 'Asleep' : 'Reading'];
+                    const hasFigure = a.reads && a.counted && !a.signedOut && !!r;
+                    const kind = a.signedOut || r?.warn ? 'warn' : !a.reads || !a.counted ? 'off' : '';
+                    const ring = hasFigure && r.ring && !broken;
+                    const [dot, label] = a.signedOut ? ['var(--m-due)', 'Sign in needed']
+                      : broken && !personal ? ['var(--m-late)', 'Reader not working']
+                        : personal ? ['var(--line-2)', 'Not counted']
+                          : !a.reads ? ['var(--line-2)', 'Open, no figures']
+                            : a.asleep ? ['var(--m-ok)', 'Asleep']
+                              : r ? [r.warn ? 'var(--m-due)' : 'var(--m-ok)', r.label] : ['var(--m-ok)', 'Reading'];
                     return (
                       <div key={a.id} className={`cell ${kind}`} style={{ borderTop: 0, borderLeft: 0 }}>
-                        <span className="state"><i style={{ background: dot }} />{label}</span>
+                        <span className="state">{ring ? <i className="ring" /> : <i style={{ background: dot }} />}{label}</span>
                         {inCell.length > 1 && <b style={{ fontWeight: 600, fontSize: 13 }}>{a.name}</b>}
                         {a.signedOut ? <p>The page is asking for a login, so its customers are not being counted.</p>
                           : personal ? <p>A personal account: its page stays open, and nobody on it is counted.</p>
                           : broken ? <p>Its page cannot be read right now, so its customers are not being counted. This is not zero.</p>
-                          : a.waiting === null ? <p>This channel has no reader yet, so it shows no figures rather than zeroes.</p>
-                            : <><span className="big num">{a.waiting}<small>waiting</small></span>{a.capNote && <p>{a.capNote}</p>}</>}
+                          : !a.reads ? <p>This channel has no reader yet, so it shows no figures rather than zeroes.</p>
+                            : (
+                              <>
+                                {a.waiting !== null
+                                  ? <span className="big num">{a.waiting}{r?.partial ? '+' : ''}<small>{r?.partial ? 'so far' : 'waiting'}</small></span>
+                                  : a.asOfWaiting !== null
+                                    ? <span className="big num asof">{a.asOfWaiting}<small>waiting, {r?.asOf?.replace(/^As of/, 'as of') ?? 'as of the last read'}</small></span>
+                                    : <span className="big num asof">—<small>not read yet</small></span>}
+                                {r && <p>{r.detail}</p>}
+                                {r?.note && <p>{r.note}</p>}
+                                {a.capNote && <p>{a.capNote}</p>}
+                              </>
+                            )}
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           <Btn icon={a.signedOut ? 'qr' : 'open'} kind={a.signedOut ? 'primary' : undefined} onClick={() => nav.go('dock', a.id)}>{a.signedOut ? 'Sign in' : 'Open page'}</Btn>
-                          {a.waiting !== null && !a.signedOut && <Btn kind="quiet" onClick={() => nav.go('account-detail', a.id)}>Figures</Btn>}
+                          {a.reads && a.counted && !a.signedOut && <Btn kind="quiet" onClick={() => nav.go('account-detail', a.id)}>Figures</Btn>}
                           {a.signedOut && <Btn kind="quiet" onClick={() => nav.go('lost-login', a.id)}>What happened</Btn>}
                           <Btn kind="quiet" onClick={() => { nav.go('accounts', a.id); nav.open('edit-account'); }}>Edit</Btn>
                         </div>
@@ -121,8 +155,8 @@ export function AccountDetailScreen({ state, nav }: ScreenProps) {
       {d.queue.length > 0 && (
         <div className="queue">
           {d.queue.map((r) => (
-            <div key={r.customer + r.waited} className={`row ${r.tone}`} onClick={() => nav.go('dock', d.id, r.key)} style={{ gridTemplateColumns: '96px minmax(0,1fr) 200px' }}>
-              <Wait minutes={r.waited} tone={r.tone} />
+            <div key={r.customer + r.waited} className={`row ${r.tone}${r.asOf ? ' asof' : ''}`} onClick={() => nav.go('dock', d.id, r.key)} style={{ gridTemplateColumns: '96px minmax(0,1fr) 200px' }}>
+              {r.asOf ? <span className="wait asof-wait">{waitText(r.waited).join(' ')}</span> : <Wait minutes={r.waited} tone={r.tone} />}
               <span className="who"><b>{r.customer}</b><span>{r.preview}</span></span>
               <span className={`status ${r.tone}`}>{r.status}</span>
             </div>

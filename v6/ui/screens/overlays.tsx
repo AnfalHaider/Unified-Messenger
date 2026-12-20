@@ -2,6 +2,7 @@
 // every dialog here is real: the account dialogs, removing a member, and the update drawer.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { updateSentence } from '../../core/update.ts';
+import { needsOwner } from '../../core/read-state.ts';
 import type { UiState } from '../../app/view-model.ts';
 import type { Route } from '../../app/view-model.ts';
 import { channelIcon, Icon, type IconName } from '../icons.tsx';
@@ -105,14 +106,20 @@ function Palette({ state, nav }: ScreenProps) {
 
 // ---- needs you ----------------------------------------------------------------------------------------------
 
+/** Accounts whose own reader needs the owner or has been declared failed: a page that would not load, a reader that stopped,
+ *  a page that failed its check. Signed-out ones are listed under Sign in again, so they are not counted twice. */
+const stoppedAccounts = (state: ScreenProps['state']) =>
+  state.accounts.filter((a) => a.counted && a.reads && !a.signedOut && state.accountReads[a.id] && needsOwner(state.accountReads[a.id]) && state.accountReads[a.id].warn);
+
 export const needsCount = (state: ScreenProps['state']) =>
-  state.accounts.filter((a) => a.signedOut).length + state.modules.filter((m) => m.tone === 'late').length + state.readCaps.length;
+  state.accounts.filter((a) => a.signedOut).length + state.modules.filter((m) => m.tone === 'late').length + state.readCaps.length + stoppedAccounts(state).length;
 
 function NeedsYou({ state, nav }: ScreenProps) {
   const signedOut = state.accounts.filter((a) => a.signedOut);
   const broken = state.modules.filter((m) => m.tone === 'late' || m.tone === 'due');
   // Every capped account, whatever location the title bar is filtered to, as the sign-ins are. Ink, not a colour.
   const caps = state.readCaps;
+  const stopped = stoppedAccounts(state);
   return (
     <aside className="drawer" aria-label="Needs you">
       <h3>Needs you</h3>
@@ -124,7 +131,17 @@ function NeedsYou({ state, nav }: ScreenProps) {
           <Btn kind="primary" onClick={() => { nav.open(null); nav.go('dock', a.id); }}>Sign in</Btn>
         </div>
       ))}
-      {broken.length > 0 && <h4>Readers</h4>}
+      {(broken.length > 0 || stopped.length > 0) && <h4>Readers</h4>}
+      {stopped.map((a) => {
+        const r = state.accountReads[a.id];
+        return (
+          <div key={a.id} className="todo">
+            <span style={{ color: 'var(--due)' }}><Icon name="alert" size={18} /></span>
+            <span><b>{a.name}: {r.label}</b><span>{r.detail}</span></span>
+            <Btn onClick={() => { nav.open(null); nav.go('account-detail', a.id); }}>Details</Btn>
+          </div>
+        );
+      })}
       {broken.map((m) => (
         <div key={m.id} className="todo">
           <span style={{ color: m.tone === 'late' ? 'var(--late)' : 'var(--due)' }}><Icon name="alert" size={18} /></span>
@@ -140,7 +157,7 @@ function NeedsYou({ state, nav }: ScreenProps) {
           <Btn onClick={() => { nav.open(null); nav.go('settings', null, 'Look and reading'); }}>Settings</Btn>
         </div>
       ))}
-      {signedOut.length === 0 && broken.length === 0 && caps.length === 0 && (
+      {signedOut.length === 0 && broken.length === 0 && caps.length === 0 && stopped.length === 0 && (
         <div className="todo" style={{ gridTemplateColumns: '22px 1fr' }}><span style={{ color: 'var(--ok)' }}><Icon name="check" size={18} /></span><span><b>Nothing needs you</b><span>Every account is signed in and every reader is working.</span></span></div>
       )}
     </aside>

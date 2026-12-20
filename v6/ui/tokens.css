@@ -484,3 +484,28 @@ button:disabled { cursor: default; opacity: .55; }
 .help-note { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; padding: 10px 12px; margin: 4px 0 14px; border-radius: 10px; border: 1px dashed var(--line-2); color: var(--ink-2); }
 .help-note p { margin: 0; }
 .help-link { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; font: inherit; padding: 0; }
+
+/* ---- Phase 1: honesty on screen (docs/design/v6-phase1-honesty). Ink only: a reading that is not this run's, or a reader
+   that is still working, is drawn with a ring, a dashed outline or a dimmer ink, never with a lateness colour. ---- */
+.fresh i.ring { background: transparent; border: 1.6px solid var(--ink-3); width: 8px; height: 8px; box-sizing: border-box; }
+.cell .state i.ring, .readstrip i.ring { background: transparent; border: 1.6px solid var(--ink-3); box-sizing: border-box; }
+.readstrip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.readstrip i.dot { background: var(--m-ok); }
+.readstrip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.readstrip > div { display: grid; gap: 2px; padding: 9px 14px; font-size: 12.5px; align-content: start; }
+.readstrip > div + div { border-left: 1px solid var(--line); }
+.readstrip b { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.readstrip .st { display: flex; align-items: center; gap: 6px; color: var(--ink); }
+.readstrip .sub { color: var(--ink-3); }
+.readstrip .warn .st { color: var(--due); font-weight: 600; }
+.tok.asof { background: transparent; border: 2px dashed var(--ink-3); color: var(--ink-3); cursor: default; opacity: .85; }
+.row.asof { opacity: .62; cursor: default; }
+.row.asof::before { display: none; }
+.wait.asof-wait { font: 600 19px/1 var(--text); font-stretch: 78%; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.status.neutral { color: var(--ink-3); font-weight: 500; }
+.main > .work.asof-group { flex: none; min-height: 0; }
+.asof-group .queue { border-style: dashed; }
+.caught-mark { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ground); color: var(--ink-3); border: 1.6px dashed var(--line-2); }
+.caught-mark.ok { background: var(--ok-w); color: var(--ok); border: 0; }
+.cell .big.asof { color: var(--ink-3); }
+.cell .big.asof small { color: var(--ink-3); }

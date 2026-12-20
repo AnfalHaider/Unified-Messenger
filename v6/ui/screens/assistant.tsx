@@ -23,12 +23,12 @@ export function AssistantScreen({ state, nav }: ScreenProps) {
     if (!q || asking || !ready) return;
     setDraft('');
     setAsking(true);
-    const late = state.queue.filter((r) => r.tone === 'late').length;
+    const all = state.lines.All;
     const figures: [string, string, boolean?][] = [
-      ['Waiting now', String(state.queueTotal)],
-      ['Past target', String(state.figures.find((f) => f.label === 'Past target')?.value ?? late), late > 0],
+      ['Waiting now', all.countText === '—' ? 'Not read yet' : all.countText],
+      ['Past target', String(state.figures.find((f) => f.label === 'Past target')?.value ?? all.late), all.late > 0],
       ['Longest wait', state.queue[0] ? durationText(state.queue[0].waited) : '—'],
-      ['Figures', state.freshness.text.replace(/^Updated /, '')],
+      ['Figures', all.fresh.text],
     ];
     const history = turns.filter((t) => t.answer).slice(-3).flatMap((t) => [{ role: 'user' as const, content: t.question }, { role: 'assistant' as const, content: t.answer! }]);
     setTurns((all) => [...all, { question: q, answer: null, error: null, people: [], figures }]);

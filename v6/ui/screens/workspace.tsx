@@ -334,7 +334,7 @@ function NewPc({ state, nav }: { state: ScreenProps['state']; nav: Nav }) {
                 <div key={a.id} className="signin">
                   <Icon name={channelIcon(a.channel)} size={18} />
                   <b>{a.name}</b>
-                  <span style={{ color: a.signedOut ? 'var(--due)' : 'var(--ok)', fontWeight: 600 }}>{a.signedOut ? 'Needs signing in' : a.waiting === null ? 'Open, no figures' : 'Signed in, reading'}</span>
+                  <span style={{ color: a.signedOut ? 'var(--due)' : 'var(--ok)', fontWeight: 600 }}>{a.signedOut ? 'Needs signing in' : !a.reads || !a.counted ? 'Open, no figures' : 'Signed in, reading'}</span>
                   {a.signedOut ? <Btn kind="primary" onClick={() => { nav.lock(null); nav.go('dock', a.id); }}>Sign in</Btn> : <span />}
                 </div>
               ))}

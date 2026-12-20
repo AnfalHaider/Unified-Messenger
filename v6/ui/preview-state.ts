@@ -26,7 +26,7 @@ const row = (customer: string, preview: string, waited: number, accountName: str
 /** The line for a browser preview: every account read just now, so there is nothing "as of" and nothing partial. */
 const line = (rows: QueueRow[], total: number, accounts: number): LineView => ({
   rows, total, late: rows.filter((r) => r.tone === 'late').length, due: rows.filter((r) => r.tone === 'due').length,
-  partial: false, atLeast: false, countText: String(total), unread: [], notCounted: 0, cut: null, asOfRows: [], asOfTotal: 0, accounts, current: accounts, reading: 0,
+  partial: false, atLeast: false, countText: String(total), unread: [], floorNote: '', asOfWhen: '', notCounted: 0, cut: null, asOfRows: [], asOfTotal: 0, accounts, current: accounts, reading: 0,
   fresh: { text: 'Read just now', ring: false, allCurrent: true },
   title: `${total} customers are waiting`, caught: null, loading: [],
 });
@@ -90,12 +90,12 @@ export const PREVIEW_STATE: UiState = {
     { name: 'Gulberg', waiting: 0, onTimePercent: 96, tone: 'ok', accounts: 2 },
   ],
   accounts: [
-    { id: 'a1', name: 'WhatsApp · Bookings', channel: 'whatsapp', location: 'F-11 Markaz', waiting: 12, signedOut: false, asleep: false, reads: true, counted: true },
-    { id: 'a2', name: 'Google reviews', channel: 'googlebusiness', location: 'F-11 Markaz', waiting: null, signedOut: false, asleep: false, reads: true, counted: true },
-    { id: 'a3', name: 'WhatsApp · Front desk', channel: 'whatsapp', location: 'DHA Phase 2', waiting: 5, signedOut: false, asleep: false, reads: true, counted: true },
-    { id: 'a4', name: 'Instagram', channel: 'instagram', location: 'DHA Phase 2', waiting: 2, signedOut: false, asleep: false, reads: true, counted: true },
-    { id: 'a5', name: 'WhatsApp · Front desk', channel: 'whatsapp', location: 'Gulberg', waiting: 0, signedOut: false, asleep: true, reads: true, counted: true },
-    { id: 'a6', name: 'Instagram', channel: 'instagram', location: 'Gulberg', waiting: null, signedOut: true, asleep: false, reads: true, counted: true },
+    { id: 'a1', name: 'WhatsApp · Bookings', channel: 'whatsapp', location: 'F-11 Markaz', waiting: 12, asOfWaiting: null, signedOut: false, asleep: false, reads: true, counted: true },
+    { id: 'a2', name: 'Google reviews', channel: 'googlebusiness', location: 'F-11 Markaz', waiting: null, asOfWaiting: null, signedOut: false, asleep: false, reads: true, counted: true },
+    { id: 'a3', name: 'WhatsApp · Front desk', channel: 'whatsapp', location: 'DHA Phase 2', waiting: 5, asOfWaiting: null, signedOut: false, asleep: false, reads: true, counted: true },
+    { id: 'a4', name: 'Instagram', channel: 'instagram', location: 'DHA Phase 2', waiting: 2, asOfWaiting: null, signedOut: false, asleep: false, reads: true, counted: true },
+    { id: 'a5', name: 'WhatsApp · Front desk', channel: 'whatsapp', location: 'Gulberg', waiting: 0, asOfWaiting: null, signedOut: false, asleep: true, reads: true, counted: true },
+    { id: 'a6', name: 'Instagram', channel: 'instagram', location: 'Gulberg', waiting: null, asOfWaiting: null, signedOut: true, asleep: false, reads: true, counted: true },
   ].map((a) => ({ ...a, capNote: null })),
   readCaps: [],
   reads: true,

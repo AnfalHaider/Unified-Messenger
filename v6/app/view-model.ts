@@ -195,6 +195,10 @@ export interface LineView {
   countText: string;
   /** Channels with an account here that is waiting for its first read, for "WhatsApp not read yet". */
   unread: string[];
+  /** Why a count here is only a floor, in the drawing's words ("WhatsApp still loading", "WhatsApp not read yet"), or "". */
+  floorNote: string;
+  /** When the dimmed rows are from: "Tue 6:10 pm", or "earlier reads" when they come from several. Empty without any. */
+  asOfWhen: string;
   /** Chats whose direction is not known, summed over the accounts here. */
   notCounted: number;
   /** "Showing the longest 60 of 396. Choose a location above to see all of its own." Null when nothing was cut. */
@@ -356,7 +360,7 @@ export interface UiState {
   digest: DigestView | null;
   locations: { name: string; waiting: number; onTimePercent: number; tone: Tone; accounts: number }[];
   /** Every account. `reads` is whether its channel has a reader; `counted` whether the owner has it counted. */
-  accounts: { id: string; name: string; channel: string; location: string; waiting: number | null; signedOut: boolean; asleep: boolean; reads: boolean; counted: boolean; capNote: string | null }[];
+  accounts: { id: string; name: string; channel: string; location: string; waiting: number | null; asOfWaiting: number | null; signedOut: boolean; asleep: boolean; reads: boolean; counted: boolean; capNote: string | null }[];
   /** Every counted, signed-in account whose last read stopped at the limit. Empty when none did or none is known. */
   readCaps: ReadCapRow[];
   reads: boolean;
@@ -543,6 +547,8 @@ function lineView(scopeName: string, ids: string[], reads: Record<string, ReadVi
   }
   return {
     rows: counted.slice(0, ROW_LIMIT), total, late, due, partial, atLeast, countText, unread, notCounted,
+    floorNote: loading.length ? `${loading.join(' and ')} still loading` : unread.length ? `${unread.join(' and ')} not read yet` : '',
+    asOfWhen: (() => { const when = [...new Set(asOf.map((q) => (q.asOf ?? '').replace(/^As of /, '')))]; return when.length === 1 ? when[0] : when.length ? 'earlier reads' : ''; })(),
     cut: total > ROW_LIMIT ? `Showing the longest ${ROW_LIMIT} of ${total.toLocaleString('en-GB')}.${scopeName === 'All' ? ' Choose a location above to see all of its own.' : ''}` : null,
     asOfRows: asOf.slice(0, ROW_LIMIT), asOfTotal: asOf.length, accounts, current, reading, fresh, title, caught, loading,
   };
@@ -595,8 +601,7 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
     ? Math.round(rollup.entities.reduce((n, e) => n + e.onTimePercent, 0) / rollup.entities.length)
     : null;
   const plus = all.atLeast ? '+' : '';
-  // Why the count is a floor, in the drawing's words: still loading, or not read yet.
-  const floorNote = all.loading.length ? `${all.loading.join(' and ')} still loading` : all.unread.length ? `${all.unread.join(' and ')} not read yet` : '';
+  const floorNote = all.floorNote;
   const broken = ctx.modules.filter((m) => m.lastError && m.ok === 0);
   // A read that stopped at the limit is said wherever the figures are, in words from one place (core/read-cap.ts).
   // Only a counted, signed-in account: a signed-out one is already named under Sign in again, and its snapshot is
@@ -668,7 +673,9 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
     ],
     accounts: config.accounts.map((a) => ({
       id: a.id, name: a.name, channel: a.channel, location: a.location,
-      waiting: CHANNELS[a.channel].reads && a.professional ? waitingNow(config, snapshots, judge, a.id).length : null,
+      // Only a reading from this run is "waiting now"; an older one is carried as asOfWaiting, with its date in accountReads.
+      waiting: CHANNELS[a.channel].reads && a.professional && !notCurrent.has(a.id) ? waitingNow(config, snapshots, judge, a.id).length : null,
+      asOfWaiting: CHANNELS[a.channel].reads && a.professional && notCurrent.has(a.id) && snapshots[a.id] ? waitingNow(config, snapshots, judge, a.id).length : null,
       reads: CHANNELS[a.channel].reads,
       counted: a.professional,
       signedOut: ctx.signedOut.has(a.id),
