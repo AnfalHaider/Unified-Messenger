@@ -138,6 +138,10 @@ export function LineScreen({ state, nav, scope }: ScreenProps & { scope: string 
     ? <> {plural(line.asOfTotal, 'more customer')} {line.asOfTotal === 1 ? 'was' : 'were'} waiting at the last read, {line.asOfWhen === 'earlier reads' ? 'in earlier reads' : line.asOfWhen}; they are shown dimmed until each account's read lands.</>
     : null;
 
+  const openedNote = line.openedTotal > 0
+    ? <> {plural(line.openedTotal, 'Instagram thread')} {line.openedTotal === 1 ? 'was' : 'were'} opened since {openedSince(line)} and may have been answered on the phone: {line.openedTotal === 1 ? 'it is' : 'they are'} listed apart, not counted.</>
+    : null;
+
   // Nobody counted: say which of the honest states this is, and never "Nobody is waiting" about an account not read.
   if (total === 0) {
     const reading = line.current === 0 && line.accounts > 0;
@@ -150,10 +154,10 @@ export function LineScreen({ state, nav, scope }: ScreenProps & { scope: string 
               ? <>Every customer {where} has an answer. {line.fresh.text}.{onTime && onTime.value !== '—' && <> Today <b>{onTime.value}%</b> of measured replies were within target.</>}</>
               : line.partial
                 ? <>Nobody is counted yet. {line.floorNote ? `${line.floorNote}.` : ''}{asOfNote}</>
-                : <>{line.caught?.note} {asOfNote}</>}
+                : <>{line.openedTotal > 0 ? openedNote : line.caught?.note} {asOfNote}</>}
         </Headline>
         <ReadStrip state={state} scope={scope} />
-        <TheLine rows={[]} asOfRows={line.asOfRows} locations={lanes} target={target} />
+        <TheLine rows={[]} asOfRows={line.asOfRows} openedRows={line.openedRows} locations={lanes} target={target} />
         {line.caught && (
           <Panel style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 16, alignItems: 'center' }}>
             <span className={line.caught.title === 'All caught up' ? 'caught-mark ok' : 'caught-mark'}>
@@ -163,6 +167,7 @@ export function LineScreen({ state, nav, scope }: ScreenProps & { scope: string 
               <span className="sub">{line.caught.note}{line.caught.title === 'All caught up' && <> {state.split.closedAutomatically} chats were closed by the “ended the chat” rule; see Set aside.</>}</span></span>
           </Panel>
         )}
+        {line.openedTotal > 0 && <div className="queue"><OpenedGroup line={line} nav={nav} /></div>}
         {line.asOfTotal > 0 && <AsOfQueue line={line} nav={nav} />}
       </main>
     );
@@ -175,17 +180,18 @@ export function LineScreen({ state, nav, scope }: ScreenProps & { scope: string 
         {due > 0 ? `, ${due} more pass it in the next five minutes.` : '.'}
         {line.atLeast && line.floorNote && <> {line.floorNote.replace(/^(.*?) (still loading|not read yet)$/, (_m, who, why) => (why === 'still loading' ? `${who} is still being read. Its counts will go up as it settles.` : `${who} has not been read yet on this run.`))}</>}
         {asOfNote}
+        {openedNote}
         {!line.atLeast && onTime && onTime.value !== '—' && firstReply && <> Today {onTime.value}% of measured replies were within target, with a median first reply of {firstReply.value} minutes.</>}
         {/* A read that stopped at its limit, said after the figures that are right. Follows the title bar's filter. */}
         {state.readCaps.filter((r) => r.inScope).map((r) => <span key={r.accountId}> <b style={{ whiteSpace: 'nowrap' }}>{r.accountName}</b>{r.headline}</span>)}
       </Headline>
       <ReadStrip state={state} scope={scope} />
       <Facts facts={lineFacts(state, line, scope, target)} />
-      <TheLine rows={rows} asOfRows={line.asOfRows} locations={lanes} target={target} selected={selected}
+      <TheLine rows={rows} asOfRows={line.asOfRows} openedRows={line.openedRows} locations={lanes} target={target} selected={selected}
         onSelect={(r) => setSelected(rowKey(r))} onOpen={(r) => { setSelected(rowKey(r)); nav.go('dock', r.accountId, r.key); }} />
       <div className="work">
         <div className="qhead"><strong>Longest wait first</strong>
-          <span>{line.atLeast ? `${total.toLocaleString('en-GB')} so far${line.floorNote ? ` · ${line.floorNote}` : ''}` : plural(total, 'customer')}</span>
+          <span>{line.atLeast ? `${total.toLocaleString('en-GB')} so far${line.floorNote ? ` · ${line.floorNote}` : ''}` : plural(total, 'customer')}{line.openedTotal > 0 && ` · ${line.openedTotal} not known`}</span>
           <span className="keys"><kbd>J</kbd><kbd>K</kbd> move <kbd>Enter</kbd> open chat <kbd>H</kbd> handled <kbd>S</kbd> snooze 1 hour</span></div>
         <div className="queue">
           {rows.map((r) => {
@@ -207,10 +213,34 @@ export function LineScreen({ state, nav, scope }: ScreenProps & { scope: string 
             );
           })}
           {line.cut && <div className="empty-line" style={{ padding: '12px 18px' }}>{line.cut}</div>}
+          {line.openedTotal > 0 && <OpenedGroup line={line} nav={nav} />}
         </div>
       </div>
       {line.asOfTotal > 0 && <AsOfQueue line={line} nav={nav} />}
     </main>
+  );
+}
+
+/** "Tue 6:10 pm", or "earlier reads" when the threads were last seen waiting at different times. */
+function openedSince(line: LineView) {
+  const when = [...new Set(line.openedRows.map((r) => r.status.replace(/^.*not known since /i, '').replace(/\.$/, '')))];
+  return when.length === 1 ? when[0] : 'earlier reads';
+}
+
+/** Instagram does not show who wrote last. A thread that was waiting and has been opened since is listed here, with the time the app last knew. */
+function OpenedGroup({ line, nav }: { line: LineView; nav: Nav }) {
+  return (
+    <>
+      <div className="opened-head"><Icon name="more" size={14} /><b>Opened on the phone. Answered? Not known</b><span>Instagram does not show who wrote last. These were waiting at {openedSince(line)} and have been opened since.</span></div>
+      {line.openedRows.map((r) => (
+        <div key={rowKey(r)} className="row opened" onDoubleClick={() => nav.go('dock', r.accountId, r.key)}>
+          <span className="wait opened-wait">Opened</span>
+          <span className="who"><b>{r.customer}</b><span>{r.preview || 'No preview could be read'}</span></span>
+          <span className="acct"><Icon name={channelIcon(r.channel)} size={15} /><span>{r.accountName}</span></span>
+          <span className="status neutral" style={{ maxWidth: 230, textAlign: 'right' }}>{r.status}</span>
+        </div>
+      ))}
+    </>
   );
 }
 

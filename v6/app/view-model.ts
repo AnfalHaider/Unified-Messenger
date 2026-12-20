@@ -23,7 +23,7 @@ import { morningSplit } from '../core/digest.ts';
 import type { History } from '../core/history.ts';
 import { buildReport, weekEnding, type Report } from '../core/report.ts';
 import { explain } from '../core/reply-need.ts';
-import { awaitingChats, awaitingSplit, lastCaptured, notCustomerWhy, setAside, type Judge, type Snapshots } from '../core/snapshot.ts';
+import { awaitingChats, awaitingSplit, isOpenedOnPhone, lastCaptured, notCustomerWhy, openedOnPhone, setAside, type Judge, type Snapshots } from '../core/snapshot.ts';
 import { CAP_HEALTH_TITLE, capCell, capFact, capHeadline, capHealthDetail, capNeedsDetail, capNeedsTitle, capSentence, capState, type ReadCap } from '../core/read-cap.ts';
 import { accountRead, BEHIND_MINUTES, directionNote, readWords, scopeFreshness, whenText, type AccountRead, type AccountReadInput, type ReadPhase, type ReadWords } from '../core/read-state.ts';
 import type { PageStatus } from '../core/page-health.ts';
@@ -143,6 +143,8 @@ export interface QueueRow {
    * "As of Tue 6:10 pm". Such a row is dimmed, never coloured, and counted nowhere. Null for a counted row.
    */
   asOf: string | null;
+  /** An Instagram thread that was waiting and has been opened on the phone: "Answered on the phone? Not known since …". Listed apart, counted nowhere, never coloured. */
+  opened: boolean;
 }
 
 /**
@@ -205,6 +207,9 @@ export interface LineView {
   cut: string | null;
   /** Rows from accounts that have not been read on this run: dimmed, "as of", counted nowhere. */
   asOfRows: QueueRow[];
+  /** Threads opened on the phone since they were last seen waiting: not known to be answered. Neutral, counted nowhere. */
+  openedRows: QueueRow[];
+  openedTotal: number;
   asOfTotal: number;
   /** How many counted accounts are here, and how many have a current read. */
   accounts: number;
@@ -505,7 +510,7 @@ const configReadEvery = (config: Config) => config.settings.readEverySeconds;
 const plural1 = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 
 /** The line for one location (or "All") from the whole counted queue: the filter runs before the cut. */
-function lineView(scopeName: string, ids: string[], reads: Record<string, ReadView>, config: Config, queue: QueueRow[], asOfRows: QueueRow[], now: number): LineView {
+function lineView(scopeName: string, ids: string[], reads: Record<string, ReadView>, config: Config, queue: QueueRow[], asOfRows: QueueRow[], openedAll: QueueRow[], now: number): LineView {
   const here = new Set(ids);
   const counted = queue.filter((q) => here.has(q.accountId));
   const views = ids.map((id) => reads[id]).filter((r): r is ReadView => !!r);
@@ -528,6 +533,7 @@ function lineView(scopeName: string, ids: string[], reads: Record<string, ReadVi
     ? { text: `First figures · ${loading.join(' and ')} still loading`, ring: true, allCurrent: false }
     : { text: f.text, ring: !f.allCurrent, allCurrent: f.allCurrent };
   const asOf = asOfRows.filter((q) => here.has(q.accountId));
+  const opened = openedAll.filter((q) => here.has(q.accountId));
   const readAt = f.oldest === null ? '' : whenText(f.oldest, now);
 
   let title: string;
@@ -538,6 +544,10 @@ function lineView(scopeName: string, ids: string[], reads: Record<string, ReadVi
     title = atLeast ? `At least ${plural1(total, 'customer is', 'customers are')} waiting` : `${plural1(total, 'customer is', 'customers are')} waiting`;
   } else if (partial) {
     title = 'Nobody counted yet';
+  } else if (current === accounts && opened.length > 0) {
+    // Every account was read and nobody is counted as waiting, but some threads were opened on the phone: unknown is not caught up.
+    title = 'Nobody is waiting';
+    caught = { title: 'Not all caught up', note: `${plural1(opened.length, 'Instagram thread')} ${opened.length === 1 ? 'was' : 'were'} opened on the phone. Whether ${opened.length === 1 ? 'it was' : 'they were'} answered is not known.` };
   } else if (current === accounts) {
     title = 'Nobody is waiting';
     caught = { title: 'All caught up', note: `${accounts === 1 ? 'The account was' : `All ${accounts} accounts were`} read at ${readAt}.` };
@@ -550,7 +560,7 @@ function lineView(scopeName: string, ids: string[], reads: Record<string, ReadVi
     floorNote: loading.length ? `${loading.join(' and ')} still loading` : unread.length ? `${unread.join(' and ')} not read yet` : '',
     asOfWhen: (() => { const when = [...new Set(asOf.map((q) => (q.asOf ?? '').replace(/^As of /, '')))]; return when.length === 1 ? when[0] : when.length ? 'earlier reads' : ''; })(),
     cut: total > ROW_LIMIT ? `Showing the longest ${ROW_LIMIT} of ${total.toLocaleString('en-GB')}.${scopeName === 'All' ? ' Choose a location above to see all of its own.' : ''}` : null,
-    asOfRows: asOf.slice(0, ROW_LIMIT), asOfTotal: asOf.length, accounts, current, reading, fresh, title, caught, loading,
+    asOfRows: asOf.slice(0, ROW_LIMIT), asOfTotal: asOf.length, openedRows: opened.slice(0, ROW_LIMIT), openedTotal: opened.length, accounts, current, reading, fresh, title, caught, loading,
   };
 }
 
@@ -582,6 +592,7 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
   const queue = waitingQueue(config, snapshots, overrides, now, ctx.signedOut, notCurrent);
   const asOfRows = live.filter((id) => notCurrent.has(id) && snapshots[id])
     .flatMap((id) => queueFor(config, snapshots, judge, id, now, snapshots[id].capturedAt)).sort((x, y) => y.waited - x.waited);
+  const openedRows = live.flatMap((id) => openedRowsFor(config, snapshots, judge, id, now)).sort((x, y) => y.lastActivity - x.lastActivity);
   const asideRows = setAside(snapshots, live, judge);
 
   // One line per location, and "All": the filter runs before the cut, and every count is of the whole filtered queue.
@@ -589,7 +600,7 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
   const lines = Object.fromEntries(scopes.map((s) => [s, lineView(s, ids.filter((id) => {
     const a = readable.find((x) => x.id === id)!;
     return s === 'All' || (a.location || 'No location') === s;
-  }), reads, config, queue, asOfRows, now)]));
+  }), reads, config, queue, asOfRows, openedRows, now)]));
   const all = lines.All;
 
   const pastTarget = queue.filter((q) => q.tone === 'late').length;
@@ -761,7 +772,7 @@ function customerView(config: Config, snapshots: Snapshots, ctx: Context): Custo
     const record = customerFor(customers, account.id, chat.conversationKey);
     if (!record && !chat.awaiting) continue;
     const seen: { label: string; value: string }[] = [
-      { label: 'Now', value: chat.awaiting ? `Waiting since ${time(chat.lastActivity)}` : 'Answered' },
+      { label: 'Now', value: chat.awaiting ? (isOpenedOnPhone(chat, ctx.now) ? 'Answered on the phone? Not known' : `Waiting since ${time(chat.lastActivity)}`) : 'Answered' },
     ];
     for (const a of [...(record?.answers ?? [])].reverse()) seen.push({ label: day(a.at), value: `Answered in ${spell(a.minutes)}` });
     if (!record?.answers.length) seen.push({ label: 'Replies', value: 'None measured yet on this chat' });
@@ -847,8 +858,26 @@ function queueFor(config: Config, snapshots: Snapshots, judge: Judge, accountId:
       lastActivity: chat.lastActivity,
       open: isOpen(hoursFor(config, account.location), now),
       asOf,
+      opened: false,
     };
   });
+}
+
+/** The threads this account's page opened since they were last seen waiting: dated by that last sighting, never by a wait. */
+function openedRowsFor(config: Config, snapshots: Snapshots, judge: Judge, accountId: string, now: number): QueueRow[] {
+  const account = config.accounts.find((a) => a.id === accountId);
+  if (!account) return [];
+  const target = targetFor(config, account);
+  return openedOnPhone(snapshots, account.id, judge).map((chat) => ({
+    accountId: account.id, accountName: account.name, location: account.location, channel: account.channel,
+    key: chat.conversationKey,
+    customer: chat.customerName || chat.contactPhone || 'Unknown number',
+    preview: chat.preview,
+    waited: 0,
+    status: `Answered on the phone? Not known since ${whenText(chat.carriedFrom ?? chat.lastActivity, now)}.`,
+    tone: 'neutral' as Tone, fill: 0, target: 100 / METER_SCALE, targetMinutes: target, lastActivity: chat.lastActivity,
+    open: isOpen(hoursFor(config, account.location), now), asOf: null, opened: true,
+  }));
 }
 
 function detailFor(config: Config, snapshots: Snapshots, times: ResponseTimes, judge: Judge, ctx: Context): AccountDetail | null {

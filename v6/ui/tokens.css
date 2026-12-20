@@ -509,3 +509,10 @@ button:disabled { cursor: default; opacity: .55; }
 .caught-mark.ok { background: var(--ok-w); color: var(--ok); border: 0; }
 .cell .big.asof { color: var(--ink-3); }
 .cell .big.asof small { color: var(--ink-3); }
+.tok.opened { background: transparent; border: 2px dotted var(--ink-3); color: var(--ink-3); cursor: default; }
+.legend i.dotted { border: 2px dotted var(--ink-3); background: transparent; }
+.row.opened { background: transparent; opacity: .85; cursor: default; border-left: 2px dotted var(--line-2); }
+.row.opened::before { display: none; }
+.wait.opened-wait { font: 600 15px/1 var(--text); color: var(--ink-3); letter-spacing: 0; font-stretch: 100%; }
+.queue .opened-head { display: flex; gap: 10px; align-items: center; padding: 9px 18px; border-top: 1px solid var(--line); background: var(--ground); font-size: 12.5px; color: var(--ink-2); }
+.queue .opened-head b { color: var(--ink); font-weight: 600; }

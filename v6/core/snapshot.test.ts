@@ -8,7 +8,7 @@ import { explain } from './reply-need.ts';
 import { emptyResponseTimes } from './response-times.ts';
 import { capState } from './read-cap.ts';
 import {
-  automaticallyClosed, awaitingChats, awaitingSplit, digest, distrustColdScan, lastCaptured, recordRead, setAside, windowed,
+  automaticallyClosed, awaitingChats, awaitingSplit, CARRIED_VERDICT_MAX_MS, digest, distrustColdScan, isOpenedOnPhone, lastCaptured, openedOnPhone, recordRead, setAside, windowed,
   type Judge, type Snapshots,
 } from './snapshot.ts';
 
@@ -267,4 +267,79 @@ test('a chat first seen with an unknown direction is neither waiting nor answere
   assert.deepEqual(awaitingChats(s, 'inst', judge()), [], 'not counted as waiting');
   assert.equal(times.pending.inst?.new, undefined, 'not remembered as waiting');
   assert.equal(times.samples.inst, undefined, 'not a reply');
+});
+
+// ---- The verdict's age (Phase 1, RD1/SN4/R13): a carried "waiting" keeps the time of the evidence that made it waiting
+
+const readAt = (snapshots: Snapshots, at: number, chats: ChatEntry[]) => recordRead(snapshots, emptyResponseTimes(), 'inst', chats, at, at);
+const seenWaiting = (at: number) => chat('thread', { awaiting: true, unread: 1, lastActivity: at - HOUR, preview: 'Group booking price?' });
+const opened = (at: number) => chat('thread', { awaiting: false, unread: 0, lastActivity: NOW - 3 * DAY });
+
+test('a carried waiting keeps the time of the evidence, however many reads carry it (A8)', () => {
+  const s: Snapshots = {};
+  const t0 = NOW - 3 * DAY;
+  readAt(s, t0, [{ ...seenWaiting(t0), lastActivity: t0 - HOUR }]);
+  assert.equal(s.inst.chats[0].carriedFrom, undefined, 'a thread the page says is waiting is evidence, not a carry');
+  readAt(s, t0 + 2 * HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+  assert.equal(s.inst.chats[0].awaiting, true);
+  assert.equal(s.inst.chats[0].carriedFrom, t0, 'the first carry takes the time of the last read that saw it waiting');
+  readAt(s, t0 + 3 * HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+  assert.equal(s.inst.chats[0].carriedFrom, t0, 'a later carry does not make the verdict look younger');
+});
+
+test('a carry older than the limit is "answered on the phone? not known": counted nowhere, listed apart (A8, B8)', () => {
+  const s: Snapshots = {};
+  const t0 = NOW - 3 * DAY;
+  readAt(s, t0, [{ ...seenWaiting(t0), lastActivity: t0 - HOUR }]);
+  readAt(s, t0 + HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+  const within = judge({ now: t0 + CARRIED_VERDICT_MAX_MS });
+  assert.equal(awaitingChats(s, 'inst', within).length, 1, 'inside the limit it is still waiting');
+  assert.equal(openedOnPhone(s, 'inst', within).length, 0);
+  const past = judge({ now: NOW });
+  assert.equal(isOpenedOnPhone(s.inst.chats[0], NOW), true);
+  assert.equal(awaitingChats(s, 'inst', past).length, 0, 'past the limit it is not counted as waiting');
+  assert.deepEqual(keys(openedOnPhone(s, 'inst', past)), ['thread']);
+  assert.equal(openedOnPhone(s, 'inst', past)[0].carriedFrom, t0);
+  assert.equal(awaitingSplit(s, ['inst'], past, 7).needsReply, 0, 'not in the split');
+  assert.equal(digest(s, ['inst'], past, null).totalAwaiting, 0, 'not in the digest');
+  assert.deepEqual(windowed(s, 'inst', past), { active: 0, caughtUp: 0 }, 'neither waiting nor caught up: unknown is not an answer');
+  assert.equal(setAside(s, ['inst'], past).length, 0, 'not set aside either');
+});
+
+test('new evidence, a reply, or the owner\'s own mark ends the not-known state', () => {
+  const t0 = NOW - 3 * DAY;
+  const base = (): Snapshots => {
+    const s: Snapshots = {};
+    readAt(s, t0, [{ ...seenWaiting(t0), lastActivity: t0 - HOUR }]);
+    readAt(s, t0 + HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+    return s;
+  };
+  const past = judge({ now: NOW });
+  const a = base();
+  readAt(a, NOW - HOUR, [{ ...seenWaiting(NOW - HOUR), lastActivity: NOW - 2 * HOUR }]);
+  assert.equal(a.inst.chats[0].carriedFrom, undefined, 'the page says waiting again: that is evidence');
+  assert.equal(awaitingChats(a, 'inst', past).length, 1);
+  const b = base();
+  readAt(b, NOW - HOUR, [{ ...opened(t0), lastActivity: NOW - 2 * HOUR, lastMessageFromMe: true }]);
+  assert.equal(b.inst.chats[0].awaiting, false, 'a read showing our reply clears it');
+  assert.equal(openedOnPhone(b, 'inst', past).length, 0);
+  const c = base();
+  const marked = judge({ now: NOW });
+  markHandled(marked.overrides, 'inst', 'thread', NOW - HOUR);
+  assert.equal(openedOnPhone(c, 'inst', marked).length, 0, 'handled by the owner leaves the group');
+});
+
+test('the verdict\'s age round-trips a save and load; a snapshot with no age counts as before until the next carry (A14)', () => {
+  const t0 = NOW - 3 * DAY;
+  const s: Snapshots = {};
+  readAt(s, t0, [{ ...seenWaiting(t0), lastActivity: t0 - HOUR }]);
+  readAt(s, t0 + HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+  const loaded = JSON.parse(JSON.stringify(s)) as Snapshots;
+  assert.equal(loaded.inst.chats[0].carriedFrom, t0);
+  assert.equal(isOpenedOnPhone(loaded.inst.chats[0], NOW), true);
+  // Written by 6.3.0 or before: waiting by carry, no age. Still counted (nothing is invented), and the next carry dates it by the earlier read.
+  const old: Snapshots = { inst: { capturedAt: t0, chats: [{ ...seenWaiting(t0), lastActivity: t0 - HOUR }] } };
+  assert.equal(isOpenedOnPhone(old.inst.chats[0], NOW), false);
+  readAt(old, t0 + HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+  assert.equal(old.inst.chats[0].carriedFrom, t0);
 });

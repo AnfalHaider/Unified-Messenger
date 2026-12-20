@@ -16,6 +16,12 @@ export interface ChatEntry {
   hasLastMessage: boolean | null; // null = unknown (older snapshot), NOT "no message"
   lastMessageType: string;
   lastCallOutcome: string; // empty = unknown, which stays counted
+  /**
+   * Set only on a chat whose "waiting" is CARRIED, not seen: the page now says "not waiting, not from me" (an Instagram
+   * thread opened on the phone), and this is the time of the last read that did see it waiting. Absent on a chat the page
+   * says is waiting, and on any snapshot written before this existed. Never sent anywhere (core/snapshot.ts).
+   */
+  carriedFrom?: number;
 }
 
 export interface ParseResult {

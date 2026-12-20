@@ -19,14 +19,14 @@ const row = (customer: string, preview: string, waited: number, accountName: str
     targetMinutes: target,
     lastActivity: Date.now() - waited * 60_000,
     open: true,
-    asOf: null,
+    asOf: null, opened: false,
   };
 };
 
 /** The line for a browser preview: every account read just now, so there is nothing "as of" and nothing partial. */
 const line = (rows: QueueRow[], total: number, accounts: number): LineView => ({
   rows, total, late: rows.filter((r) => r.tone === 'late').length, due: rows.filter((r) => r.tone === 'due').length,
-  partial: false, atLeast: false, countText: String(total), unread: [], floorNote: '', asOfWhen: '', notCounted: 0, cut: null, asOfRows: [], asOfTotal: 0, accounts, current: accounts, reading: 0,
+  partial: false, atLeast: false, countText: String(total), unread: [], floorNote: '', asOfWhen: '', notCounted: 0, cut: null, asOfRows: [], asOfTotal: 0, openedRows: [], openedTotal: 0, accounts, current: accounts, reading: 0,
   fresh: { text: 'Read just now', ring: false, allCurrent: true },
   title: `${total} customers are waiting`, caught: null, loading: [],
 });

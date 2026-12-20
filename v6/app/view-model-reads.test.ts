@@ -204,3 +204,34 @@ test('a store not ready for N minutes is "Reader stopped" and warns; the account
   assert.equal(line.tone, 'late');
   assert.equal(state.detail!.figures[0].tone, 'neutral', 'the figure on the page is as-of and not coloured');
 });
+
+test('an Instagram thread opened on the phone is listed apart, dated by its last sighting, counted and coloured nowhere (B8)', () => {
+  const carried = (key: string, from: number): ChatEntry => chat(key, { awaiting: true, lastMessageFromMe: false, unread: 0, lastActivity: TUE - 30 * MIN, carriedFrom: from });
+  const s: Snapshots = {
+    f11: { capturedAt: NOW - 10_000, chats: [chat('a@c.us')] },
+    dha: { capturedAt: NOW - 10_000, chats: [carried('ig1', TUE), carried('ig2', TUE), carried('ig3', NOW - 2 * HOUR)] },
+  };
+  const state = build(s, ctx({ f11: facts({ firstReadAt: NOW - 10_000 }), dha: facts({ firstReadAt: NOW - 10_000 }) }));
+  const all = state.lines.All;
+  assert.equal(all.total, 2, 'the counted line: one waiting plus the carry still inside the limit');
+  assert.equal(all.openedTotal, 2);
+  for (const r of all.openedRows) {
+    assert.equal(r.opened, true);
+    assert.equal(r.tone, 'neutral', 'never coloured');
+    assert.equal(r.status, 'Answered on the phone? Not known since Tue 6:10 pm.');
+  }
+  assert.equal(state.lines['DHA-2'].openedTotal, 2, 'the group follows the location filter');
+  assert.equal(state.lines['F-11'].openedTotal, 0);
+  assert.equal(all.caught, null, 'something is counted, so there is no caught-up state to say');
+});
+
+test('every account read, nobody counted, but a thread was opened on the phone: not "All caught up"', () => {
+  const s: Snapshots = {
+    f11: { capturedAt: NOW - 10_000, chats: [] },
+    dha: { capturedAt: NOW - 10_000, chats: [chat('ig1', { awaiting: true, lastMessageFromMe: false, unread: 0, lastActivity: TUE - 30 * MIN, carriedFrom: TUE })] },
+  };
+  const state = build(s, ctx({ f11: facts({ firstReadAt: NOW - 10_000 }), dha: facts({ firstReadAt: NOW - 10_000 }) }));
+  assert.equal(state.lines.All.title, 'Nobody is waiting');
+  assert.equal(state.lines.All.caught?.title, 'Not all caught up');
+  assert.match(state.lines.All.caught!.note, /1 Instagram thread was opened on the phone\. Whether it was answered is not known\./);
+});
