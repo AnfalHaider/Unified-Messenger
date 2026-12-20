@@ -4,6 +4,20 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-20 — Phase 1 rulings; Phase 3 sync line drawn: `docs/design/v6-phase3-sync/`
+
+- Phase 1 (earlier today): drew the loading state (first figures, store still loading; owner approved, Q23) and
+  wrote the help wording for every affected page (`help-wording.md`). Rulings for Builder and QA at 002e39f:
+  the not-ready detail says "asks again at every read, once a minute at the default" (15 s is only the reload
+  ladder's first step; my drawn error, boards and pictures corrected); RD6 direction-unknown is "not ready" at half or
+  more of the chats handed over with a floor of ten, else "Reader working" plus a note "12 of 714 chats are not
+  counted yet". Sent to Chief of Staff, Builder and QA.
+- Phase 3 (Chief of Staff's request, HIGH go given): drew QA's R4-C3, the "last sync succeeded at …" line and its
+  failing forms, in Settings › Workspace (own row above the setup row) and in Needs you after 15 minutes; not on
+  Accounts (no workspace line there; its chip is about readers). 24 pictures, README with exact words, rules and the
+  questions left for Builder. Docs only. Needed from the owner: approval of the drawing through Chief of Staff.
+- Slip noted: one commit carried a Co-Authored-By trailer against the repo rule; amended before anything was shared.
+
 ## 2026-12-09 — Phase 1 (honesty on screen) drawn: `docs/design/v6-phase1-honesty/`
 
 - Fifteen boards, today beside proposed, light and dark, 1440 and 1100 (136 pictures in `shots/`), README with the
