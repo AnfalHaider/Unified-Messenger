@@ -30,6 +30,7 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
 - Sign-off on 2deac41 (signoff-2deac41.md, 03725cb): not signed. Drift: S1 title bar truncates a mix, S2 to S5 words, D1 Reports
   chart column labels, D3 the not-comparable note; five boards not exercised. Own correction: my Reports overview drawing did not
   match the app's real layout (build is right).
+- Addendum to the 2deac41 sign-off: rendered the five unexercised boards and the failure-row help. 5 (S6 wording), 8 (D4: lane labels and channel split count the 60 kept rows, not the location) fail; 6, 7, 9, reader history and lost-login pass. Help: H2 still open, H3 to H5 new.
 - Slip noted: one commit carried a Co-Authored-By trailer against the repo rule; amended before anything was shared.
 
 ## 2026-12-09 — Phase 1 (honesty on screen) drawn: `docs/design/v6-phase1-honesty/`
