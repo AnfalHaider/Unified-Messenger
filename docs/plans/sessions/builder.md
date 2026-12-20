@@ -4,6 +4,17 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-20 (R20, Phase 1, late) — Design's rulings 3-6 applied; branch um-phase3-sync cut
+
+On `um-phase1-honesty`: e2ba0ed (ruling 3: a page that has loaded but not been read says "Not read yet, N min", then "Reader stopped"; the
+episode records `loaded`, `core/page-health.ts` onLoaded; words in `core/read-state.ts` readWords), 405d9da (the reading record's declared failure
+says "Reader stopped" when the page had loaded, `core/events.ts` page-failure line, `loaded` flag from `app/main.ts` handlePageStep), 2deac41
+(ruling 6: "Recorded · before 6.4" in the coverage panel; the note beside an arrow ends ", N recorded days each"; ruling 5's "All caught up
+unsaid while a Not-known row exists" was already so, pinned at `app/view-model-reads.test.ts:235`). Proof at 2deac41: typecheck exit 0; npm test
+544 tests, 544 pass, 0 fail. Title bar: kept as built ("N reading now" / "N not reading", each for its own accounts; Chief of Staff's ruling).
+Still owed on this branch: the help pictures, when QA's seed fix lands (QA's file).
+`um-phase3-sync` cut from dev 92ad99f in its own worktree `.claude/worktrees/um-builder-sync` (HIGH, Q19 go relayed 2026-12-20).
+
 ## 2026-12-20 (R20, Phase 1) — every screen group built; "screens ready" except the help pictures
 
 Branch `um-phase1-honesty`. Commits after group 1, in order: 4a16924 (the verdict's age, B8/A8), c919ed5 (Reports: day states, coverage,
