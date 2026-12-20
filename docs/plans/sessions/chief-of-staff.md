@@ -4,6 +4,18 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-20 (evening) — R20 screens ready at afefe9f; rulings routed; help pictures blocked in QA's seed
+
+- Builder: all screen groups built on um-phase1-honesty at afefe9f, typecheck 0, node 541/541, smoke not run (QA's), dark
+  not checked. Design's e12da97 rulings ("Not read yet", help:shots via the real path) had not reached it (queued while it
+  built); events.ts:110-119 still says "Page did not load" for a loaded page. Told Builder to apply them in one small
+  commit before cutting um-phase3-sync (Q19 go stands), and to name the tip to QA and me.
+- Rulings: LC6 flat 90 s after resume accepted by me (no screen shows it; QA checks). The 24 h carried-verdict limit and
+  the Reports rule (pre-6.4 day = Recorded; arrows need the same number of recorded days) go to Design: words a person reads.
+- help:shots fails in tests/smoke.spec.ts (QA's file): a seeded snapshot reads "Reading now" until a read lands. QA fixes
+  the seed on the branch, Builder retakes the pictures before the gate. QA then runs the full A-E on the final tip; Design
+  signs off the screens and help text on it; then my diff read, merge to dev, two green runs.
+- Roadmap (E2) and the board row are mine, at merge time.
 ## 2026-12-20 (later) — Builder resumed on the owner's word; Phase 1 group 1 built; QA tests it in its own worktree
 
 - Owner typed in Builder's chat; Builder merged dev into `um-phase1-honesty` and built group 1 (first screen after
