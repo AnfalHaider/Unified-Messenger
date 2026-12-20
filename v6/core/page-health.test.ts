@@ -74,14 +74,28 @@ for (const [label, cfg] of [['real N', REAL], ['scaled N', SCALED]] as const) {
     assert.equal(tick(h, cfg, T0 + 4 * N).declared, true, 'a new episode alerts again');
   });
 
-  test(`${label}: a good load resets the ladder and the clock (P1-LC4-5)`, () => {
+  test(`${label}: a good read resets the ladder and the clock; a good load alone does not (P1-LC4-5, QA-R20-1)`, () => {
     const h = newPageHealth();
     onLoadFailed(h, cfg, T0, -105, true);
     tick(h, cfg, T0 + cfg.gapsMs[0]); // the first reload is made
     onLoaded(h);
+    assert.equal(pageStatus(h, cfg, T0 + cfg.gapsMs[0]).state, 'counting', 'the page loaded, but nothing has been read yet');
+    onRead(h);
     assert.equal(pageStatus(h, cfg, T0 + cfg.gapsMs[0]).state, 'ok');
     const again = onLoadFailed(h, cfg, T0 + 10 * N, -105, true);
     assert.deepEqual(again.scheduled, { attempt: 1, inMs: cfg.gapsMs[0] }, 'back to the first wait');
+  });
+
+  test(`${label}: a page that loads but never reads stays in its episode and announces once (P1-LC4-16)`, () => {
+    const h = newPageHealth();
+    onLoadFailed(h, cfg, T0, -105, true);
+    tick(h, cfg, T0 + cfg.gapsMs[0]); // reloaded
+    onLoaded(h); // it loads, and then nothing is read
+    assert.equal(tick(h, cfg, T0 + N).declared, true, 'N runs out from the first failure');
+    assert.equal(pageStatus(h, cfg, T0 + N).state, 'failed');
+    assert.equal(tick(h, cfg, T0 + 2 * N).declared, false, 'announced once');
+    onRead(h);
+    assert.equal(pageStatus(h, cfg, T0 + 2 * N).state, 'ok', 'cleared by the first good read');
   });
 
   test(`${label}: a crash loop cannot reset itself: a good load does not end a crash episode, only a good read does (P1-LC3-9)`, () => {

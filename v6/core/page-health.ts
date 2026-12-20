@@ -7,8 +7,8 @@
 //  - A page that did not load, or stopped, is reopened after 15 s, then 1 min, then every 5 min (the ceiling). The wait
 //    is chosen by how many reloads this episode has made, never by the last success, so a failing page cannot be
 //    retried on every tick (lesson v6-a-failed-read-must-record-its-attempt). Never two reloads inside one wait.
-//  - A good load ends a load episode. Only a good READ ends a crash episode, so a page that loads and stops again cannot
-//    reset itself into a tight loop. One alert per episode, when the failure is declared.
+//  - Only a good READ ends an episode, load or crash (QA-R20-1): a page that loads and stops again cannot reset itself into
+//    a tight loop, and one that loads but never reads stays in its episode. One alert per episode, when the failure is declared.
 //  - Reasons: every reason reopens, except `clean-exit` (neither a failure nor a reload: it is what a close we asked for
 //    looks like) and `integrity-failure` (a failure at once, never reloaded: reloading a page that failed its check can
 //    loop and tells nobody anything).
@@ -105,10 +105,13 @@ export function onRenderGone(h: PageHealth, cfg: PageHealthConfig, at: number, r
   return { ...none(), scheduled: e.nextReloadAt === null ? null : { attempt: e.attempts + 1, inMs: e.nextReloadAt - at } };
 }
 
-/** The page loaded. That ends a load episode; a crash episode waits for a good read. */
-export function onLoaded(h: PageHealth) {
-  if (h.episode?.kind === 'load') h.episode = null;
-}
+/**
+ * The page loaded. It ends NOTHING (QA-R20-1, ruled by Chief of Staff 2026-12-09): an episode, load or crash, ends on the
+ * first good READ, because Needs you's "page did not load" is drawn to clear then, and a page that loads but never reads
+ * must stay in its episode and be announced once. The call is kept so main still says what happened, and a later change
+ * of this rule is one line.
+ */
+export function onLoaded(_h: PageHealth) { /* a good load is not a good read */ }
 
 /** A read produced chats: the page works. Ends any episode, so the next failure starts a new one and may alert again. */
 export function onRead(h: PageHealth) {
