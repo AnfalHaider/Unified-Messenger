@@ -137,7 +137,10 @@ function Screen({ state, nav, scope }: { state: UiState; nav: Nav; scope: string
 
 function TitleBar({ state, nav, scope, onScope }: { state?: UiState; nav?: Nav; scope?: string; onScope?: (s: string) => void }) {
   const locations = state ? laneNames(state) : [];
-  const count = (loc: string) => (state ? (loc === 'All' ? state.queueTotal : state.queueByLocation[loc] ?? 0) : 0);
+  // The pill is the same number as the headline under it: both come from the location's own line (view-model.ts lineView),
+  // with a "+" while any account in it has not been read on this run, and a dash while none has.
+  const count = (loc: string) => (state ? (state.lines[loc]?.countText ?? String(state.queueByLocation[loc] ?? 0)) : '0');
+  const fresh = state ? (state.lines[scope ?? 'All'] ?? state.lines.All).fresh : null;
   const needs = state ? needsCount(state) : 0;
   const themes: ['system' | 'light' | 'dark', IconName, string][] = [['system', 'monitor', 'Match Windows'], ['light', 'sun', 'Light'], ['dark', 'moon', 'Dark']];
   return (
@@ -151,7 +154,9 @@ function TitleBar({ state, nav, scope, onScope }: { state?: UiState; nav?: Nav; 
         </div>
       )}
       <div className="tb-right">
-        {state && <span className="fresh" style={state.freshness.isStale ? { color: 'var(--due)' } : undefined}><i style={{ background: state.freshness.isStale ? 'var(--m-due)' : 'var(--m-ok)' }} />{state.freshness.text}</span>}
+        {/* The oldest read in the filter, and how many accounts are still being read: a ring while any is not current (ink,
+            never a lateness colour), the green dot only once every account in view has a read from this run. */}
+        {fresh && <span className="fresh" title="The oldest read among the accounts in view. This PC's own observation."><i className={fresh.ring ? 'ring' : undefined} style={fresh.ring ? undefined : { background: 'var(--m-ok)' }} />{fresh.text}</span>}
         {nav && (
           <button className="needs" aria-expanded={nav.view.overlay === 'needs'} onClick={() => nav.open(nav.view.overlay === 'needs' ? null : 'needs')}>
             <Icon name="bell" size={14} />Needs you {needs > 0 && <span className="dot num">{needs}</span>}
@@ -180,14 +185,14 @@ function Rail({ state, route, nav }: { state: UiState; route: Route; nav: Nav })
     line: ['line', 'dock', 'set-aside', 'digest'], accounts: ['accounts', 'account-detail', 'reader', 'lost-login'],
     reviews: ['reviews'], reports: ['reports'], assistant: ['assistant'], settings: ['settings', 'owner'], help: ['help'],
   };
-  const item = (key: Route, icon: IconName, label: string, badge?: number) => (
+  const item = (key: Route, icon: IconName, label: string, badge?: number | string) => (
     <button aria-current={groups[key]?.includes(route) ? 'page' : undefined} onClick={() => nav.go(key)} aria-label={badge ? `${label}, ${badge}` : label}>
       <Icon name={icon} size={20} stroke={1.6} /><span>{label}</span>{badge ? <span className="badge num">{badge}</span> : null}
     </button>
   );
   return (
     <nav className="rail" aria-label="Screens">
-      {item('line', 'line', 'The line', state.split.needsReply)}
+      {item('line', 'line', 'The line', state.lines.All.total > 0 ? state.lines.All.countText : undefined)}
       {item('accounts', 'grid', 'Accounts')}
       {item('reviews', 'star', 'Reviews')}
       {item('reports', 'chart', 'Reports')}
