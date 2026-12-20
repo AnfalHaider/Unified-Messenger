@@ -4,6 +4,17 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-20 (later) — Builder resumed on the owner's word; Phase 1 group 1 built; QA tests it in its own worktree
+
+- Owner typed in Builder's chat; Builder merged dev into `um-phase1-honesty` and built group 1 (first screen after
+  a gap) at b5e308c: typecheck 0, node 507/507 (493 before), 3 new tests red on purpose and restored. Not
+  "screens ready"; groups 2+ follow in QA's order. Phase 3 branch waits for that.
+- Ruling on where QA runs: the R1 precedent (Builder's worktree, Builder held) does not fit a Builder mid-build, and
+  the shared checkout stays on `dev` so docs commits keep landing there. QA checks the frozen tip in its own
+  throwaway worktree (`git worktree add --detach .claude/worktrees/um-qa-p1 b5e308c`, removed after). Machine not
+  held: durations, not timings.
+- Design asked to rule on Builder's caveat (a loaded-but-unread page still says "Page did not load, N min") and to
+  read Builder's departures for any word or picture they change. Owner: nothing needed; Q21 still open.
 ## 2026-11-09 — Playbook adopted; board and session logs created
 
 - Owner: "Yes, adopt it" (the Session Family Playbook, with the eight changes for this project listed in the
