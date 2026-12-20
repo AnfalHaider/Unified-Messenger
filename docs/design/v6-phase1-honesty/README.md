@@ -190,6 +190,40 @@ A WhatsApp account therefore has three states after a start: **Reading now** (no
      would hide the arrow in almost every week with a gap. The sentence beside the arrow carries the basis ("3 recorded
      days each"), so the reader can see what was compared. If the owner wants the stricter rule it is a new decision.
 
+## Rulings, 2026-12-20 (fourth): QA's A–E on 07f79a3 (r20-qa-results-2026-12-20.md, Group 2)
+
+7. **QA-R20-10 — one word for an account whose page cannot be read: it is never "Reading now".** "Reading now" is for an
+   account whose first read is in flight and has not failed. The moment the reader reports that the page cannot be read
+   (not signed in to a readable page, `about:blank`, Instagram's page unreadable), the account is in a *failure episode*
+   and carries ruling 3's words: **"Not read yet, N min"** (ring, ink) until N = 5 minutes, then **"Reader stopped"**
+   ("Its page cannot be read, so its customers are not being counted. This is not zero."). Everywhere the same:
+   - the strip and the title bar count it under **"not reading"**, never under "reading now" ("Oldest read Tue 6:10 pm ·
+     2 reading now · 1 not reading");
+   - the line's lane for it says "not read yet" (QA-R20-3), and the headline is "Nobody is waiting in the accounts being
+     read" while another account is read;
+   - the Accounts summary counts it as "1 not reading", not "1 reading now";
+   - the card on Accounts says **Reader stopped** (replacing today's "Reader not working"), with "Not read yet, N min" before N;
+   - the Instagram strip text "not read yet" stays as the caption, it is true.
+   The colour of today's failure marker is not decided here (the crimson ring stays on the deferred list).
+8. **QA-R20-4 — two words, both drawn.** (a) The strip chip's label after a read lands is **"Read just now"** (drawn,
+   `chipx`, board 2), then "Read 20 s ago", "Read 3 min ago" in the same place, in the line's own wording. The Accounts
+   *cell* keeps **"Reading"** with the green dot and the detail "Read just now. Before that: Tue 6:10 pm." (drawn too; the
+   cell is the steady-state label, the chip is the freshness). If Builder wants one word, it is the chip's. (b) The
+   headlines "**Nothing is being read**" (every account stopped or not ready, nothing landed) and "**Nobody counted yet**"
+   are accepted: they are true, and "Reading now" would claim a read is in flight when none is. They join the table of
+   words above; the first needs its sentence ("No account is being read right now. Nothing is counted."), the second
+   keeps "Nobody is counted yet. WhatsApp and Instagram not read yet." as built. Title bar "N not reading" is the drawn word.
+9. **QA-R20-3 (blocks) — as drawn, no change to the drawing.** A lane says "not read yet" for any location whose accounts
+   have no read from this run, taken from the view model's current count, never from the dimmed rows. With nothing read at
+   all and an empty old queue the screen is the sentence and the "Why it takes a minute or two" card (board 9, state one),
+   with **no chart**. Empty is not zero. (D4 and QA-R20-5 are the same family: totals from the view model, not the 60 kept rows.)
+10. **QA-R20-12 — the tile must not claim opening hours for pre-6.4 replies.** All counted replies pre-6.4: "N replies
+    measured before 6.4"; a mix: "N replies, M of them measured before 6.4"; only when every counted reply carries the
+    opening-hours mark: "N replies measured in opening hours". The panel's sentence is right as built.
+11. **QA-R20-13 — digest times are "9:11 pm", lower case, like every other time on the screen** (the drawn board 13 says
+    "since Thu 9:11 pm"); no tab characters in the text. "Yesterday, by location" with a recorded yesterday shows those
+    first replies, as drawn; QA's seed has none, so it stays UNKNOWN on screen until a seed puts replies there.
+
 ## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
 
 **N and the backoff.** N = 5 minutes, one constant, and a failure is declared when the episode has lasted *at least* N

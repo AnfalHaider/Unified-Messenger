@@ -32,6 +32,7 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   match the app's real layout (build is right).
 - Addendum to the 2deac41 sign-off: rendered the five unexercised boards and the failure-row help. 5 (S6 wording), 8 (D4: lane labels and channel split count the 60 kept rows, not the location) fail; 6, 7, 9, reader history and lost-login pass. Help: H2 still open, H3 to H5 new.
 - Slip noted: one commit carried a Co-Authored-By trailer against the repo rule; amended before anything was shared.
+- QA's A–E on 07f79a3 (r20-qa-results Group 2) added five items; ruled in README rulings 7–11: one word for an account whose page cannot be read (never "Reading now"; "Not read yet, N min" then "Reader stopped", counted under "not reading" everywhere, QA-R20-10), strip chip "Read just now" and the Accounts cell "Reading" both drawn, "Nothing is being read"/"Nobody counted yet" accepted (QA-R20-4), lane "not read yet" and no chart when nothing is read (QA-R20-3, as drawn), tile note not "in opening hours" for pre-6.4 replies (QA-R20-12), digest "pm" lower case (QA-R20-13). Waiting for Builder's fix tip to rerun all boards.
 
 ## 2026-12-09 — Phase 1 (honesty on screen) drawn: `docs/design/v6-phase1-honesty/`
 
