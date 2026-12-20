@@ -171,6 +171,25 @@ A WhatsApp account therefore has three states after a start: **Reading now** (no
    - Builder's other note, the title bar: the drawn words are **"Oldest read Tue 6:10 pm · 2 not reading"**. If the build
      says "reading now" the sign-off will ask for the drawn words.
 
+## Rulings, 2026-12-20 (third): Builder's two questions at afefe9f
+
+5. **A carried, unseen waiting verdict: 24 hours stands.** It keeps the time of its evidence ("as of Tue 6:10 pm") and is
+   counted as it was for those 24 hours of wall-clock time since the evidence, not opening hours: it is "a day" in the words,
+   and a business that closes overnight still has a verdict that is a day old the next morning. Past 24 hours the row
+   becomes **Answered on the phone? Not known**, listed apart under that heading, with the evidence time kept
+   ("last seen waiting Tue 6:10 pm"), and counted nowhere: not in the waiting figure, not in the line's count, not in
+   "All caught up" (which stays unsaid while any such row exists). Neither number is a limit the owner sets.
+6. **Reports: both stand as built, with one added word in the panel.**
+   - A day recorded before 6.4 has no watched minutes and **counts as Recorded**: yes, because it has measured replies and
+     we have no evidence against it. The panel behind "What this covers" marks it **Recorded · before 6.4** (watched
+     time not known) so the day is never claimed to have the 1-hour proof the new days carry. Figures and the arrow
+     do not mark it.
+   - The comparison arrow shows only when both periods have the **same number** of recorded days, as built. That is
+     what the drawing said ("no arrow when coverage differs", "Not comparable with last week: recorded 5 of 7 days"); I did
+     not mean same weekdays. Reason: the figures are per recorded day ("of the 3 recorded days"), and requiring the same weekdays
+     would hide the arrow in almost every week with a gap. The sentence beside the arrow carries the basis ("3 recorded
+     days each"), so the reader can see what was compared. If the owner wants the stricter rule it is a new decision.
+
 ## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
 
 **N and the backoff.** N = 5 minutes, one constant, and a failure is declared when the episode has lasted *at least* N

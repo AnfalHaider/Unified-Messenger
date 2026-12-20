@@ -19,6 +19,10 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
 - Later (Builder's b5e308c, group 1): ruled that a loaded page with no good read yet says "Not read yet, N min", never
   "Page did not load" (README rulings 3 and 4); Builder's three departures change no picture, one README sentence
   ("behind" = 10 min or twice the interval). All 24 Phase 3 pictures opened and checked.
+- Later (afefe9f, "screens ready"): ruled 24 h for a carried unseen verdict (README ruling 5: "Answered on the phone?
+  Not known", listed apart, counted nowhere) and that Reports stand as built (ruling 6: pre-6.4 day counts Recorded and
+  is marked in the panel; the arrow compares the same NUMBER of recorded days, as drawn). Sign-off of the built screens
+  comes on the tip Builder names after the rulings commit.
 - Slip noted: one commit carried a Co-Authored-By trailer against the repo rule; amended before anything was shared.
 
 ## 2026-12-09 — Phase 1 (honesty on screen) drawn: `docs/design/v6-phase1-honesty/`
