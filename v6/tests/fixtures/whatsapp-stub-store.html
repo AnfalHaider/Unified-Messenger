@@ -9,13 +9,23 @@
   var lastMsg = { t: now - 40 * 60, id: { fromMe: false }, body: 'Do you have space on Friday?', type: 'chat' };
   var filled = false;
   setTimeout(function () { filled = true; }, 10000);
-  var chat = {
-    id: { _serialized: '923001112233@c.us' }, t: now - 40 * 60, unreadCount: 0, formattedTitle: 'Sample Customer A',
-    msgs: { last: function () { return filled ? lastMsg : null; } },
-  };
-  var contact = { id: { _serialized: '923001112233@c.us' }, pushname: 'Sample Customer A' };
-  var chats = { getModelsArray: function () { return [chat]; } };
-  var contacts = { getModelsArray: function () { return [contact]; } };
+  // ?n=<chats handed over, default 1>&u=<how many of them have no last message for the first 10 s, default all>
+  var q = new URLSearchParams(location.search);
+  var n = Math.max(1, Number(q.get('n')) || 1), u = q.has('u') ? Math.max(0, Math.min(n, Number(q.get('u')))) : n;
+  var chatList = [], contactList = [];
+  for (var i = 0; i < n; i++) {
+    (function (i) {
+      var jid = i === 0 ? '923001112233@c.us' : '92300111' + String(4400 + i) + '@c.us';
+      var unknownNow = i < u;
+      chatList.push({
+        id: { _serialized: jid }, t: now - 40 * 60, unreadCount: 0, formattedTitle: 'Sample Customer ' + (i + 1),
+        msgs: { last: function () { return unknownNow && !filled ? null : lastMsg; } },
+      });
+      contactList.push({ id: { _serialized: jid }, pushname: 'Sample Customer ' + (i + 1) });
+    })(i);
+  }
+  var chats = { getModelsArray: function () { return chatList; } };
+  var contacts = { getModelsArray: function () { return contactList; } };
   window.require = function (name) {
     if (name === '__debug') return { modulesMap: { WAWebChatCollection: {}, WAWebContactCollection: {} } };
     if (name === 'WAWebChatCollection') return { ChatCollection: chats };
