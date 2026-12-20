@@ -27,6 +27,9 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   five word/clip fixes (S1 title bar truncates the owner-needs count, S2 "has"/"have", S3 "1 need", S4 lowercase "tue", S5 "— yet")
   and two help corrections (H1 "Not ready, 3 min" is Design's error, H2 Chats read). Reports, digest, chart labels, verdict age,
   coverage and the pictures are not yet looked at, so not signed.
+- Sign-off on 2deac41 (signoff-2deac41.md, 03725cb): not signed. Drift: S1 title bar truncates a mix, S2 to S5 words, D1 Reports
+  chart column labels, D3 the not-comparable note; five boards not exercised. Own correction: my Reports overview drawing did not
+  match the app's real layout (build is right).
 - Slip noted: one commit carried a Co-Authored-By trailer against the repo rule; amended before anything was shared.
 
 ## 2026-12-09 — Phase 1 (honesty on screen) drawn: `docs/design/v6-phase1-honesty/`
