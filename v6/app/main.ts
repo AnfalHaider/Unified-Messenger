@@ -44,7 +44,8 @@ import { Updater } from './update.ts';
 import { answerFrom, answerQuestion, buildFacts } from '../core/assistant-summary.ts';
 import { parseDrafts, replyPrompt, type ChatLine } from '../core/assistant-reply.ts';
 import { loadJson, saveJson } from './store.ts';
-import { ACCOUNT_ROUTES, buildUiState, judgeFor, reportAccounts, targetFor, waitingQueue, type Route } from './view-model.ts';
+import { directionNotReady, loadStep, type LoadState } from '../core/read-state.ts';
+import { ACCOUNT_ROUTES, buildUiState, judgeFor, readViews, reportAccounts, targetFor, waitingQueue, type ReadFacts, type Route } from './view-model.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -271,6 +272,18 @@ const lastRead: Record<string, { chats: number; awaiting: number; at: number; ca
 /** Accounts whose last read found a sign-in screen. Their figures are hidden on screen, never guessed. */
 const signedOut = new Set<string>();
 /**
+ * What this PC knows about each account's reading on THIS run (core/read-state.ts). A figure is current only once a read has
+ * landed since the app started; before that it is "as of" the capture that was on disk. Nothing here is persisted: a
+ * restart begins every account at "reading now", which is the point.
+ */
+const STARTED_AT = Date.now();
+const beforeStart: Record<string, number> = Object.fromEntries(Object.entries(snapshots).map(([id, s]) => [id, s.capturedAt]));
+const firstReadAt: Record<string, number> = {};
+/** Since when an account has been signed in but not ready, and why: the store has not built its chats, or it has not said who wrote last. */
+const notReadySince: Record<string, { at: number; kind: 'store' | 'direction' }> = {};
+/** Per WhatsApp account: whether the last read came from the store and whether the store has stopped growing (first figures). */
+const loadStates = new Map<string, LoadState>();
+/**
  * Per account, whether its page loads and runs (LC3, LC4; core/page-health.ts owns the rules). N and the waits come from
  * one place, `UM_PAGE_FAIL_MS` being the test knob that shortens them together; nothing is persisted, so a restart
  * starts every account fresh. One timer per account, always the earliest thing due, always replaced, never stacked.
@@ -280,6 +293,19 @@ const pageHealths = new Map<string, PageHealth>();
 const pageTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const pageHealthOf = (id: string) => { let h = pageHealths.get(id); if (!h) { h = newPageHealth(); pageHealths.set(id, h); } return h; };
 const pageStatusOf = (id: string): PageStatus => pageStatus(pageHealthOf(id), pageCfg, Date.now());
+/** The facts the view model needs to say what each account's reading is. One shape, built in one place. */
+function readFacts(): Record<string, ReadFacts> {
+  return Object.fromEntries(readableAccounts(config).map((a): [string, ReadFacts] => {
+    const ls = loadStates.get(a.id);
+    return [a.id, {
+      startedAt: STARTED_AT, beforeStart: beforeStart[a.id] ?? null, firstReadAt: firstReadAt[a.id] ?? null, page: pageStatusOf(a.id),
+      notReadySince: notReadySince[a.id]?.at ?? null, failAfterMs: pageCfg.failAfterMs, notReadyKind: notReadySince[a.id]?.kind ?? null,
+      loading: !ls ? null : !ls.fromStore ? 'saved-list' : ls.settled ? null : 'store-filling',
+    }];
+  }));
+}
+/** The accounts whose figures are not this run's reading: counted nowhere, alerting nobody, shown "as of". */
+const notCurrentIds = (): Set<string> => new Set(Object.entries(readViews(config, snapshots, { now: Date.now(), signedOut, asleep: new Set(), reads: readFacts() })).filter(([, r]) => !r.current).map(([id]) => id));
 /** Per channel, not per account: a reader that breaks breaks for every account on that channel. */
 const health = new Map<string, ModuleHealth>();
 // Seeded from the accounts that exist, so the screen names every reader in use from the moment the app opens
@@ -373,6 +399,8 @@ function wake(a: Account) {
     // A failed load leaves Chromium's error page, which also "finishes loading": only a real page is a good load.
     if (view.webContents.getURL().startsWith('chrome-error:')) return;
     onLoaded(pageHealthOf(a.id));
+    // A load starts the store again, so whatever it had settled at is no longer true: the next reads must prove it again.
+    loadStates.delete(a.id);
     armPage(a.id);
   });
   view.webContents.on('render-process-gone', (_e, details) => {
@@ -406,6 +434,8 @@ function sleep(id: string) {
   const view = views.get(id);
   if (!view) return;
   onSleep(pageHealthOf(id)); // an account with no page has no timers, and no failure to count
+  delete notReadySince[id]; // no page, no not-ready clock: a woken account starts it afresh
+  loadStates.delete(id);
   armPage(id);
   win.contentView.removeChildView(view);
   view.webContents.close();
@@ -560,6 +590,15 @@ async function readAccount(a: Account, reason: string) {
         log({ event: 'customers-failed', account: a.id, error: (e as Error).message.slice(0, 120) });
       }
       signedOut.delete(a.id);
+      // This run's first read of the account lands here: from now its figures are current, not "as of" a capture on disk.
+      firstReadAt[a.id] ??= now;
+      // First figures or complete: a WhatsApp read is complete only from the store, once the store has stopped growing.
+      if (module.id === 'whatsapp') loadStates.set(a.id, loadStep(loadStates.get(a.id), { fromStore: stage !== 'saved-list', chats: entries.length }));
+      // A store that has not said who wrote last in half the chats it handed over (and at least ten of them) is not ready:
+      // the same clock as an unbuilt store, so after N minutes it is a failure. Below that the reader is working.
+      if (unknownDirection !== undefined && directionNotReady(unknownDirection, entries.length)) {
+        notReadySince[a.id] = { at: notReadySince[a.id]?.at ?? now, kind: 'direction' };
+      } else delete notReadySince[a.id];
       recordHealth(a.channel, true);
       // A read that found chats proves the page works: that ends any page episode (a good load alone does not end a
       // crash episode, so a page that loads and stops again cannot reset itself into a tight loop).
@@ -586,6 +625,7 @@ async function readAccount(a: Account, reason: string) {
     const state = await pageAnswer<Record<string, boolean>>(view, module.signedOutProbe).catch(() => ({} as Record<string, boolean>));
     if (state.qr || state.login) {
       signedOut.add(a.id);
+      delete notReadySince[a.id];
       if (!wasSignedOut) remember(a, 'signed-out', { stage: stage ?? null });
       log({ event: 'signed-out', account: a.id, channel: a.channel, reason, ...state, stage: stage ?? null, before: lastRead[a.id] ?? null });
       return;
@@ -594,6 +634,8 @@ async function readAccount(a: Account, reason: string) {
     // Signed in, but the reader is still coming up. WhatsApp Web builds its stores a few seconds after the
     // page loads, so an early read legitimately has nothing to give and must not count as a failure.
     if (notReady) {
+      // The clock starts at the first not-ready read and runs until a read lands; after N minutes it is a failure.
+      notReadySince[a.id] = { at: notReadySince[a.id]?.at ?? now, kind: 'store' };
       remember(a, 'not-ready', { stage: stage ?? null });
       log({ event: 'reader-not-ready', account: a.id, channel: a.channel, reason, stage: stage ?? null });
       return;
@@ -792,7 +834,7 @@ function applyGate() {
 function stateFor(forRoute: Route) {
   const asleep = new Set(config.accounts.filter((a) => !views.has(a.id)).map((a) => a.id));
   return buildUiState(config, snapshots, times, overrides, {
-    now: Date.now(), route: forRoute, visible, signedOut, asleep, modules: [...health.values()], history, scope, calls, events, customers, reviews,
+    now: Date.now(), route: forRoute, visible, signedOut, asleep, reads: readFacts(), modules: [...health.values()], history, scope, calls, events, customers, reviews,
     assistant: engine.state, memoryGB: totalmem() / 1024 ** 3, cloud: cloud.state, workspace: workspace.state, owner: workspace.owner,
     update: updater.state, version: VERSION, upgraded,
     // Measured only while Settings is open: walking the session folders costs a moment, and no other screen
@@ -1022,9 +1064,17 @@ function notifyDue() {
     const s = pageStatusOf(a.id);
     return s.state === 'failed' ? [{ id: a.id, name: a.name, body: pageFailureBody(s) }] : [];
   });
-  const stopped = [...failedReads, ...pageFailed];
+  // A signed-in page that stayed not ready for N minutes (an unbuilt store, or one that does not say who wrote last) is the
+  // same kind of failure: the reader stopped. Announced once per episode, and a read that lands clears it (RD8).
+  const reads = readViews(config, snapshots, { now, signedOut, asleep: new Set(), reads: readFacts() });
+  const notReadyFailed = config.accounts.flatMap((a) => {
+    if (!views.has(a.id) || [...failedReads, ...pageFailed].some((f) => f.id === a.id)) return [];
+    return reads[a.id]?.phase === 'reader-stopped' ? [{ id: a.id, name: a.name, body: 'It is signed in but not ready, so its customers are not being counted.' }] : [];
+  });
+  const stopped = [...failedReads, ...pageFailed, ...notReadyFailed];
   const shown = alertsDue({
-    rows: waitingQueue(config, snapshots, overrides, now, signedOut),
+    // Only accounts read on this run: a figure from the last launch is "as of", and alerts nobody.
+    rows: waitingQueue(config, snapshots, overrides, now, signedOut, new Set(Object.entries(reads).filter(([, r]) => !r.current).map(([id]) => id))),
     signedOut: config.accounts.filter((a) => signedOut.has(a.id)).map((a) => ({ id: a.id, name: a.name })),
     // lastRead is set only by a read that found chats, so it is proof of a login this run.
     signedIn: Object.keys(lastRead).filter((id) => !signedOut.has(id)),
@@ -1355,7 +1405,7 @@ app.whenReady().then(async () => {
     try {
       void history; // each question stands alone: the model chooses facts, and facts do not need the last answer
       const state = stateFor(route);
-      const queue = waitingQueue(config, snapshots, overrides, Date.now(), signedOut);
+      const queue = waitingQueue(config, snapshots, overrides, Date.now(), signedOut, notCurrentIds());
       const facts = buildFacts({ ...state, queue, queueTotal: queue.length }, new Date());
       // The model chooses which of the app's facts answer and checks each; the owner reads those facts, word for word.
       const kept = await answerQuestion(String(question).slice(0, 1000), facts, (messages) => engine.chat(messages, { json: true }));
@@ -1460,7 +1510,8 @@ app.whenReady().then(async () => {
     forgetAccount(id, { snapshots, overrides, history, times, calls, notified, events });
     forgetAccountCustomers(customers, id);
     delete reviews[id];
-    for (const o of [lastReadAt, lastUsedAt, lastRead, focusRequest]) delete o[id];
+    for (const o of [lastReadAt, lastUsedAt, lastRead, focusRequest, firstReadAt, beforeStart, notReadySince]) delete o[id];
+    loadStates.delete(id);
     signedOut.delete(id);
     saveJson(FILE.snapshot, snapshots);
     saveJson(FILE.times, times);

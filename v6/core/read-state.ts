@@ -42,6 +42,8 @@ export interface AccountReadInput {
   notReadySince: number | null;
   /** N, from core/page-health.ts (shortened only by the test knob). */
   failAfterMs: number;
+  /** Behind means no read for longer than this. Default ten minutes; a slow setting (a read every ten minutes) widens it. */
+  behindMs?: number;
 }
 
 export interface AccountRead {
@@ -59,7 +61,7 @@ export interface AccountRead {
 }
 
 /** Whether a state is a failure (the owner is told) as opposed to the app still working on it. */
-export const needsOwner = (r: AccountRead) => r.phase === 'signed-out' || r.phase === 'page-failed' || r.phase === 'reader-stopped';
+export const needsOwner = (r: Pick<AccountRead, 'phase'>) => r.phase === 'signed-out' || r.phase === 'page-failed' || r.phase === 'reader-stopped';
 
 export function accountRead(i: AccountReadInput): AccountRead {
   const base = { lastRead: i.capturedAt, beforeThat: null as number | null, minutes: 0, pageKind: null as AccountRead['pageKind'] };
@@ -72,7 +74,7 @@ export function accountRead(i: AccountReadInput): AccountRead {
     return { ...base, phase: elapsed >= i.failAfterMs ? 'reader-stopped' : 'not-ready', current: false, minutes: Math.floor(elapsed / 60_000) };
   }
   if (!readThisRun) return { ...base, phase: 'reading-now', current: false };
-  const behind = i.now - (i.capturedAt as number) > BEHIND_MINUTES * 60_000;
+  const behind = i.now - (i.capturedAt as number) > (i.behindMs ?? BEHIND_MINUTES * 60_000);
   const gap = i.beforeStart !== null && i.firstReadAt !== null ? i.firstReadAt - i.beforeStart : 0;
   const showBefore = i.firstReadAt !== null && i.now - i.firstReadAt < BEFORE_THAT_MINUTES * 60_000 && gap > BEHIND_MINUTES * 60_000;
   return { ...base, phase: behind ? 'behind' : 'current', current: !behind, beforeThat: showBefore ? i.beforeStart : null };
@@ -145,7 +147,7 @@ export interface ScopeFreshness {
  * newest (one dead account sat under a green "Updated just now"). "Read 20 s ago" returns only once every account in
  * scope is current. Accounts that need the owner (signed out, a failure) are counted as not reading.
  */
-export function scopeFreshness(reads: AccountRead[], now: number): ScopeFreshness {
+export function scopeFreshness(reads: Pick<AccountRead, 'phase' | 'current' | 'lastRead'>[], now: number): ScopeFreshness {
   const total = reads.length;
   const current = reads.filter((r) => r.current).length;
   const captures = reads.map((r) => r.lastRead).filter((t): t is number => t !== null);

@@ -25,6 +25,8 @@ import { buildReport, weekEnding, type Report } from '../core/report.ts';
 import { explain } from '../core/reply-need.ts';
 import { awaitingChats, awaitingSplit, lastCaptured, notCustomerWhy, setAside, type Judge, type Snapshots } from '../core/snapshot.ts';
 import { CAP_HEALTH_TITLE, capCell, capFact, capHeadline, capHealthDetail, capNeedsDetail, capNeedsTitle, capSentence, capState, type ReadCap } from '../core/read-cap.ts';
+import { accountRead, BEHIND_MINUTES, directionNote, readWords, scopeFreshness, whenText, type AccountRead, type AccountReadInput, type ReadPhase, type ReadWords } from '../core/read-state.ts';
+import type { PageStatus } from '../core/page-health.ts';
 import type { Overrides } from '../core/awaiting-overrides.ts';
 import type { CloudState } from '../core/cloud-auth.ts';
 import type { OwnerView, WorkspaceState } from './workspace.ts';
@@ -136,7 +138,85 @@ export interface QueueRow {
   lastActivity: number;
   /** The location is open now, so the wait is growing. */
   open: boolean;
+  /**
+   * Set when this figure is from an earlier read (the account has not been read on this run, or its reader is not working):
+   * "As of Tue 6:10 pm". Such a row is dimmed, never coloured, and counted nowhere. Null for a counted row.
+   */
+  asOf: string | null;
 }
+
+/**
+ * What this PC knows about one counted account's reading, in the words every screen uses (core/read-state.ts). `current`
+ * is whether its figures are this run's reading; `partial` whether they are first figures (a store still filling, or the
+ * saved list), which carry a "+" and are never "caught up".
+ */
+export interface ReadView extends ReadWords {
+  phase: ReadPhase;
+  current: boolean;
+  lastRead: number | null;
+  partial: boolean;
+  /** Chats the last read handed over, and how many of them did not say who wrote last. */
+  handedOver: number;
+  unknown: number;
+  /** "12 of 714 chats are not counted yet: …", or null. Shown beside a working reader; never a state of its own. */
+  note: string | null;
+}
+
+/** What main knows that the snapshot does not: this run's clock and the per-account episodes. Absent in a preview. */
+export interface ReadFacts {
+  startedAt: number;
+  /** The capture that was on disk when this run started. */
+  beforeStart: number | null;
+  firstReadAt: number | null;
+  page: PageStatus;
+  notReadySince: number | null;
+  failAfterMs: number;
+  /** Why `notReadySince` is set: the store has not built its chats, or it has not said who wrote last (core/read-state.ts). */
+  notReadyKind: 'store' | 'direction' | null;
+  loading: 'store-filling' | 'saved-list' | null;
+}
+
+/**
+ * The line for one location (or "All"), computed here so a screen never counts a row it was handed and a location's pill
+ * is the same number as its headline: the filter runs BEFORE the cut, and every count is of the whole filtered queue.
+ */
+export interface LineView {
+  /** Counted rows, longest first, at most ROW_LIMIT of them. */
+  rows: QueueRow[];
+  /** Everyone counted in this view, not only the rows drawn. */
+  total: number;
+  late: number;
+  due: number;
+  /** Some counted account here is on first figures, or has chats not counted yet: its own figures are only part. */
+  partial: boolean;
+  /** Every count here is "at least": the figures are partial, or some account here has not been read on this run. */
+  atLeast: boolean;
+  /** The count the pill and the rail badge show: "3", "3+", or "—" when no account here has a current read. */
+  countText: string;
+  /** Channels with an account here that is waiting for its first read, for "WhatsApp not read yet". */
+  unread: string[];
+  /** Chats whose direction is not known, summed over the accounts here. */
+  notCounted: number;
+  /** "Showing the longest 60 of 396. Choose a location above to see all of its own." Null when nothing was cut. */
+  cut: string | null;
+  /** Rows from accounts that have not been read on this run: dimmed, "as of", counted nowhere. */
+  asOfRows: QueueRow[];
+  asOfTotal: number;
+  /** How many counted accounts are here, and how many have a current read. */
+  accounts: number;
+  current: number;
+  /** Counted accounts here that are waiting for a first read, as opposed to failed or signed out. */
+  reading: number;
+  /** The title bar's words: the oldest read in scope, or first figures. `ring` while anything is not current or partial. */
+  fresh: { text: string; ring: boolean; allCurrent: boolean };
+  /** The headline and the sentence under a caught-up line, in the drawing's words. */
+  title: string;
+  caught: { title: string; note: string } | null;
+  /** "WhatsApp" etc.: the channels on first figures here, for "WhatsApp still loading". */
+  loading: string[];
+}
+
+const ROW_LIMIT = 60;
 
 /** A waiting chat that is off the line without a reply, and why. */
 export interface SetAsideRow {
@@ -219,13 +299,15 @@ export interface AccountDetail {
   signedOut: boolean;
   asleep: boolean;
   capturedAt: number | null;
+  /** What this PC knows about this account's reading, in the words every screen uses. Null for a channel with no reader. */
+  read: ReadView | null;
   freshness: { text: string; isStale: boolean; hasData: boolean };
   figures: Figure[];
   /** Median first reply per local day, oldest first, with the target to draw against. */
   daily: { label: string; median: number; count: number }[];
   targetMinutes: number;
   /** `icon` only where the mark is not a tone's own: the read-limit line carries the three-dot sign, in ink. */
-  health: { tone: Tone; title: string; detail: string; icon?: 'more' }[];
+  health: { tone: Tone; title: string; detail: string; icon?: 'more' | 'clock' }[];
   queue: QueueRow[];
 }
 
@@ -262,6 +344,10 @@ export interface UiState {
   queueTotal: number;
   /** Everyone waiting per location name ("No location" for none), counted from the whole queue, not the rows drawn. */
   queueByLocation: Record<string, number>;
+  /** The line per location, keyed "All" or the location's name: the filter runs before the cut, and the title bar follows it. */
+  lines: Record<string, LineView>;
+  /** What this PC knows about each counted account's reading, by account id. */
+  accountReads: Record<string, ReadView>;
   setAside: SetAsideRow[];
   setAsideTotal: number;
   /** Built only while Reports is open. */
@@ -337,6 +423,11 @@ export interface Context {
   upgraded?: boolean;
   /** The location chosen in the title bar, or null for all. Reports and their exports cover only that location. */
   scope?: string | null;
+  /**
+   * What main knows about each counted account's reading on this run. Absent in a preview and in older tests: then an
+   * account with a snapshot is taken as current, because there is no run of its own to compare against.
+   */
+  reads?: Record<string, ReadFacts>;
   route: Route;
   visible: string | null;
   /** Accounts whose last read found a sign-in screen. Their figures are hidden, never guessed. */
@@ -356,10 +447,105 @@ export const judgeFor = (config: Config, overrides: Overrides, now: number): Jud
 const liveIds = (config: Config, signedOut: Set<string>) =>
   readableAccounts(config).map((a) => a.id).filter((id) => !signedOut.has(id));
 
-/** Everyone waiting now, longest first and not cut to what the screen draws: the alerts need the newest too. */
-export function waitingQueue(config: Config, snapshots: Snapshots, overrides: Overrides, now: number, signedOut: Set<string>): QueueRow[] {
+/**
+ * Everyone waiting now, longest first and not cut to what the screen draws: the alerts need the newest too. An account
+ * in `notCurrent` (not read on this run, or its reader is not working) is left out: its figures are "as of", not now,
+ * so they are counted nowhere and alert nobody.
+ */
+export function waitingQueue(config: Config, snapshots: Snapshots, overrides: Overrides, now: number, signedOut: Set<string>, notCurrent: ReadonlySet<string> = new Set()): QueueRow[] {
   const judge = judgeFor(config, overrides, now);
-  return liveIds(config, signedOut).flatMap((id) => queueFor(config, snapshots, judge, id, now)).sort((x, y) => y.waited - x.waited);
+  return liveIds(config, signedOut).filter((id) => !notCurrent.has(id)).flatMap((id) => queueFor(config, snapshots, judge, id, now)).sort((x, y) => y.waited - x.waited);
+}
+
+const OK_PAGE: PageStatus = { state: 'ok', kind: null, minutes: 0, attempts: 0, nextInMs: null, reason: null };
+/** The rule's N, as the owner is told it. The test knob shortens the real clock, never the words. */
+const FAIL_MINUTES = 5;
+
+/**
+ * What this PC knows about each counted account's reading. With main's facts it is the real thing; without them (a
+ * preview, an older test) an account that has a snapshot is taken as current, because there is no run to compare it with.
+ */
+export function readViews(config: Config, snapshots: Snapshots, ctx: Pick<Context, 'now' | 'signedOut' | 'asleep' | 'reads'>): Record<string, ReadView> {
+  const out: Record<string, ReadView> = {};
+  for (const a of readableAccounts(config)) {
+    const snap = snapshots[a.id];
+    const f = ctx.reads?.[a.id];
+    const input: AccountReadInput = {
+      now: ctx.now, startedAt: f?.startedAt ?? 0, capturedAt: snap?.capturedAt ?? null, beforeStart: f?.beforeStart ?? null,
+      firstReadAt: f ? f.firstReadAt : (snap?.capturedAt ?? null), signedOut: ctx.signedOut.has(a.id),
+      page: f?.page ?? OK_PAGE, notReadySince: f?.notReadySince ?? null, failAfterMs: f?.failAfterMs ?? FAIL_MINUTES * 60_000,
+      // "Behind" is ten minutes without a read; an owner who set a slower read than five minutes is not "behind" between reads.
+      behindMs: Math.max(BEHIND_MINUTES * 60_000, 2 * config.settings.readEverySeconds * 1000),
+    };
+    let r: AccountRead = accountRead(input);
+    if (!f && r.phase === 'behind') r = { ...r, phase: 'current', current: true };
+    const channel = CHANNELS[a.channel].name;
+    const handedOver = snap?.chats.length ?? 0;
+    const unknown = snap ? snap.chats.filter((c) => c.lastMessageFromMe === null).length : 0;
+    const loading = r.phase === 'current' ? f?.loading ?? null : null;
+    const words = readWords(r, {
+      now: ctx.now, channel, asleep: ctx.asleep.has(a.id), readEverySeconds: configReadEvery(config), failMinutes: FAIL_MINUTES, loading,
+      notReady: f?.notReadyKind ? { kind: f.notReadyKind, unknown, handedOver } : null,
+    });
+    out[a.id] = {
+      ...words, phase: r.phase, current: r.current, lastRead: r.lastRead, partial: loading !== null, handedOver, unknown,
+      // A working reader that was not told who wrote last in some chats says how many are not counted (never a state).
+      note: (r.phase === 'current' || r.phase === 'behind') && !f?.notReadyKind ? directionNote(unknown, handedOver, channel) : null,
+    };
+  }
+  return out;
+}
+
+const configReadEvery = (config: Config) => config.settings.readEverySeconds;
+
+const plural1 = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
+
+/** The line for one location (or "All") from the whole counted queue: the filter runs before the cut. */
+function lineView(scopeName: string, ids: string[], reads: Record<string, ReadView>, config: Config, queue: QueueRow[], asOfRows: QueueRow[], now: number): LineView {
+  const here = new Set(ids);
+  const counted = queue.filter((q) => here.has(q.accountId));
+  const views = ids.map((id) => reads[id]).filter((r): r is ReadView => !!r);
+  const late = counted.filter((q) => q.tone === 'late').length;
+  const due = counted.filter((q) => q.tone === 'due').length;
+  const total = counted.length;
+  const accounts = views.length;
+  const current = views.filter((r) => r.current).length;
+  const reading = views.filter((r) => r.phase === 'reading-now').length;
+  const notCounted = views.reduce((n, r) => n + r.unknown, 0);
+  const loading = [...new Set(ids.filter((id) => reads[id]?.partial).map((id) => CHANNELS[config.accounts.find((a) => a.id === id)!.channel].name))];
+  const partial = loading.length > 0 || notCounted > 0;
+  // Some account here has no read from this run: whatever is counted is a floor, not the number.
+  const atLeast = partial || (current > 0 && current < accounts);
+  const unread = [...new Set(ids.filter((id) => reads[id] && !reads[id].current && reads[id].phase !== 'signed-out')
+    .map((id) => CHANNELS[config.accounts.find((a) => a.id === id)!.channel].name))];
+  const countText = accounts === 0 ? String(total) : current === 0 ? '—' : `${total.toLocaleString('en-GB')}${atLeast ? '+' : ''}`;
+  const f = scopeFreshness(views, now);
+  const fresh = f.allCurrent && loading.length
+    ? { text: `First figures · ${loading.join(' and ')} still loading`, ring: true, allCurrent: false }
+    : { text: f.text, ring: !f.allCurrent, allCurrent: f.allCurrent };
+  const asOf = asOfRows.filter((q) => here.has(q.accountId));
+  const readAt = f.oldest === null ? '' : whenText(f.oldest, now);
+
+  let title: string;
+  let caught: LineView['caught'] = null;
+  if (current === 0 && accounts > 0) {
+    title = reading > 0 ? 'Reading now' : 'Nothing is being read';
+  } else if (total > 0) {
+    title = atLeast ? `At least ${plural1(total, 'customer is', 'customers are')} waiting` : `${plural1(total, 'customer is', 'customers are')} waiting`;
+  } else if (partial) {
+    title = 'Nobody counted yet';
+  } else if (current === accounts) {
+    title = 'Nobody is waiting';
+    caught = { title: 'All caught up', note: `${accounts === 1 ? 'The account was' : `All ${accounts} accounts were`} read at ${readAt}.` };
+  } else {
+    title = 'Nobody is waiting in the accounts being read';
+    caught = { title: 'Not all caught up', note: `${plural1(accounts - current, 'account')} ${accounts - current === 1 ? 'is' : 'are'} not being read, so nothing is counted for ${accounts - current === 1 ? 'it' : 'them'}.` };
+  }
+  return {
+    rows: counted.slice(0, ROW_LIMIT), total, late, due, partial, atLeast, countText, unread, notCounted,
+    cut: total > ROW_LIMIT ? `Showing the longest ${ROW_LIMIT} of ${total.toLocaleString('en-GB')}.${scopeName === 'All' ? ' Choose a location above to see all of its own.' : ''}` : null,
+    asOfRows: asOf.slice(0, ROW_LIMIT), asOfTotal: asOf.length, accounts, current, reading, fresh, title, caught, loading,
+  };
 }
 
 export function buildUiState(config: Config, snapshots: Snapshots, times: ResponseTimes, overrides: Overrides, ctx: Context): UiState {
@@ -368,12 +554,18 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
   const readable = readableAccounts(config);
   const ids = readable.map((a) => a.id);
   const live = liveIds(config, ctx.signedOut);
-  const split = awaitingSplit(snapshots, live, judge, config.settings.backlogAfterDays);
+  // What each counted account's reading is (core/read-state.ts). An account that has not been read on this run, or whose
+  // reader is not working, is "as of": its figures are drawn dimmed under their date and counted nowhere, so a number
+  // from Tuesday never reads as this minute's.
+  const reads = readViews(config, snapshots, ctx);
+  const notCurrent = new Set(Object.entries(reads).filter(([, r]) => !r.current).map(([id]) => id));
+  const counted = live.filter((id) => !notCurrent.has(id));
+  const split = awaitingSplit(snapshots, counted, judge, config.settings.backlogAfterDays);
   const stats = responseStats(times, ids, config.settings.slaMinutes, { now });
   const freshness = describeFreshness(lastCaptured(snapshots), now);
 
   const rollup = buildRollup(
-    config.accounts.map((a) => ({
+    config.accounts.filter((a) => !notCurrent.has(a.id)).map((a) => ({
       id: a.id, name: a.name, location: a.location, supportsTiming: CHANNELS[a.channel].reads,
       signedOut: ctx.signedOut.has(a.id),
     })),
@@ -381,16 +573,30 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
     { groupBy: 'location', slaMinutes: config.settings.slaMinutes, locations: locationRules(config) },
   );
 
-  const queue = waitingQueue(config, snapshots, overrides, now, ctx.signedOut);
+  const queue = waitingQueue(config, snapshots, overrides, now, ctx.signedOut, notCurrent);
+  const asOfRows = live.filter((id) => notCurrent.has(id) && snapshots[id])
+    .flatMap((id) => queueFor(config, snapshots, judge, id, now, snapshots[id].capturedAt)).sort((x, y) => y.waited - x.waited);
   const asideRows = setAside(snapshots, live, judge);
+
+  // One line per location, and "All": the filter runs before the cut, and every count is of the whole filtered queue.
+  const scopes = ['All', ...new Set([...config.locations.map((l) => l.name), ...readable.map((a) => a.location || 'No location')])];
+  const lines = Object.fromEntries(scopes.map((s) => [s, lineView(s, ids.filter((id) => {
+    const a = readable.find((x) => x.id === id)!;
+    return s === 'All' || (a.location || 'No location') === s;
+  }), reads, config, queue, asOfRows, now)]));
+  const all = lines.All;
 
   const pastTarget = queue.filter((q) => q.tone === 'late').length;
   const dueSoon = queue.filter((q) => q.tone === 'due').length;
   // The share of active chats that have an answer. Not the same as answering within the target, and not labelled
-  // as if it were: a business can be caught up by the evening and still have kept everyone waiting an hour.
-  const caughtUp = rollup.entities.length
+  // as if it were: a business can be caught up by the evening and still have kept everyone waiting an hour. With no
+  // account read on this run, or a count that is only part, there is no figure: empty is not 100.
+  const caughtUp: number | null = rollup.entities.length && !all.atLeast
     ? Math.round(rollup.entities.reduce((n, e) => n + e.onTimePercent, 0) / rollup.entities.length)
-    : 100;
+    : null;
+  const plus = all.atLeast ? '+' : '';
+  // Why the count is a floor, in the drawing's words: still loading, or not read yet.
+  const floorNote = all.loading.length ? `${all.loading.join(' and ')} still loading` : all.unread.length ? `${all.unread.join(' and ')} not read yet` : '';
   const broken = ctx.modules.filter((m) => m.lastError && m.ok === 0);
   // A read that stopped at the limit is said wherever the figures are, in words from one place (core/read-cap.ts).
   // Only a counted, signed-in account: a signed-out one is already named under Sign in again, and its snapshot is
@@ -420,9 +626,11 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
           ? { tone: 'neutral', text: `${ctx.signedOut.size} account${ctx.signedOut.size === 1 ? '' : 's'} need signing in again. Their figures are hidden rather than guessed.` }
           : null,
     figures: [
-      { label: 'Waiting now', value: String(split.needsReply), unit: split.needsReply === 1 ? 'customer' : 'customers', note: split.backlog ? `${split.backlog} more in backlog` : 'Nothing older than the backlog line', tone: pastTarget ? 'late' : split.needsReply ? 'due' : 'ok' },
-      { label: 'Past target', value: String(pastTarget), unit: `over ${config.settings.slaMinutes} min`, note: dueSoon ? `${dueSoon} due within ${DUE_SOON_MINUTES} min` : 'None due in the next few minutes', tone: pastTarget ? 'late' : 'ok' },
-      { label: 'Caught up', value: String(caughtUp), unit: '%', note: 'Of the chats active today, those with an answer', tone: caughtUp >= 90 ? 'ok' : caughtUp >= 80 ? 'due' : 'late' },
+      { label: 'Waiting now', value: `${split.needsReply}${plus}`, unit: all.atLeast ? 'so far' : split.needsReply === 1 ? 'customer' : 'customers', note: all.atLeast ? (floorNote || 'Some chats are not counted yet') : split.backlog ? `${split.backlog} more in backlog` : 'Nothing older than the backlog line', tone: pastTarget ? 'late' : split.needsReply ? 'due' : 'ok' },
+      { label: 'Past target', value: `${pastTarget}${plus}`, unit: `over ${config.settings.slaMinutes} min`, note: dueSoon ? `${dueSoon} due within ${DUE_SOON_MINUTES} min` : 'None due in the next few minutes', tone: pastTarget ? 'late' : 'ok' },
+      caughtUp === null
+        ? { label: 'Caught up', value: '—', unit: '%', note: all.loading.length ? `Counted once ${all.loading.join(' and ')} has settled` : 'Counted once every account is read', tone: 'neutral' }
+        : { label: 'Caught up', value: String(caughtUp), unit: '%', note: 'Of the chats active today, those with an answer', tone: caughtUp >= 90 ? 'ok' : caughtUp >= 80 ? 'due' : 'late' },
       // Measured replies against the target — never a zero standing in for "nothing measured yet".
       { label: 'Answered on time', value: stats.hasData ? String(stats.slaPercent) : '—', unit: '%',
         note: stats.hasData ? `${stats.sampleCount} replies measured, target 90%` : 'No replies measured yet',
@@ -430,9 +638,11 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
       { label: 'First reply', value: stats.hasData ? stats.medianMinutes.toFixed(0) : '—', unit: 'min median', note: stats.hasData ? `${stats.sampleCount} replies measured` : 'No replies measured yet', tone: !stats.hasData ? 'neutral' : stats.medianMinutes <= config.settings.slaMinutes ? 'ok' : 'late' },
     ],
     split,
-    queue: queue.slice(0, 60),
+    queue: all.rows,
     queueTotal: queue.length,
     queueByLocation: queue.reduce<Record<string, number>>((n, q) => { const k = q.location || 'No location'; n[k] = (n[k] ?? 0) + 1; return n; }, {}),
+    lines,
+    accountReads: reads,
     setAside: asideRows.slice(0, SET_ASIDE_ROWS).map((x) => {
       const account = config.accounts.find((a) => a.id === x.account);
       return {
@@ -447,10 +657,15 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
       };
     }),
     setAsideTotal: asideRows.length,
-    locations: rollup.entities.map((e) => ({
-      name: e.name, waiting: e.awaiting, onTimePercent: e.onTimePercent, accounts: e.accountIds.length,
-      tone: e.pastTarget ? 'late' : e.awaiting ? 'due' : 'ok',
-    })),
+    // Every configured location, even one whose accounts have not been read on this run: its lane stays, with no figure.
+    locations: [
+      ...rollup.entities.map((e) => ({
+        name: e.name, waiting: e.awaiting, onTimePercent: e.onTimePercent, accounts: e.accountIds.length,
+        tone: (e.pastTarget ? 'late' : e.awaiting ? 'due' : 'ok') as Tone,
+      })),
+      ...config.locations.filter((l) => !rollup.entities.some((e) => e.name === l.name))
+        .map((l) => ({ name: l.name, waiting: 0, onTimePercent: 0, accounts: config.accounts.filter((a) => a.location === l.name).length, tone: 'neutral' as Tone })),
+    ],
     accounts: config.accounts.map((a) => ({
       id: a.id, name: a.name, channel: a.channel, location: a.location,
       waiting: CHANNELS[a.channel].reads && a.professional ? waitingNow(config, snapshots, judge, a.id).length : null,
@@ -597,27 +812,34 @@ export const targetFor = (config: Config, account: { location: string }) =>
 const locationRules = (config: Config) =>
   Object.fromEntries(config.locations.map((l) => [l.name, { slaMinutes: l.slaMinutes, hours: hoursFor(config, l.name) }]));
 
-function queueFor(config: Config, snapshots: Snapshots, judge: Judge, accountId: string, now: number): QueueRow[] {
+/**
+ * The queue of one account. With `asOfAt` the rows are from an earlier read: the wait is the wait AS OF that read, the tone
+ * is neutral (an old figure is never coloured late: colour means lateness now) and the status says when it is from.
+ */
+function queueFor(config: Config, snapshots: Snapshots, judge: Judge, accountId: string, now: number, asOfAt: number | null = null): QueueRow[] {
   const account = config.accounts.find((a) => a.id === accountId);
   if (!account) return [];
   const target = targetFor(config, account);
+  const upTo = asOfAt ?? now;
   return waitingNow(config, snapshots, judge, account.id).map((chat) => {
     // The clock only runs inside the location's working hours, so a message at closing time is not late by morning.
-    const waited = Math.round(elapsedBusinessMinutes(new Date(chat.lastActivity), new Date(now), hoursFor(config, account.location)));
+    const waited = Math.max(0, Math.round(elapsedBusinessMinutes(new Date(Math.min(chat.lastActivity, upTo)), new Date(upTo), hoursFor(config, account.location))));
     const remaining = target - waited;
+    const asOf = asOfAt === null ? null : `As of ${whenText(asOfAt, now)}`;
     return {
       accountId: account.id, accountName: account.name, location: account.location, channel: account.channel,
       key: chat.conversationKey,
       customer: chat.customerName || chat.contactPhone || 'Unknown number',
       preview: chat.preview,
       waited,
-      status: remaining < 0 ? 'Past target' : remaining <= DUE_SOON_MINUTES ? `Due in ${remaining} min` : 'On time',
-      tone: (remaining < 0 ? 'late' : remaining <= DUE_SOON_MINUTES ? 'due' : 'ok') as Tone,
-      fill: Math.min(100, (waited / (target * METER_SCALE)) * 100),
+      status: asOf ?? (remaining < 0 ? 'Past target' : remaining <= DUE_SOON_MINUTES ? `Due in ${remaining} min` : 'On time'),
+      tone: (asOf ? 'neutral' : remaining < 0 ? 'late' : remaining <= DUE_SOON_MINUTES ? 'due' : 'ok') as Tone,
+      fill: asOf ? 0 : Math.min(100, (waited / (target * METER_SCALE)) * 100),
       target: 100 / METER_SCALE,
       targetMinutes: target,
       lastActivity: chat.lastActivity,
       open: isOpen(hoursFor(config, account.location), now),
+      asOf,
     };
   });
 }
@@ -629,20 +851,27 @@ function detailFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
   const snap = snapshots[account.id];
   const target = targetFor(config, account);
   const stats = responseStats(times, [account.id], target, { now: ctx.now });
-  const queue = reads ? queueFor(config, snapshots, judge, account.id, ctx.now) : [];
+  const read = readViews(config, snapshots, ctx)[account.id] ?? null;
+  // Figures from an earlier read are "as of" and neutral: the same rule as the line, so the page and the line agree.
+  const asOfAt = read && !read.current && snap ? snap.capturedAt : null;
+  const queue = reads ? queueFor(config, snapshots, judge, account.id, ctx.now, asOfAt) : [];
   queue.sort((a, b) => b.waited - a.waited);
   const pastTarget = queue.filter((q) => q.tone === 'late').length;
   const signedOut = ctx.signedOut.has(account.id);
   const cap = signedOut ? null : cappedOf(snapshots, account.id);
   const figure = (v: number) => v.toLocaleString('en-GB');
+  const plus = read?.partial || (read?.unknown ?? 0) > 0 ? '+' : '';
+  const readFresh = describeFreshness(snap?.capturedAt ?? null, ctx.now);
 
   return {
     id: account.id, name: account.name, location: account.location, channel: account.channel, reads, signedOut,
     asleep: ctx.asleep.has(account.id),
     capturedAt: snap?.capturedAt ?? null,
-    freshness: describeFreshness(snap?.capturedAt ?? null, ctx.now),
+    read,
+    // A read this run keeps the plain "Updated …"; one that is not current says whose figures these are instead.
+    freshness: asOfAt !== null ? { text: `${read!.label}. ${read!.asOf}`, isStale: true, hasData: true } : readFresh,
     figures: reads ? [
-      { label: 'Waiting now', value: String(queue.length), unit: queue.length === 1 ? 'customer' : 'customers', note: pastTarget ? `${pastTarget} past the ${target}-minute target` : 'None past target', tone: pastTarget ? 'late' : queue.length ? 'due' : 'ok' },
+      { label: 'Waiting now', value: `${queue.length}${asOfAt === null ? plus : ''}`, unit: asOfAt !== null ? read!.asOf!.toLowerCase() : plus ? 'so far' : queue.length === 1 ? 'customer' : 'customers', note: asOfAt !== null ? 'Not counted until this account has been read' : pastTarget ? `${pastTarget} past the ${target}-minute target` : 'None past target', tone: asOfAt !== null ? 'neutral' : pastTarget ? 'late' : queue.length ? 'due' : 'ok' },
       { label: 'First reply', value: stats.hasData ? stats.medianMinutes.toFixed(0) : '—', unit: 'min median', note: stats.hasData ? `${stats.sampleCount} replies measured` : 'No replies measured yet', tone: !stats.hasData ? 'neutral' : stats.medianMinutes <= target ? 'ok' : 'late' },
       { label: 'Within target', value: stats.hasData ? String(stats.slaPercent) : '—', unit: '%', note: `Target is ${target} minutes`, tone: !stats.hasData ? 'neutral' : stats.slaPercent >= 90 ? 'ok' : stats.slaPercent >= 80 ? 'due' : 'late' },
       // A read that stopped at the limit says what the inbox held ("1,000 of 1,412"), or "at least" when the fallback
@@ -650,11 +879,12 @@ function detailFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
       // wrap, and the note carries the rest. The tone stays neutral: the mark is words, not a colour.
       cap
         ? { label: 'Chats read', value: figure(cap.limit), unit: cap.held === null ? 'at least' : `of ${figure(cap.held)}`, note: cap.held === null ? 'in the last read; the saved list holds more' : 'in the last read · stopped at the limit set in Settings', tone: 'neutral' }
-        : { label: 'Chats read', value: String(snap?.chats.length ?? 0), unit: 'in the last read', note: snap ? describeFreshness(snap.capturedAt, ctx.now).text : 'Never read', tone: 'neutral' },
+        : { label: 'Chats read', value: String(snap?.chats.length ?? 0), unit: 'in the last read',
+            note: !snap ? 'Never read' : [asOfAt !== null ? read!.asOf! : readFresh.text, read && read.unknown > 0 ? `${read.unknown} not counted yet` : ''].filter(Boolean).join(' · '), tone: 'neutral' },
     ] : [],
     daily: reads ? dailyResponse(times, [account.id], target, { days: 7, now: ctx.now }).map((d) => ({ label: d.label, median: Math.round(d.medianMinutes), count: d.count })) : [],
     targetMinutes: target,
-    health: health(account.channel, reads, signedOut, ctx.asleep.has(account.id), snap?.chats.length ?? 0, snap ? describeFreshness(snap.capturedAt, ctx.now) : null, cap),
+    health: health(account.channel, reads, signedOut, ctx.asleep.has(account.id), snap?.chats.length ?? 0, snap ? describeFreshness(snap.capturedAt, ctx.now) : null, cap, read),
     queue: queue.slice(0, 40),
   };
 }
@@ -662,8 +892,8 @@ function detailFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
 /** The cap on an account's last read, or null when it reached the end or nothing is known (an old snapshot). */
 const cappedOf = (snapshots: Snapshots, id: string): ReadCap | null => (capState(snapshots[id]) === 'capped' ? snapshots[id].capped! : null);
 
-function health(channel: string, reads: boolean, signedOut: boolean, asleep: boolean, chats: number, freshness: { text: string; isStale: boolean } | null, cap: ReadCap | null = null) {
-  const lines: { tone: Tone; title: string; detail: string; icon?: 'more' }[] = [];
+function health(channel: string, reads: boolean, signedOut: boolean, asleep: boolean, chats: number, freshness: { text: string; isStale: boolean } | null, cap: ReadCap | null = null, read: ReadView | null = null) {
+  const lines: { tone: Tone; title: string; detail: string; icon?: 'more' | 'clock' }[] = [];
   if (!reads) {
     lines.push({ tone: 'neutral', title: 'No reader for this channel yet', detail: `${CHANNELS[channel as keyof typeof CHANNELS].name} has no oversight reader, so this account shows no figures rather than zeroes.` });
     return lines;
@@ -671,10 +901,24 @@ function health(channel: string, reads: boolean, signedOut: boolean, asleep: boo
   lines.push(signedOut
     ? { tone: 'late', title: 'Signed out', detail: 'The page is showing a sign-in screen, so nothing can be read. Its figures are hidden rather than guessed.' }
     : { tone: 'ok', title: 'Signed in on this PC', detail: 'The login is kept in this account\'s own session and survives a restart.' });
-  lines.push(freshness?.isStale
-    ? { tone: 'due', title: 'Reads are behind', detail: `${freshness.text}. If this persists, the reader may have stopped working.` }
-    // A capped read took exactly the limit, so the limit is the figure here: "the most one read takes" is its meaning.
-    : { tone: freshness ? 'ok' : 'neutral', title: freshness ? 'Reader working' : 'Never read yet', detail: freshness ? `${cap ? cap.limit.toLocaleString('en-GB') : chats} chats in the last read${cap ? ', the most one read takes' : ''} · ${freshness.text.toLowerCase()}` : 'This account has not been read since it was added.' });
+  // The reader's state, in the words of core/read-state.ts (the same ones the grid and Needs you use). A state the app is
+  // working on is neutral with the clock sign (ink); a failure is the warn tone; a state that is fine is ok.
+  const own = read && !signedOut && read.phase !== 'current' && read.phase !== 'signed-out';
+  if (own && read) {
+    lines.push({ tone: read.warn ? 'late' : read.phase === 'behind' ? 'due' : 'neutral', icon: read.warn || read.phase === 'behind' ? undefined : 'clock', title: read.label, detail: read.detail });
+  } else if (read?.partial) {
+    // First figures: the count is only part, and says so (Design, board 1b).
+    lines.push(read.detail.includes('saved list')
+      ? { tone: 'neutral', icon: 'clock', title: 'Reading from the saved list', detail: `${CHANNELS[channel as keyof typeof CHANNELS].name}’s live store was not available, so these figures come from a saved list that can be incomplete. They are shown as at least.` }
+      : { tone: 'neutral', icon: 'clock', title: 'Reading, still loading', detail: `${CHANNELS[channel as keyof typeof CHANNELS].name} has handed over ${read.handedOver.toLocaleString('en-GB')} chats so far. Figures are shown as at least until it settles, usually within ten minutes of the app starting.` });
+  } else {
+    lines.push(freshness?.isStale
+      ? { tone: 'due', title: 'Reads are behind', detail: `${freshness.text}. If this persists, the reader may have stopped working.` }
+      // A capped read took exactly the limit, so the limit is the figure here: "the most one read takes" is its meaning.
+      : { tone: freshness ? 'ok' : 'neutral', title: freshness ? 'Reader working' : 'Never read yet', detail: freshness ? `${cap ? cap.limit.toLocaleString('en-GB') : chats} chats in the last read${cap ? ', the most one read takes' : ''} · ${freshness.text.toLowerCase()}` : 'This account has not been read since it was added.' });
+  }
+  // Not a fault and not a state: some chats have not said who wrote last, so they are not counted yet.
+  if (read?.note && !own) { const [title, ...rest] = read.note.split(': '); lines.push({ tone: 'neutral', icon: 'more', title, detail: rest.join(': ') }); }
   // A note, not a fault: the reader is working and nobody here is late, so the mark is the three-dot sign in ink.
   if (cap) lines.push({ tone: 'neutral', icon: 'more', title: CAP_HEALTH_TITLE, detail: capHealthDetail(cap) });
   lines.push(asleep
