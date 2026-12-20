@@ -4,6 +4,25 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-09 (closed) — R18 DONE: v6.3.0 released, installed and seen live; standing by
+
+- **R18 is DONE on Chief of Staff's word (board row, 3f9ea17).** G4 is complete: the installed 6.3.0 MATCHES, the
+  startup is logged, and Researcher read the live `read` lines (61b60d4): `b87bf7cd chats=1000 limit=1000
+  held=2390`, `6c604e13 1000 / 1000 / 1143`, `de1b5592` 914 uncapped with no `held`; on the saved-list fallback `limit`
+  is set and `held` empty, as designed. So QA-R1-10 is no longer UNKNOWN.
+- **The release, in one place:** `main` and tag `v6.3.0` at b25df00 (annotated, object a2e0bc9); installer 144,720,330
+  bytes, SHA256 F48036C4…25A4; published through `release-publish.ps1`; E1–E6 PASS; `release-install.ps1` and
+  `release-verify.ps1` worked on the owner's PC. Evidence and reports: `v6/dist/release-6.3.0/` (gitignored).
+- **Lesson written (G3):** `v6-a-path-argument-with-a-space-is-cut-by-start-process-and-the-write-lands-outside-the-project`
+  (`mem.ps1 check` OK). Other things this release taught, already in the checklist and README rather than a lesson of
+  their own: release the commit QA's second run named, not whatever `dev` is by then; leave a worktree's folder
+  before removing it; the project folder's name has a space, so any path handed to another program is quoted.
+- **Still UNKNOWN:** `release-install.ps1`'s fixed Inno log (not re-run) — closes R6 when the next install's report says
+  `inno.log: present`. **Nothing waits on the owner.** No owner's-PC line is outstanding.
+- **Standing by.** The next release carries Phase 1 of the improvement plan, weeks away; it starts with Chief of
+  Staff's word that the work is merged into `dev` (A0). `main` is b25df00 and `dev` is ahead by docs only, which the
+  next release carries.
+
 ## 2026-12-09 (after G4's first half) — release-install.ps1 worked; its inno.log defect found and fixed
 
 - Chief of Staff ran G4's first half: install 6.2.1 → 6.3.0, SHA256 equal, `verify` MATCHES, startup 13:43:46Z. They

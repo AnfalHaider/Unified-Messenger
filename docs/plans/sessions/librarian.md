@@ -4,6 +4,25 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-09 (evening) — Release Ops' G3 hand-off: R18 closed on the register
+
+- Asked "log and lesson written?" by Release Ops at the v6.3.0 hand-off; answered yes after reading `f50dae0`, the
+  lesson body (cost, evidence, rule; both links resolve) and `mem.ps1 check` (CHECK OK).
+- Register: R18 closed with `b25df00`, `3f9ea17`, `f50dae0`; R6 narrowed to the Inno log path, which stays UNKNOWN until
+  the next install's report says `inno.log: present`; R2/R3 reworded (`:142` still unexplained; two green runs stay the bar).
+- Next: Builder's R20 hand-over: ask "log and lesson written?", then sign the lessons-applied line against its final tip.
+
+## 2026-12-09 (later) — Q22 recorded, R20 lessons sent to Builder, 6.3.0 on the register
+
+- Decisions trail: "Yes, build it", 2026-12-09, the Phase 1 drawing (board Q22, row R20, `361cb6b`), relayed by Chief of
+  Staff; I have not read that chat. Register committed, then the Q21 row's column count fixed in a second commit.
+- Register: R18 now reads published (`main` `b25df00`, tag `v6.3.0`, Release Ops' `173cfdd`), installed on the owner's PC,
+  closing when Researcher confirms the live read lines; R20 is the Phase 1 build; R15 and F5 closed earlier in the day.
+  Q21 carries Chief of Staff's fact that the app had not run on the owner's PC from 29 Nov to the 6.3.0 install.
+- Sent UM · Builder, at its task start, ten lessons (the seven sent to Design plus the gate, fixture-shape and
+  failed-read-attempt lessons; each body read) tied to the R20 items, with Q12, Q14, Q22 and Q13 as context.
+- Next: ask Builder "log and lesson written?" at hand-over and sign the lessons-applied line against its final tip.
+
 ## 2026-12-09 — R16 approval recorded, register refreshed, Phase 1 lessons sent to Design
 
 - Decisions trail: "Yes, approve it", 2026-12-09, improvement plan v1 (board R16, `b54a421`), typed in the Chief of Staff

@@ -6,9 +6,11 @@ render library (`../v6-front-desk/lib.js`, `charts.js`, `app.css`, `more.css`), 
 `v6/ui` today (where the library and the built app differ, the built one wins: Find and Help in the title bar,
 Reviews, Reports and Assistant in the rail), invented customers, the owner's own account and location names.
 
+**Help wording** for the pages Phase 1 touches is in `help-wording.md`, with the pictures to retake.
+
 **Open `index.html` through any static server** (not Vite), or look at `shots/`: every board in light and dark, at
 1440 × 900 (the size the app opens at) and 1100 × 700 (the smallest the window goes; there is no phone layout).
-File names are `<board>-<today|proposed[-variant]>-<width>-<theme>.jpg`. Fifteen boards, 136 pictures.
+File names are `<board>-<today|proposed[-variant]>-<width>-<theme>.jpg`. Fifteen boards, 140 pictures.
 
 **The scene on every board:** Friday 12:32 pm. This PC last read on Tuesday at 6:10 pm and was started two
 minutes ago; the Instagram accounts have already landed and WhatsApp is still building its chats. Opening hours
@@ -33,6 +35,7 @@ Windows) is open: every board is true whether the app runs all day or three hour
 | # | Board | Plan items | What changes |
 |---|---|---|---|
 | 1 | The line after a gap | SN1, SN2, R12 | Title bar names the oldest read and how many accounts are still reading; a strip says each account's last read and whether its read has landed; headline says "At least 3"; old rows dimmed under "As of Tue 6:10 pm" and not counted; Today tiles are today's or "None yet". |
+| 1b | First figures, store still loading (third frame of board 1) | live evidence 61b60d4 | A landed read that is partial: "At least 6", "6+", "First figures, loading", never "caught up". |
 | 2 | Accounts after a gap | SN1, R12 | Each cell has its own last read; a ring and "Reading now" until it lands, then "Read just now. Before that: Tue 6:10 pm". |
 | 3 | Four ways of not reading | RD6, RD8, LC4 | Signed out, not ready, reader stopped, page did not load: four wordings, four next steps. |
 | 4 | One account, not ready yet | RD6 | The cause, the normal wait, when it turns into a failure, what this PC last saw. |
@@ -45,7 +48,7 @@ Windows) is open: every board is true whether the app runs all day or three hour
 | 11 | Reply times | FG5, FG6 | Opening-hours subtitle made true; closing messages not counted; Instagram "Not measured". |
 | 12 | What this PC covers | FG14 | One coverage sentence on Reports and in the support report, in the same words; the panel behind "What this covers". |
 | 13 | The morning digest | SN7 | Titled with its age; owed list dimmed and dated; "who wrote since: not known yet"; last recorded days with breaks. |
-| 14 | Chart labels | R10 | End labels spaced with leaders; "Target 15 min" in a gutter, not on the last bar. |
+| 14 | Chart labels | R10 | End labels spaced with leaders; the "Target 15 min" label moved into a gutter, not on the last bar (pictures `chart-labels-*`). |
 | 15 | The title bar at 1100 | R5 | One row at both widths: the name drops to the mark, everything else stays. |
 
 ## The words
@@ -62,9 +65,9 @@ One word per thing, the same on every screen, in the support report and in what 
 | Signed out | **Sign in needed** ("The page is asking for a login…"). |
 | "From me" unknown (RD6) | Shown as **Not ready**, never as replied. |
 | Replies measured before 6.4 | "**41 replies on Sat were measured before 6.4** by the old rule (wall-clock minutes, closers counted), kept and not in Today." |
-| Signed in, store not built | **Not ready, 3 min** ("…WhatsApp has not built its chats yet. The app asks again every 15 seconds. After 5 minutes this counts as a failure, and you are told."). |
+| Signed in, store not built | **Not ready, 3 min** ("…WhatsApp has not built its chats yet. The app asks again at every read, once a minute at the default. After 5 minutes this counts as a failure, and you are told."). |
 | Not ready for 5 minutes | **Reader stopped** ("…signed in but not ready for 6 minutes, so its customers are not being counted"). |
-| Page never loaded | **Page did not load** ("This PC could not reach WhatsApp. Is it online? The app tries again every minute, and after 5 minutes it counts as a failure."). |
+| Page never loaded | **Page did not load** ("This PC could not reach WhatsApp. Is it online? The app tries again after 15 seconds, then a minute, then every five minutes. After 5 minutes it counts as a failure."). |
 | Instagram thread opened since | **Answered on the phone? Not known since Tue 6:10 pm.** Group: "Opened on the phone. Answered? Not known". Wait column: "Opened". |
 | Nothing read yet | "**Reading now**", "Nothing is counted as current until each account's first read lands". Never "Nobody is waiting". |
 | Every account read, queue empty | "Nobody is waiting" · "All caught up" · "All 5 accounts were read at 12:34 pm". |
@@ -103,6 +106,47 @@ One word per thing, the same on every screen, in the support report and in what 
 - **After waking from sleep:** reads and alerts wait until the store reports ready, **60 s at least and 90 s at most**
   before the 5-minute not-ready clock may start. "Reading in a minute" must stay true if the store takes two.
 
+## First figures, store still loading (live evidence, Researcher 61b60d4, 2026-12-09; drawn as the third frame of board 1)
+
+On the owner's PC after a 9-day gap, the first WhatsApp reads came from the saved-list fallback and showed 6, 3 and 15
+awaiting where the store bridge showed 174, 127 and 115 minutes later, and the bridge's chat count grew from 35 to 1,000
+between minutes 7 and 13. "Reading now" covers the minutes before any figure; this state covers the figures that look
+current and are not. **A read is *complete* only when it came from the store and the store has stopped growing** (Builder
+chooses the signal; the screen needs one boolean). Anything else is **first figures**.
+
+A WhatsApp account therefore has three states after a start: **Reading now** (nothing landed; the dimmed old figure) ·
+**First figures, loading** (landed, partial: every count carries "+", nothing is "caught up") · **Read just now** (complete).
+
+| Where | Words |
+|---|---|
+| Strip chip and Accounts cell | **First figures, loading** (ring, ink) · "Counts will go up." On Accounts: "WhatsApp is still building its chats on this PC, so this count will go up. It is shown with a + until the store has settled." |
+| Line headline | "**At least 6 customers are waiting**" · "6 are past your 15-minute target so far. WhatsApp is still loading its chats on this PC, so this count will go up. The first minutes of a WhatsApp read often hold a fraction of the full count." |
+| Tiles | "6+ so far · WhatsApp still loading"; Caught up "—", "Counted once WhatsApp has settled". |
+| Queue | header "6 so far · WhatsApp still loading"; a group line **WhatsApp is still loading** · "More customers may appear here as its chats arrive. They are counted when they do." |
+| Title bar | "**First figures · WhatsApp still loading**" (ring); becomes "Read 20 s ago" (green dot) only when every account in view is complete. Location counts carry "+" ("3+"). |
+| Health line (account page), store filling | **Reading, still loading**: "WhatsApp has handed over 35 chats so far. Figures are shown as at least until it settles, usually within ten minutes of the app starting." |
+| Health line, saved-list fallback | **Reading from the saved list**: "WhatsApp's live store was not available, so these figures come from a saved list that can be incomplete. They are shown as at least." Always first figures, however long it lasts. |
+| Morning digest | Never states a count taken from first figures without "at least"; "who wrote since: not known yet" until the store has settled. |
+| Needs you / alerts | None. Loading is not a failure; the not-ready clock (N = 5 min) is a different state and starts only after the wake wait. |
+| Support report, `app.log` | The account line says `first figures` (counts only) until complete, and `from the saved list` for a fallback read. |
+
+## Rulings, 2026-12-20 (Chief of Staff's questions for Builder's not-ready words)
+
+1. **The not-ready detail says "asks again at every read, once a minute at the default"**, not "every 15 seconds". Confirmed and
+   corrected: 15 seconds is the first step of the *reload* ladder (page did not load, page stopped), not how often a signed-in
+   page that is not ready is asked again. A not-ready page is simply read at the next read, and the words follow the
+   **Read each account every** setting. Boards 3 and 4, the README and the help wording are corrected to match (the
+   pictures were retaken). Also corrected while there: "The app tries again every minute" for a page that did not load
+   became "after 15 seconds, then a minute, then every five minutes", the ladder as ruled, and Needs you says "keeps
+   trying every five minutes".
+2. **The direction-unknown threshold is half, with a floor of ten chats.** A store counts as *not ready* (RD6) only
+   when **at least half** of the chats it has handed over have unknown direction **and** it has handed over at least
+   ten. Below that it is a healthy reader with a few message-less chats: the state stays **Reader working** and a
+   note says "12 of 714 chats are not counted yet" (see the rows below). The ten-chat floor keeps a new account with
+   three chats and two unknown from reading as a broken reader; such an account shows the note only. The words always
+   carry both numbers ("612 of 714"), so a reader can see how near half it is. Builder's half is accepted; the floor is
+   Design's addition.
+
 ## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
 
 **N and the backoff.** N = 5 minutes, one constant, and a failure is declared when the episode has lasted *at least* N
@@ -116,7 +160,7 @@ tells nobody anything.
 
 | Where | Words |
 |---|---|
-| Accounts, a page that did not load, counting | **Page did not load, 3 min**, ring, ink. "This PC could not reach WhatsApp. Is it online? The app tries again every minute, and after 5 minutes it counts as a failure." |
+| Accounts, a page that did not load, counting | **Page did not load, 3 min**, ring, ink. "This PC could not reach WhatsApp. Is it online? The app tries again after 15 seconds, then a minute, then every five minutes. After 5 minutes it counts as a failure." |
 | Accounts, the failure (load) | **Page did not load, 6 min**, warn tone. "This PC could not reach WhatsApp for 6 minutes, so its customers are not being counted. The app keeps trying every 5 minutes." |
 | Accounts, the failure (not ready) | **Reader stopped**, warn tone (drawn). The cause is in the detail. Rule: the state names what is broken: the page when the page is, the reader when the page is fine. |
 | Needs you, Readers | "**<account>: page did not load**" / "**<account>: reader stopped**" with the detail above and, for a load failure, "Last read Fri 12:21 pm." (drawn). One item per episode, and it clears on the first good read. |
@@ -126,7 +170,8 @@ tells nobody anything.
 | Reading record, a crash, reopened | **Page stopped and reopened**, tone due. "The page stopped running, and the app opened it again." Today's "…and was opened again" is only ever true on this line. |
 | Reading record, a crash, not reopened | **Page stopped**, tone late. "The page stopped running and has not been opened again. The app will try in 15 seconds." After N: "…Counted as a failure." |
 | Reading record, health line and Needs you, `integrity-failure` | **Page failed its check**, tone late, a failure at once with no counting and no retry: "The page's content failed its check and was not reloaded. Open the page to see what it shows." Button **Open page**. Clears on the first good read. |
-| Health line, direction unknown (RD6) | **Not ready: who wrote last is not known yet**, never "Reader working". "WhatsApp has not said who wrote last in 12 chats, so they are not counted as waiting or as answered." The state on Accounts reads **Not ready, 2 min**, ring, like an unbuilt store, and it is the same N. |
+| Health line, direction unknown (RD6), **half or more** | **Not ready: who wrote last is not known yet**, never "Reader working". "WhatsApp has not said who wrote last in 612 of 714 chats, so they are not counted as waiting or as answered." The state on Accounts reads **Not ready, 2 min**, ring, like an unbuilt store, and it is the same N: after 5 minutes it is **Reader stopped**. |
+| Health line, direction unknown, **under half** | The reader stays **Reader working**, and a note line (ink, not a fault) follows: "**12 of 714 chats are not counted yet:** WhatsApp has not said who wrote last." The Accounts state does not change and no clock starts. |
 | *What this replaces* | QA's red baseline proved the store bridge sets `fromMe = unread === 0` when direction is null, so today a cold store reads "Nobody is waiting". The words in the two rows around this one are what replace that. |
 | Figures, a chat whose direction is unknown | Counted as neither waiting nor replied. The count carries "+" ("5+ waiting", "At least 5 customers are waiting") and the sentence says why: "**12 chats are not counted yet:** WhatsApp has not said who wrote last." The account detail's Chats read tile note reads "12 not counted yet". It never reads "caught up" while the number is above zero. |
 | Support report | `12 chats direction unknown` on the account's line, counts only. |

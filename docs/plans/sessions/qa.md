@@ -20,6 +20,26 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-20 (later) — Design's rulings folded into the Phase 1 checks
+
+- Design 002e39f: not-ready asks at every read (never "every 15 seconds"); direction unknown is not ready only at half or more with at least ten handed over, otherwise Reader working plus "N of M chats are not counted yet", no clock below the line. Added section 10.10 (P1-RD6-15 to -18: the boundaries 5 of 10, 4 of 10, 9 of 9, 357 and 356 of 714, both numbers in the words, no clock below the line); P1-RD6-8/-13 single-chat expectation superseded. The stub-store fixture takes ?n and ?u (defaults unchanged, so the red run stands, checked in node:vm). First figures added to the R20 list: A15, A16, B25 to B28. Nothing run.
+
+## 2026-12-20 — R4 acceptance list (the marks sync rebuild, SY10, SY11), before the code
+
+- Wrote `docs/plans/r4-acceptance.md` after Q19 (owner, "Yes, go", HIGH): A 17 node checks, B 9 `rules:test` checks (each the allowed write plus the one thing that must fail, broken on purpose), C 8 smoke checks, D 5 live checks (designed only), E docs, F gate. Names are placeholders until Researcher's build notes land.
+- Found while reading: (1) the smoke fake only answers sign-in, so no smoke test has a Firestore at all; QA writes a fake Firestore, not just a 429 switch. (2) The emulator enforces no indexes (the repo's own indexes file says it already cost a live failure), so a limited member's `accountId IN` plus `at >` query needs a static index check (A14) and a live acceptance check (D2). (3) A client-time cursor loses marks from a PC with a slow clock (A4). (4) The screen line "last sync succeeded" is in no approved drawing; it must be drawn first (C3 waits). (5) A live press of Handled on the owner's PC writes a real customer key to Firestore, so the live tier only observes the owner's own presses, never presses one.
+- Not run, nothing built. Back to R20: standing by for "screens ready".
+
+## 2026-12-09 (R20 group 1, node tier) — adadf32: pass, two notes
+
+- Read-only on um-phase1-honesty @ adadf32 (RD6 4fdb3a9 + LC3/LC4 rules adadf32): typecheck 0, node 465/465. All node-tier §10 checks PASS; smoke seeds and screen checks not run (words not built). Own sweep of core/page-health.ts: 18,132 reloads, 20,294 declarations, 0 violations (5 first-pass hits were my harness). Findings QA-R20-1 (a good load ends a load episode before a read; Design says first good read) and QA-R20-2 (saved-list fallback null-direction has no node test), both NOTE. Results in docs/plans/r20-qa-results-2026-12-09.md; C8 added to the acceptance list.
+
+## 2026-12-09 (R20 acceptance list) — the rest of Phase 1, before the code
+
+- Wrote `docs/plans/r20-acceptance.md` from the approved README: 14 node checks (A), 24 screen checks over boards 1 to 15 (B), 7 on non-screen surfaces (C), help (D), docs (E), gate (F), plus the order in which groups are run. Words are Design's, final. LC3, LC4 and RD6 stay in test-design §10 and are not repeated.
+- Limits stated in the file: no clock hook in the app, so every date word is computed from the seed's own timestamps and today's own day state is not asserted; the seeding field names for watched minutes, per-account read time and verdict age are Builder's and the helper is finished when a group is reported ready. Today red where known: freshness threshold is 30 min (core/freshness.ts:5), README says 10 (A6).
+- Brought forward from Phase 4: the a11y test seeds no gap (B23). Not run, nothing built. Standing by for "a group is ready".
+
 ## 2026-12-09 (Phase 1, red runs) — all three seeds red on unchanged dev
 
 - Ran the LC4, LC3 and RD6 seeds once on dev 2726b68 (3 Playwright-Electron launches, invented data, machine not held). 3 failed, each on its intended assertion (f70f4bb, section 10.8). LC4: 1 `page-load-failed`, reading record `awake, not-ready x3`, 0 alerts; the error page takes the injection without an exception and reads as not ready. LC3: `forcefullyCrashRenderer` reports reason `crashed`; page still dead 30 s later; no read after it. RD6: with the real bridge fed a stub store, heading "Nobody is waiting" inside the cold window, "1 customer is waiting" once the store fills.

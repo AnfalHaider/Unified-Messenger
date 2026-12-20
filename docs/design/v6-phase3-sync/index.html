@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unified Messenger: the sync line, Phase 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,650;12..96,750&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="../v6-front-desk/app.css">
+<link rel="stylesheet" href="../v6-front-desk/more.css">
+<link rel="stylesheet" href="../v6-phase1-honesty/honesty.css">
+<link rel="stylesheet" href="sync.css">
+
+<div class="page">
+  <section class="intro">
+    <div>
+      <h1>The screen says when the last sync succeeded</h1>
+      <p>Phase 3 (the sync rebuild) shares the four marks (handled, snoozed, not a customer, and the put-back) between the PCs in a workspace. This drawing is the one line that tells the owner whether that is working: the time of the last sync that <em>succeeded</em>, and, when it is failing, since when, why, and when it tries again. Today the Settings page shows only the six-hourly setup check, so a sync outage looks like “in step”.</p>
+      <p>Invented data. The scene: Friday 2:12 pm; the marks sync last succeeded at 2:01 pm and has been refused since 2:02 pm.</p>
+      <div class="page-theme"><span>Theme for every board</span><div class="theme3" role="group" aria-label="Theme" id="pageTheme"></div></div>
+    </div>
+    <ul class="changes">
+      <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8.5l3 3 7-7"/></svg><span><b>The last success, never the last attempt.</b> A failing sync still says when it last worked.</span></li>
+      <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8.5l3 3 7-7"/></svg><span><b>Two causes, two wordings.</b> A refusal is never “unreachable”, and a network fault is never a quota fault.</span></li>
+      <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8.5l3 3 7-7"/></svg><span><b>Quiet until it matters.</b> The line lives in Settings; Needs you only after fifteen minutes.</span></li>
+    </ul>
+  </section>
+  <nav class="contents" id="contents" aria-label="Boards"></nav>
+  <div id="shots" style="display:grid;gap:64px"></div>
+</div>
+
+<script src="../v6-front-desk/lib.js"></script>
+<script src="../v6-front-desk/charts.js"></script>
+<script src="../v6-phase1-honesty/boards-core.js"></script>
+<script src="boards-sync.js"></script>
+<script src="../v6-phase1-honesty/mount.js"></script>

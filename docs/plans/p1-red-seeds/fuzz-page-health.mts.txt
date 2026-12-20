@@ -1,0 +1,43 @@
+// QA's own sweep of core/page-health.ts: random event sequences, a simulated main loop, invariants checked on every step.
+import * as P from 'file:///D:/Projects/Unified%20Messenger/.claude/worktrees/um-builder-read-cap/v6/core/page-health.ts';
+let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const REASONS = ['crashed','oom','killed','abnormal-exit','launch-failed','integrity-failure','clean-exit'];
+let violations: string[] = []; let episodes = 0, reloads = 0, declares = 0;
+for (const knob of [undefined, '5000', '1000', 'abc', '999']) {
+  const cfg = P.pageHealthConfig(knob);
+  for (let run = 0; run < 3000; run++) {
+    const h = P.newPageHealth(); let t = 1_000_000; let lastReload = -1, lastGap = 0, lastEp: object | null = null, declaredThisEp = 0, epRef: object | null = null, integrityEp = false, expectNoReload = false;
+    const check = (cond: boolean, msg: string) => { if (!cond) violations.push(`${knob}/${run}: ${msg}`); };
+    const apply = (step: P.Step, why: string) => {
+      if (step.declared) { declares++; if (h.episode !== epRef) { epRef = h.episode; declaredThisEp = 0; } declaredThisEp++; check(declaredThisEp <= 1, `declared twice in one episode after ${why}`); }
+      if (step.reload) {
+        reloads++;
+        check(!h.quit && !h.asleep, `reload while asleep/quit after ${why}`);
+        check(h.episode?.kind !== 'integrity', `reload of an integrity episode after ${why}`);
+        check(lastReload < 0 || lastEp !== h.episode || t - lastReload >= lastGap - 1, `two reloads ${t - lastReload} ms apart, gap ${lastGap}`);
+        lastReload = t; lastEp = h.episode; lastGap = step.reload.nextInMs;
+        check(step.reload.attempt >= 1, 'attempt < 1');
+      }
+    };
+    const drain = () => { // main's loop: while something is due, jump to it and tick
+      for (let i = 0; i < 50; i++) { const due = P.nextDueAt(h, cfg); if (due === null) return; if (due > t + 400 * 60_000 && rnd() < 0.5) return; t = Math.max(t, due); const s = P.tick(h, cfg, t); apply(s, 'tick'); if (!s.declared && !s.reload) { /* nothing due yet: avoid spinning */ if (P.nextDueAt(h, cfg) === due) { t += 1; } } } };
+    for (let ev = 0; ev < 40; ev++) {
+      t += Math.floor(rnd() * cfg.gapsMs[2] * 1.5);
+      const r = rnd();
+      const before = h.episode;
+      if (r < 0.28) { const code = [-3, -105, -106, -2, -102][Math.floor(rnd() * 5)]; const main = rnd() < 0.85; const s = P.onLoadFailed(h, cfg, t, code, main); apply(s, `loadFailed ${code}`); if (code === -3 || !main) check(h.episode === before, 'ignored load failure changed the episode'); }
+      else if (r < 0.5) { const reason = REASONS[Math.floor(rnd() * REASONS.length)]; const s = P.onRenderGone(h, cfg, t, reason); apply(s, reason); if (reason === 'clean-exit') check(h.episode === before && !s.declared && !s.reload, 'clean-exit did something'); if (reason === 'integrity-failure' && !h.asleep && !h.quit) { check(s.declared || before?.declared === true, 'integrity not declared at once'); check(s.reload === null, 'integrity reload'); } }
+      else if (r < 0.6) P.onLoaded(h);
+      else if (r < 0.7) { P.onRead(h); check(h.episode === null, 'read did not end the episode'); }
+      else if (r < 0.75) { P.onSleep(h); check(P.nextDueAt(h, cfg) === null, 'timer after sleep'); }
+      else if (r < 0.8) { P.onWake(h); check(h.episode === null, 'wake kept an episode'); }
+      else if (r < 0.82) { P.onQuit(h); check(P.nextDueAt(h, cfg) === null, 'timer after quit'); }
+      else { drain(); }
+      // status invariants
+      const st = P.pageStatus(h, cfg, t);
+      if (h.episode) check(st.state !== 'ok', 'episode but ok'); else check(st.state === 'ok', 'no episode but not ok');
+      if (st.state === 'failed' && h.episode && !h.episode.declared) { /* N elapsed but tick not yet run: allowed, pageStatus says failed */ }
+    }
+  }
+}
+console.log(JSON.stringify({ reloads, declares, violations: violations.length, first: violations.slice(0, 8) }));

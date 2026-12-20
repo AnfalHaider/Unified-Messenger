@@ -4,6 +4,45 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-20 — Phase 3 build notes (3a SY10/SY11, 3b R4) and the later window of the 9 Dec launch
+
+- On Chief of Staff's message after the owner's HIGH go (Q19, "Yes, go", 2026-12-20). Code and rules read at `dev`
+  `51c7f53`; one read-only count of the 12-09 launch through Win32_Process (`later1209.ps1` in the scratchpad; the
+  scratchpad had been cleaned, the script was rewritten). Nothing run against Firestore; nothing written under the
+  owner's data folder.
+- Note: `docs/research/phase3-sync-build-notes-2026-12-20.md`. Board: R4 line extended.
+- One line each. SY10: a limited-access admin's edit makes `pushNow` replace `config/main` with the filtered list
+  (`workspace.ts:549-553`), other PCs then `forgetHere` the missing accounts (`main.ts:1359-1363`); close with
+  `&& myAccounts(wid) == null` on the config write plus a client refusal. SY11: `pullNow` sets `appliedKey` after
+  every pull (`:531`) so an unsent edit is never sent; set it only when the pull applied something. Both have
+  `rules:test`/`sync.spec` cases written as allowed-write-plus-one-failure. 3b: cursor must be a server `writtenAt`,
+  not `at`; keep a local copy of the workspace's marks so `mergeMarks` is unchanged; composite index the emulator
+  cannot check; one back-off for the project (cap 30 min, jitter), `runQuery` errors come as an array so the status
+  word is dropped today (unverified); a press can then push even when the read fails (SY2). Budget: about 9,100
+  reads/day worst case at 300 marks (all four PCs open) against 44,400–659,100 today. 12-09 later window: bridge counts
+  settled after 30 min (de1b5592 never capped, 919), and every one of 112 `query 429` and 54 `list 429` in the 108
+  minutes was refused; that launch ended with no quit line.
+- Needed from the owner: the console's Usage tab for 9 Dec (reads against the 50,000 line) would turn the quota
+  inference into a fact; decisions listed at the end of the note (admin invariant, full-read cadence, back-off cap).
+- Not verified: Firestore's own behaviour marked UNVERIFIED in the note (runQuery error body, `IN` billing,
+  timestamp ordering); M and C (mark count and changes per day); whether a limited admin exists today.
+
+## 2026-12-09 — QA-R1-10 / checklist G4: the first live read of v6.3.0
+
+- On Chief of Staff's message (v6.3.0 installed, startup logged 13:43:46Z). Read-only, counts only, through
+  Win32_Process (`r1-live.ps1`, `r1-alerts.ps1` in the scratchpad); nothing written under the owner's data folder.
+  Read twice: at 4.3 minutes (no read had landed yet) and at 15.8 minutes (after waiting for the window).
+- Note: `docs/research/app-audit-2026-12-08.md` §13 (addendum). Board: R18 line extended.
+- One line each. R1 fired on a real account: b87bf7cd `1000/held 2390`, 6c604e13 `1000/held 1143`, de1b5592 914
+  uncapped; `held` is logged only when capped and is empty on the saved-list fallback. First figures at 4.9–5.8 min,
+  after 8 `read-failed` (30 s) in the first 246 s, from the fallback (6/3/15 awaiting; the bridge shows 174/127/115
+  minutes later) and still moving at 15 min (de1b5592 127 → 118 → 33 on a constant 914). `query 429` ×18 (about every
+  60 s, the check's clock does not advance on failure) and `list 429` ×8, all refused, from second 6 of a launch after 9
+  days of the PC being off, so something else had used the quota (inference). Digest shown 1 s after startup on the
+  old snapshot.
+- Needed from the owner: nothing new; Q20 would settle who uses the quota.
+- Not done: any later window, which of the two alerts is genuine, why de1b5592 sits at 914 now.
+
 ## 2026-12-08 — R15: application audit written (feeds R16)
 
 - On the owner's typed word relayed by Chief of Staff 2026-12-08 ("research the current application, identify all
