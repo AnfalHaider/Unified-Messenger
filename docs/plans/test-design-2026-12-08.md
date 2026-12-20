@@ -538,3 +538,25 @@ New checks from these answers:
 | P1-LC4-16 | A load episode ends on a read, not a load (ruled 2026-12-09) | tier 1: a load failure, then a good load, then no read: the episode is still open, the failure is declared at N, and one alert is given; a good read then ends it. Smoke: a page that loads fixture content with no chats (never reads) stays "counting" and announces once at the shortened N |
 | P1-RD6-13 | The wording | with direction unknown the line says "At least N customers are waiting" or the "+" form, the screen says "N chats are not counted yet…", the health line says "Not ready: who wrote last is not known yet", and none of "caught up", "Nobody is waiting" or "Reader working" appears while N > 0 (today's seed shows "Nobody is waiting") |
 | P1-RD6-14 | Instagram unchanged | an Instagram account's rows keep `lastMessageFromMe: false` and no `unknownDirection` on its read line |
+
+### 10.10 Design's rulings of 2026-12-20 (README, 002e39f) and what they change
+
+1. **Not ready asks again at every read** ("once a minute at the default", following the *Read each account every*
+   setting), never "every 15 seconds". The 15 s is the first step of the *reload* ladder only. P1-LC4-12/15 and the
+   not-ready words are checked against that sentence; "15 seconds" must not appear in a not-ready detail.
+2. **Direction unknown is *not ready* only at half or more of the chats handed over, with at least ten handed over.**
+   Under that the state stays *Reader working* with the note "12 of 714 chats are not counted yet"; no clock starts below
+   the line, and the N = 5 min clock starts only for the at-or-above state. Both numbers always appear in the words.
+   This **supersedes** the single-chat expectation of P1-RD6-8/-13 (one chat of one unknown is below the ten-chat floor:
+   it is the note, not the not-ready state). The seed's fixture takes `?n=<chats>&u=<unknown>`
+   (`v6/tests/fixtures/whatsapp-stub-store.html`, committed 4cc9af6; defaults unchanged, so the red run stands).
+
+| ID | Check | Expected |
+|---|---|---|
+| P1-RD6-15 | The boundaries, node | the pure rule (Builder's function): 5 of 10 (exactly half, at the floor) is not ready; 4 of 10 is the note only; 9 handed over with 9 unknown is the note only (below the floor); 10 of 10 is not ready; 0 unknown is neither; 714 handed over: 357 (exactly half) is not ready, 356 is the note; the rule uses the count the page handed over, after the cut |
+| P1-RD6-16 | Both numbers in the words, node and smoke | the note and the not-ready detail carry unknown and handed-over together ("12 of 714", "612 of 714"); never one alone |
+| P1-RD6-17 | No clock below the line, smoke (stub store `?n=12&u=4`, `UM_PAGE_FAIL_MS` shortened) | the account stays *Reader working* with the note for longer than N and never becomes *Reader stopped*; `?n=12&u=8` with the store never filling becomes *Not ready* and then, after N, *Reader stopped*, with one alert |
+| P1-RD6-18 | The stub store, one chat | `?n=1` (today's seed) reads *Reader working* plus "1 of 1 chats are not counted yet", and the line is not "Nobody is waiting" (unknown is neither waiting nor replied, with the "+") |
+
+**Also from the README:** the first-figures state (a one-boolean *complete* rule) is covered in `r20-acceptance.md`
+(A15, A16, B25 to B28).

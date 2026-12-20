@@ -20,6 +20,10 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-20 (later) — Design's rulings folded into the Phase 1 checks
+
+- Design 002e39f: not-ready asks at every read (never "every 15 seconds"); direction unknown is not ready only at half or more with at least ten handed over, otherwise Reader working plus "N of M chats are not counted yet", no clock below the line. Added section 10.10 (P1-RD6-15 to -18: the boundaries 5 of 10, 4 of 10, 9 of 9, 357 and 356 of 714, both numbers in the words, no clock below the line); P1-RD6-8/-13 single-chat expectation superseded. The stub-store fixture takes ?n and ?u (defaults unchanged, so the red run stands, checked in node:vm). First figures added to the R20 list: A15, A16, B25 to B28. Nothing run.
+
 ## 2026-12-20 — R4 acceptance list (the marks sync rebuild, SY10, SY11), before the code
 
 - Wrote `docs/plans/r4-acceptance.md` after Q19 (owner, "Yes, go", HIGH): A 17 node checks, B 9 `rules:test` checks (each the allowed write plus the one thing that must fail, broken on purpose), C 8 smoke checks, D 5 live checks (designed only), E docs, F gate. Names are placeholders until Researcher's build notes land.

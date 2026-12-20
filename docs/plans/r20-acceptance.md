@@ -56,6 +56,8 @@ Settings: `closeToBackground: false`, `morningDigest: false` except where the di
 | A12 | "Today" is today's | `core/report.test.ts` | the Today tiles are today's figures or "None yet"; a lifetime figure is never labelled Today | — | |
 | A13 | The digest's age and days | `core/digest.test.ts` | the digest carries the age of its data ("as of …"), the owed list is dated, and "who wrote since" is "not known yet" while any counted account has not been read this run; the last recorded days carry their breaks | — | |
 | A14 | Restart keeps the marks | `core/snapshot.test.ts` | the per-account read time and the verdict's age round-trip a save and load | — | |
+| A15 | **Complete** is one boolean | `core/snapshot.test.ts` or the reader tests | a read is complete only when it came from the store and the store has stopped growing (Builder's signal); anything else, including every saved-list read however long it lasts, is first figures; a read that was complete stays complete after a later read of the same size | — | |
+| A16 | First figures never say caught up | `app/view-model.test.ts` | with any account in first figures the headline carries "At least N" / "N+", the Caught up tile is "—" with "Counted once WhatsApp has settled", and no "All caught up" or "Nobody is waiting" is produced; location counts carry the "+" | — | |
 
 ## B. The boards, on screen, invented data, four cells each
 
@@ -85,6 +87,10 @@ Settings: `closeToBackground: false`, `morningDigest: false` except where the di
 | B22 | Restart | after quit and relaunch on the same folder, B1, B2, B8 and B13 read the same before any new read (the marks are on disk, A14) | — | |
 | B23 | WCAG 2.1 AA | the suite's a11y test stays green with a gap seeded (stale accounts, a dimmed list, a hatched day), light and dark. **The suite's own a11y test seeds none of this today**; QA adds the gap seed to it (the gap recorded in `r1-qa-results-2026-12-08.md`, "Gap in the suite, for Phase 4", is brought forward here) | — | |
 | B24 | Not drawn, not built | no phone layout; no "Waking up" state; no "start with Windows" row (Q21 is the owner's); Google reviews unchanged | — | |
+| B25 | **1b · First figures, store still loading** | strip chip and Accounts cell: "First figures, loading" (ring, ink), "Counts will go up."; headline "At least 6 customers are waiting" with "6 are past your 15-minute target so far…"; tiles "6+ so far · WhatsApp still loading", Caught up "—" / "Counted once WhatsApp has settled" | — | |
+| B26 | **1b**, the queue and the title bar | queue header "6 so far · WhatsApp still loading", the group line "WhatsApp is still loading"; title bar "First figures · WhatsApp still loading" (ring), becoming "Read 20 s ago" (green dot) only when every account in view is complete; no alert and no Needs you item (loading is not a failure) | — | |
+| B27 | **1b**, the account page | health line "Reading, still loading" with the chat count handed over so far; for the saved-list fallback "Reading from the saved list", and it stays first figures however long it lasts; the stub store (`?n=<chats>`) seeds the first, `tests/fixtures/whatsapp-saved-list.html` the second | — | |
+| B28 | **1b**, the digest and the support report | a digest taken from first figures never states a count without "at least"; the support report line says `first figures` (counts only) until complete and `from the saved list` for a fallback read | — | |
 
 ## C. Surfaces that are not a screen, same marks (the README's "non-visual surfaces")
 
