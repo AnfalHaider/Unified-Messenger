@@ -121,12 +121,51 @@ function countAxis(values: (number | null)[]) {
   return { max: step * 4, ticks: [0, step, 2 * step, 3 * step, 4 * step] };
 }
 
+/** One sentence about which days, accounts and hours these figures cover (FG14), the same words the support report uses. */
+function CoverBar({ range, text, open, onToggle }: { range: ReportRange; text?: string; open: boolean; onToggle: () => void }) {
+  if (!range.coverageLead) return null;
+  const lead = range.coverageLead;
+  const sentence = text ?? range.coverageFull;
+  const rest = sentence.startsWith(lead) ? sentence.slice(lead.length) : ` ${sentence}`;
+  return (
+    <div className="cover"><Icon name="clock" size={16} /><span><b>{lead}</b>{rest}</span>
+      <button className="linkish" aria-expanded={open} onClick={onToggle}>What this covers</button></div>
+  );
+}
+
+/** The panel behind "What this covers": days, accounts, settings used, what is not measured. */
+function CoveragePanel({ range, view }: { range: ReportRange; view: ReportsView }) {
+  const cov = range.report.coverage;
+  const before = cov.measuredBefore64.reduce((n, d) => n + d.replies, 0);
+  return (
+    <div className="grid2" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
+      <Panel title="Days" note="A day is recorded when the app watched at least an hour of its opening hours. These are this PC’s own observations, and nothing from another PC.">
+        <div className="days7">{range.report.days.map((d, i) => (
+          <div key={d.day} className={d.state === 'partly' ? 'part' : d.state === 'none' ? 'none' : ''}><b>{range.dayLabels[i] || d.day.slice(5)}</b>{d.state === 'recorded' ? 'Recorded' : d.state === 'partly' ? (d.watchedMinutes === null ? 'Partly' : `${d.watchedMinutes} min`) : 'Not recorded'}</div>
+        ))}</div>
+        <p className="sub" style={{ margin: '10px 0 0' }}>{range.coverageLead}. A day that is partly recorded shows its figure with a hatch and is not counted.</p>
+      </Panel>
+      <Panel title="Not measured">
+        <ul className="checks" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          <li><b>Instagram reply times</b><span className="sub"> Instagram does not show who wrote last.</span></li>
+          <li><b>Closing messages</b><span className="sub"> “Ok thanks” and similar are not counted as a reply.</span></li>
+          {before > 0 && <li><b>{plainCount(before, 'reply', 'replies')} measured before 6.4</b><span className="sub"> Timed in wall-clock minutes with closing messages counted. Kept, labelled, and left out of Today. Never recomputed.</span></li>}
+          <li><b>Reply target {view.targetMinutes} minutes</b><span className="sub"> The same target on the line and here.</span></li>
+        </ul>
+      </Panel>
+    </div>
+  );
+}
+
+const plainCount = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="sub" style={{ margin: 0, padding: '18px 0' }}>{children}</p>;
 
 export function ReportsScreen({ state, nav }: ScreenProps) {
   const tab = (REPORT_TABS as readonly string[]).includes(nav.view.sub) ? nav.view.sub as Tab : 'Overview';
   const [rangeKey, setRange] = useState<RangeKey>('week');
   const [saved, setSaved] = useState('');
+  const [covers, setCovers] = useState(false);
   const days = rangeKey === 'today' ? 1 : rangeKey === 'week' ? 7 : 30;
   const bar = (
     <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -144,7 +183,7 @@ export function ReportsScreen({ state, nav }: ScreenProps) {
   const view = state.reports;
   if (!view) return <main className="main"><Headline title="Reports">Gathering the figures…</Headline>{bar}</main>;
   const range = view.ranges[rangeKey];
-  const props = { view, range, bar, nav };
+  const props = { view, range, bar, nav, covers, setCovers };
   if (tab === 'Reply times') return <ReplyTimes {...props} />;
   if (tab === 'Backlog and reopened') return <Backlog {...props} />;
   if (tab === 'Missed calls') return <Calls {...props} rangeKey={rangeKey} />;
@@ -154,15 +193,17 @@ export function ReportsScreen({ state, nav }: ScreenProps) {
   const busiest = r.busy.flatMap((row, d) => row.map((v, h) => ({ v, d, h }))).sort((a, b) => b.v - a.v)[0];
   return (
     <main className="main" style={{ gap: 16 }}>
-      <Headline eyebrow={<span className="phase">{view.scope ?? 'All locations'}</span>} title={range.headline}>{range.summary} {range.coverage}</Headline>
+      <Headline eyebrow={<span className="phase">{view.scope ?? 'All locations'}</span>} title={range.headline}>{range.summary}</Headline>
       {bar}
+      <CoverBar range={range} open={covers} onToggle={() => setCovers((v) => !v)} />
+      {covers && <CoveragePanel range={range} view={view} />}
       <Facts facts={range.facts} />
       <div className="grid2" style={{ gridTemplateColumns: 'minmax(0,1.1fr) minmax(0,1fr)' }}>
         <Panel title="Answered on time, by location, day by day">
           {!trend ? <Empty>Choose 7 or 30 days to see the trend.</Empty>
             : r.byLocation.every((l) => l.daily.every((v) => v === null)) ? <Empty>No replies measured in this range yet.</Empty>
               : <LineChart labels={range.dayLabels} min={0} max={100} ticks={[0, 25, 50, 75, 100]} unit="%" target={90} targetLabel="Goal 90%"
-                series={r.byLocation.map((l, i) => ({ label: l.name, values: l.daily, dash: ['', '6 4', '1.5 3.5'][i % 3] || undefined, nudge: [0, 8, -8][i % 3] }))} height={260} />}
+                series={r.byLocation.map((l, i) => ({ label: l.name, values: l.daily, dash: ['', '6 4', '1.5 3.5'][i % 3] || undefined, nudge: [0, 8, -8][i % 3] }))} states={range.dayStates} height={260} />}
         </Panel>
         <Panel title="When customers write" note={`Customers per hour, averaged per weekday over the recorded days.`}>
           {!busiest?.v ? <Empty>No customers recorded writing in this range yet.</Empty> : <>
@@ -175,9 +216,9 @@ export function ReportsScreen({ state, nav }: ScreenProps) {
   );
 }
 
-interface TabProps { view: ReportsView; range: ReportRange; bar: React.ReactNode; nav: ScreenProps['nav'] }
+interface TabProps { view: ReportsView; range: ReportRange; bar: React.ReactNode; nav: ScreenProps['nav']; covers: boolean; setCovers: (v: boolean | ((v: boolean) => boolean)) => void }
 
-function ReplyTimes({ view, range, bar }: TabProps) {
+function ReplyTimes({ view, range, bar, covers, setCovers }: TabProps) {
   const r = range.report;
   const t = r.totals;
   const slowest = r.byAccount.filter((a) => a.p90Minutes !== null).sort((a, b) => (b.p90Minutes ?? 0) - (a.p90Minutes ?? 0))[0];
@@ -187,11 +228,13 @@ function ReplyTimes({ view, range, bar }: TabProps) {
     <main className="main" style={{ gap: 16 }}>
       <Headline title={t.medianMinutes === null ? `${range.label}: no replies measured yet` : `${range.label}: median first reply ${Math.round(t.medianMinutes)} min`}>
         {t.replies ? <>{t.replies} first repl{t.replies === 1 ? 'y' : 'ies'} measured, {t.onTimePercent}% within target.</> : 'Replies are measured going forward from what the app sees happen.'}
-        {slowest && <> The slowest one in ten at <b>{slowest.name}</b> took {Math.round(slowest.p90Minutes ?? 0)} min or more.</>} {range.coverage}
+        {slowest && <> The slowest one in ten at <b>{slowest.name}</b> took {Math.round(slowest.p90Minutes ?? 0)} min or more.</>} Instagram replies are not measured.
       </Headline>
       {bar}
+      <CoverBar range={range} text={range.replyCoverage} open={covers} onToggle={() => setCovers((v) => !v)} />
+      {covers && <CoveragePanel range={range} view={view} />}
       <div className="grid2">
-        <Panel title="First replies by how long they took" note={`${t.replies} repl${t.replies === 1 ? 'y' : 'ies'} in range`}>
+        <Panel title="First replies by how long they took" note={r.coverage.span > 1 ? `${t.replies} first repl${t.replies === 1 ? 'y' : 'ies'} on the ${r.coverage.recorded.length} recorded day${r.coverage.recorded.length === 1 ? '' : 's'}, counted in opening hours` : `${t.replies} repl${t.replies === 1 ? 'y' : 'ies'} today, counted in opening hours`}>
           {t.replies ? <Histogram buckets={r.bands} targetIndex={targetIndex} targetLabel={`Target ${view.targetMinutes} min`} max={top} /> : <Empty>No replies measured in this range yet.</Empty>}
         </Panel>
         <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
@@ -199,10 +242,11 @@ function ReplyTimes({ view, range, bar }: TabProps) {
           <table className="table"><thead><tr><th>Account</th><th className="r">Replies</th><th className="r">Median</th><th className="r">On time</th><th className="r">Slowest 1 in 10</th></tr></thead><tbody>
             {r.byAccount.map((a) => {
               const tone = a.onTimePercent === null ? '' : a.onTimePercent >= 90 ? 'ok' : a.onTimePercent >= 80 ? 'due' : 'late';
+              if (!a.measured) return <tr key={a.id}><td><b style={{ fontWeight: 600 }}>{a.name}</b></td><td colSpan={4} className="r dim" style={{ fontSize: 12.5 }}>Not measured</td></tr>;
               return <tr key={a.id}><td><b style={{ fontWeight: 600 }}>{a.name}</b></td><td className="r">{a.replies}</td><td className="r">{a.medianMinutes === null ? '—' : `${Math.round(a.medianMinutes)} min`}</td><td className={`r ${tone}`}>{a.onTimePercent === null ? '—' : `${a.onTimePercent}%`}</td><td className="r">{a.p90Minutes === null ? '—' : `${Math.round(a.p90Minutes)} min`}</td></tr>;
             })}
           </tbody></table>
-          <div className="sub" style={{ padding: '12px 18px', borderTop: '1px solid var(--line)' }}>Measured going forward from what the app sees happen, each against its location’s target.</div>
+          <div className="sub" style={{ padding: '12px 18px', borderTop: '1px solid var(--line)' }}>Instagram does not show who wrote last, so its replies cannot be timed. WhatsApp only. Measured going forward from what the app sees happen, each against its location’s target.</div>
         </div>
       </div>
     </main>

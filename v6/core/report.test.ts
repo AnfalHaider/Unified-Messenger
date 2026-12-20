@@ -119,7 +119,7 @@ test('the report says from when it knows, so a short history is not read as a fu
   const history: History = { 'wa-f': account([day(NOW)], local(2026, 9, 12, 9)) };
   const r = buildReport(history, emptyResponseTimes(), accounts, 30, NOW);
   assert.equal(r.recordingSince, local(2026, 9, 12, 9));
-  assert.equal(r.daysRecorded, 3);
+  assert.equal(r.daysRecorded, 1, 'one day has a record, not the three calendar days since recording began');
 });
 
 test('missed calls per location, day by day', () => {
@@ -174,4 +174,74 @@ test('reply times can reach back before the day records begin, and the report sa
   const r = buildReport(history, times, accounts, 7, NOW);
   assert.equal(r.recordingSince, local(2026, 9, 13, 9));
   assert.equal(r.repliesSince, local(2026, 9, 9));
+});
+
+// ---- Phase 1 (FG1-FG7): which days this PC watched, and what a report may say about the rest
+
+const ago = (n: number, h = 12) => local(2026, 9, 14 - n, h);
+const watched = (n: number, minutes: number, o: Partial<DayRecord> = {}) => day(ago(n), { watchedMinutes: minutes, customersWrote: 10, ...o });
+/** The README's week: -1, -2, -3 recorded; -4, -5, -7 absent; -6 partly (35 min). */
+const gapWeek = (): History => ({ 'wa-f': account([watched(1, 300), watched(2, 240), watched(3, 61), watched(6, 35)]) });
+
+test('A4: a day is recorded at an hour of opening hours watched (exactly 60 is, 59 is not), partly below, not recorded with no record', () => {
+  const r = buildReport(gapWeek(), emptyResponseTimes(), accounts, 7, NOW);
+  const byDay = Object.fromEntries(r.days.map((d) => [d.day, d.state]));
+  assert.deepEqual(byDay, { '2026-09-08': 'partly', '2026-09-09': 'none', '2026-09-10': 'none', '2026-09-11': 'recorded', '2026-09-12': 'recorded', '2026-09-13': 'recorded', '2026-09-14': 'none' });
+  assert.equal(r.daysRecorded, 3);
+  assert.deepEqual(r.coverage.partly, [{ day: '2026-09-08', minutes: 35 }]);
+  assert.deepEqual(r.coverage.notRecorded, ['2026-09-09', '2026-09-10', '2026-09-14']);
+  const edge = buildReport({ 'wa-f': account([watched(1, 60), watched(2, 59)]) }, emptyResponseTimes(), accounts, 7, NOW);
+  assert.deepEqual(edge.days.slice(4, 6).map((d) => d.state), ['partly', 'recorded']);
+});
+
+test('A4: a day nobody watched has no figure, never a 0%', () => {
+  const times = emptyResponseTimes();
+  reply(times, 'wa-f', ago(1), 10);
+  const r = buildReport(gapWeek(), times, accounts, 7, NOW);
+  const gap = r.days.find((d) => d.day === '2026-09-10')!;
+  assert.deepEqual([gap.state, gap.onTimePercent, gap.replies, gap.customersWrote], ['none', null, 0, 0]);
+});
+
+test('A9: the figures cover the recorded days only; a partly recorded day shows its figure and is not counted', () => {
+  const times = emptyResponseTimes();
+  reply(times, 'wa-f', ago(1), 10);   // recorded, within
+  reply(times, 'wa-f', ago(2), 40);   // recorded, late
+  reply(times, 'wa-f', ago(6), 5);    // partly recorded: not counted
+  const r = buildReport(gapWeek(), times, accounts, 7, NOW);
+  assert.deepEqual([r.totals.replies, r.totals.onTimePercent], [2, 50]);
+  assert.equal(r.totals.customersWrote, 30, 'three recorded days of 10, not the partly one');
+  assert.equal(r.days.find((d) => d.day === '2026-09-08')!.replies, 1, 'but the partly day still shows what it measured');
+});
+
+test('A10: arrows only when this and the earlier range were recorded for the same number of days', () => {
+  const unequal = buildReport({ 'wa-f': account([watched(1, 300), watched(2, 300), watched(3, 300), ...[8, 9, 10, 11, 12].map((n) => watched(n, 300))]) }, emptyResponseTimes(), accounts, 7, NOW);
+  assert.deepEqual([unequal.daysRecorded, unequal.coverage.previousRecorded, unequal.coverage.comparable], [3, 5, false]);
+  const equal = buildReport({ 'wa-f': account([watched(1, 300), watched(2, 300), watched(8, 300), watched(9, 300)]) }, emptyResponseTimes(), accounts, 7, NOW);
+  assert.deepEqual([equal.daysRecorded, equal.coverage.previousRecorded, equal.coverage.comparable], [2, 2, true]);
+  const none = buildReport({}, emptyResponseTimes(), accounts, 7, NOW);
+  assert.equal(none.coverage.comparable, false, 'nothing recorded is not comparable with nothing');
+});
+
+test('A11/FG5: Today counts today so far, even when partly recorded, and never a reply measured before 6.4', () => {
+  const history: History = { 'wa-f': account([watched(0, 20, { customersWrote: 4 })]) };
+  const times = emptyResponseTimes();
+  (times.samples['wa-f'] ??= []).push({ answeredAt: NOW - HOUR, minutes: 8, inHours: true }, { answeredAt: NOW - 2 * HOUR, minutes: 99 });
+  const today = buildReport(history, times, accounts, 1, NOW);
+  assert.deepEqual([today.totals.customersWrote, today.totals.replies, today.totals.medianMinutes], [4, 1, 8]);
+  const week = buildReport({ 'wa-f': account([watched(0, 300, { customersWrote: 4 })]) }, times, accounts, 7, NOW);
+  assert.equal(week.totals.replies, 2, 'the seven days keep the old measurement, labelled');
+  assert.deepEqual(week.coverage.measuredBefore64, [{ day: '2026-09-14', replies: 1 }]);
+});
+
+test('A12/FG6: an Instagram account is not measured, and says so rather than showing 0 replies', () => {
+  const ig: ReportAccount[] = [...accounts, { id: 'ig-x', name: 'X Instagram', location: 'F', targetMinutes: 15, channel: 'instagram' }];
+  const r = buildReport(gapWeek(), emptyResponseTimes(), ig, 7, NOW);
+  assert.equal(r.byAccount.find((a) => a.id === 'ig-x')!.measured, false);
+  assert.equal(r.byAccount.find((a) => a.id === 'wa-f')!.measured, true);
+});
+
+test('a record written before 6.4 does not say how long it watched: counted as recorded, with no minutes to show', () => {
+  const r = buildReport({ 'wa-f': account([day(ago(1))]) }, emptyResponseTimes(), accounts, 7, NOW);
+  const d = r.days.find((x) => x.day === '2026-09-13')!;
+  assert.deepEqual([d.state, d.watchedMinutes], ['recorded', null]);
 });

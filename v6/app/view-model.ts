@@ -57,6 +57,16 @@ export interface ReportRange {
   summary: string;
   /** Said when the app has recorded fewer days than the range covers, so a short history is not read as a full one. */
   coverage: string | null;
+  /** The bold start of the coverage sentence on the Reports bar, "Recorded 3 of 7 days"; the rest follows it. */
+  coverageLead: string | null;
+  /** The same sentence as the support report carries, one place's words for what this PC covers (FG14). */
+  coverageFull: string;
+  /** What is timed and what is not, for the Reply times tab. */
+  replyCoverage: string;
+  /** Per day: Recorded, Partly recorded ("35 min") or Not recorded, with a word for the chart's tooltip. */
+  dayStates: { state: 'recorded' | 'partly' | 'none'; label: string }[];
+  /** Set when this range was not recorded for as many days as the one before: no arrows, and this sentence instead. */
+  notComparable: string | null;
   facts: Figure[];
   /** One label per day, blank where the axis would crowd. */
   dayLabels: string[];
@@ -982,27 +992,85 @@ function change(now: number | null, before: number | null, unit: 'points' | 'per
   return pct === 0 ? 'Same as the period before' : `${Math.abs(pct)}% ${pct > 0 ? up : down}`;
 }
 
-function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: number, calls: CallRow[]): ReportRange {
+/** What a report's coverage sentence says about the accounts and opening hours it covers. */
+interface CoverageWords { accounts: string; hours: string }
+
+const clockWord = (minutes: number) => {
+  const h = Math.floor(minutes / 60) % 24, m = minutes % 60;
+  return `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`;
+};
+
+/** "11 am to 9 pm" when every location in scope opens and closes alike, "each location's own" when they differ, none when unset. */
+function coverageWords(config: Config, accounts: { location: string }[], scope: string | null): CoverageWords {
+  const windows = new Set(accounts.map((a) => {
+    const hours = hoursFor(config, a.location);
+    return hours?.enabled && !hours.week?.length ? `${clockWord(hours.openMinutes)} to ${clockWord(hours.closeMinutes)}` : hours?.enabled ? 'own' : 'none';
+  }));
+  const only = windows.size === 1 ? [...windows][0] : null;
+  const hours = only === 'none' ? 'not set, so every hour counts' : only && only !== 'own' ? only : 'each location’s own';
+  const n = accounts.length;
+  return { hours, accounts: scope ? `${plainCount(n, 'account')} in ${scope}` : n === 1 ? '1 account' : `All ${n} accounts` };
+}
+
+/** "Wednesday and Thursday were not recorded, and Monday and Friday only in part, so this is not the whole week." */
+function gapSentence(cov: Report['coverage'], span: number, fullDay: (k: string) => string): string {
+  const names = (keys: string[]) => (keys.length > 1 ? `${keys.slice(0, -1).map(fullDay).join(', ')} and ${fullDay(keys.at(-1)!)}` : fullDay(keys[0]));
+  const none = cov.notRecorded, partly = cov.partly.map((d) => d.day);
+  const whole = span === 7 ? 'week' : 'range';
+  if (span > 7) return `${plainCount(none.length, 'day')} ${none.length === 1 ? 'was' : 'were'} not recorded and ${plainCount(partly.length, 'day')} only in part, so this is not the whole ${whole}.`;
+  return [none.length ? `${names(none)} ${none.length === 1 ? 'was' : 'were'} not recorded` : '', partly.length ? `${none.length ? 'and ' : ''}${names(partly)} only in part` : '']
+    .filter(Boolean).join(', ').replace(', and ', ', and ') + `, so this is not the whole ${whole}.`;
+}
+
+function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: number, calls: CallRow[], words: CoverageWords): ReportRange {
   const unanswered = calls.filter((c) => c.returnedAt === null).length;
   const label = RANGE_LABELS[key];
   const { totals: t, previous: p } = report;
   const span = report.days.length;
-  const hadBefore = p.replies > 0 || p.customersWrote > 0;
+  const cov = report.coverage;
+  const hadBefore = (p.replies > 0 || p.customersWrote > 0) && cov.comparable;
+  const dayWord = (k: string) => new Date(dayDate(k)).toLocaleDateString('en-GB', { weekday: 'short' });
+  const fullDay = (k: string) => new Date(dayDate(k)).toLocaleDateString('en-GB', { weekday: 'long' });
+  const list = (keys: string[]) => (span <= 7 ? keys.map(dayWord).join(', ') : plainCount(keys.length, 'day'));
+  const before = key === 'today' ? 'yesterday' : key === 'week' ? 'last week' : 'the month before';
+  const notComparable = !cov.comparable && report.hasData
+    ? (span === 1 ? 'Today so far, not compared with yesterday' : `Not comparable with ${before}: recorded ${cov.previousRecorded} of ${span} days`) : null;
+  const partsOfDay = cov.partly.map((d) => `${dayWord(d.day)}${d.minutes === null ? '' : ` ${d.minutes} min`}`);
+  const coverageLead = !report.hasData ? null : span === 1
+    ? (cov.recorded.length ? 'Today is recorded' : cov.partly.length ? `Today so far: ${cov.partly[0].minutes ?? 0} min of opening hours watched` : 'Today is not recorded yet')
+    : `Recorded ${cov.recorded.length} of ${span} days`;
+  const coverageFull = !report.hasData ? 'Nothing has been recorded yet. Reports fill in as the app reads.'
+    : span === 1 ? `${coverageLead} on this PC. ${words.accounts}, opening hours ${words.hours}.`
+      : [`${coverageLead} on this PC${cov.recorded.length && span <= 7 ? `: ${list(cov.recorded)}` : ''}.`,
+        cov.partly.length ? `Partly: ${span <= 7 ? partsOfDay.join(', ') : plainCount(cov.partly.length, 'day')}.` : '',
+        cov.notRecorded.length ? `Not recorded: ${list(cov.notRecorded)}.` : '',
+        `${words.accounts}, opening hours ${words.hours}.`].filter(Boolean).join(' ');
+  const old64 = cov.measuredBefore64.map((d) => `${plainCount(d.replies, 'reply', 'replies')} on ${dayWord(d.day)}`).join(', ');
+  const replyCoverage = !report.hasData ? coverageFull
+    : `${coverageLead}${span <= 7 && cov.recorded.length ? `: ${list(cov.recorded)}` : ''}. Timed in opening hours (${words.hours}), closing messages such as “ok thanks” not counted.${old64 ? ` ${old64} ${cov.measuredBefore64.length === 1 && cov.measuredBefore64[0].replies === 1 ? 'was' : 'were'} measured before 6.4 by the old rule (wall-clock minutes, closers counted), kept and not in Today.` : ''}`;
+  const dayStates = report.days.map((d) => ({
+    state: d.state,
+    label: d.state === 'recorded' ? 'Recorded' : d.state === 'partly' ? `Partly recorded${d.watchedMinutes === null ? '' : `, ${d.watchedMinutes} min`}` : 'Not recorded',
+  }));
 
   const earlierReplies = report.repliesSince !== null && report.recordingSince !== null && dayKey(report.repliesSince) < dayKey(report.recordingSince);
   const coverage = report.recordingSince === null && report.repliesSince === null
     ? 'Nothing has been recorded yet. Reports fill in as the app reads.'
-    : report.recordingSince !== null && report.daysRecorded < span
-      ? `Customers, backlog and calls are recorded from ${shortDate(report.recordingSince)}, so they cover ${report.daysRecorded} of ${span} day${span === 1 ? '' : 's'}${earlierReplies ? `; reply times go back to ${shortDate(report.repliesSince!)}` : ''}.`
+    : span > 1 && (cov.recorded.length < span)
+      ? `${coverageFull}${earlierReplies ? ` Reply times go back to ${shortDate(report.repliesSince!)}.` : ''}`
       : null;
 
   const located = report.byLocation.filter((l) => l.onTimePercent !== null);
   const lowest = located.length > 1 ? [...located].sort((a, b) => (a.onTimePercent ?? 0) - (b.onTimePercent ?? 0))[0] : null;
+  const partial = span > 1 && cov.recorded.length < span;
   const headline = !report.hasData ? `${label}: nothing recorded yet`
+    : span > 1 && cov.recorded.length === 0 ? `${label}: no day was recorded in full`
     : t.onTimePercent !== null ? `${label}: ${t.onTimePercent}% answered on time`
       : `${label}: ${t.customersWrote} customer${t.customersWrote === 1 ? '' : 's'} wrote, no replies measured yet`;
   const summary = !report.hasData ? 'Figures appear here as the app reads each account.'
     : [
+      partial && cov.recorded.length ? `Of the ${cov.recorded.length} recorded day${cov.recorded.length === 1 ? '' : 's'}${t.onTimePercent === null ? '' : `, ${t.onTimePercent}% of first replies were within target`}.` : '',
+      partial ? gapSentence(cov, span, fullDay) : '',
       t.medianMinutes !== null ? `Median first reply ${Math.round(t.medianMinutes)} minutes across ${t.replies} repl${t.replies === 1 ? 'y' : 'ies'}.` : '',
       lowest ? `Lowest: ${lowest.name} at ${lowest.onTimePercent}%.` : '',
       hadBefore ? change(t.onTimePercent, p.onTimePercent, 'points', 'up on the period before', 'down on the period before') + '.' : '',
@@ -1011,12 +1079,12 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
   const onTimeTone: Tone = t.onTimePercent === null ? 'neutral' : t.onTimePercent >= 90 ? 'ok' : t.onTimePercent >= 80 ? 'due' : 'late';
   const facts: Figure[] = [
     { label: 'Answered on time', value: t.onTimePercent === null ? '—' : String(t.onTimePercent), unit: '%', tone: onTimeTone,
-      note: (hadBefore && change(t.onTimePercent, p.onTimePercent, 'points', 'up', 'down')) || `Within the ${target}-minute target` },
+      note: (hadBefore && change(t.onTimePercent, p.onTimePercent, 'points', 'up', 'down')) || (partial && cov.recorded.length ? `of the ${cov.recorded.length} recorded day${cov.recorded.length === 1 ? '' : 's'}` : span === 1 && t.onTimePercent === null ? 'None yet' : `Within the ${target}-minute target`) },
     { label: 'Median first reply', value: t.medianMinutes === null ? '—' : String(Math.round(t.medianMinutes)), unit: 'min',
       tone: t.medianMinutes === null ? 'neutral' : t.medianMinutes <= target ? 'ok' : 'late',
-      note: t.replies ? `${t.replies} repl${t.replies === 1 ? 'y' : 'ies'} measured` : 'No replies measured yet' },
+      note: t.replies ? `${t.replies} repl${t.replies === 1 ? 'y' : 'ies'} measured${partial && span <= 7 ? ' in opening hours' : ''}` : span === 1 ? 'None yet' : 'No replies measured yet' },
     { label: 'Customers who wrote', value: t.customersWrote.toLocaleString('en-GB'), unit: '', tone: 'neutral',
-      note: (hadBefore && change(t.customersWrote, p.customersWrote, 'percent', 'more', 'fewer')) || 'Each counted once a day',
+      note: (hadBefore && change(t.customersWrote, p.customersWrote, 'percent', 'more', 'fewer')) || notComparable || 'Each counted once a day',
       trend: span > 1 ? report.days.map((d) => d.customersWrote) : undefined },
     { label: 'Waiting over a day', value: t.waitingOverADay === null ? '—' : String(t.waitingOverADay), unit: '',
       tone: t.waitingOverADay ? 'late' : 'neutral', note: 'At the latest morning read' },
@@ -1031,7 +1099,7 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
     if (span <= 7) return new Date(at).toLocaleDateString('en-GB', { weekday: 'short' });
     return i % 7 === (span - 1) % 7 ? shortDate(at) : '';
   });
-  return { label, report, headline, summary, coverage, facts, dayLabels };
+  return { label, report, headline, summary, coverage, coverageLead, coverageFull, replyCoverage, dayStates, notComparable, facts, dayLabels };
 }
 
 function reportsFor(config: Config, snapshots: Snapshots, times: ResponseTimes, judge: Judge, ctx: Context, live: string[]): ReportsView {
@@ -1061,10 +1129,11 @@ function reportsFor(config: Config, snapshots: Snapshots, times: ResponseTimes, 
     });
 
   const target = config.settings.slaMinutes;
+  const words = coverageWords(config, accounts, scope);
   const range = (key: keyof typeof RANGE_LABELS, days: number) =>
-    reportRange(key, buildReport(history, times, accounts, days, now), target, callsFor(days));
+    reportRange(key, buildReport(history, times, accounts, days, now), target, callsFor(days), words);
   const week = (which: 'this' | 'last') =>
-    weeklyDoc(which, buildReport(history, times, accounts, 7, weekEnding(now, which)), target, callsFor(7, weekEnding(now, which)));
+    weeklyDoc(which, buildReport(history, times, accounts, 7, weekEnding(now, which)), target, callsFor(7, weekEnding(now, which)), words);
   return {
     ranges: { today: range('today', 1), week: range('week', 7), month: range('month', 30) },
     weekly: { this: week('this'), last: week('last') },
@@ -1080,7 +1149,7 @@ export const inScope = (location: string, scope: string | null) => !scope || (lo
 /** The accounts a report covers, with each one's target. Shared by the screen and the exports. */
 export const reportAccounts = (config: Config, scope: string | null = null) =>
   readableAccounts(config).filter((a) => inScope(a.location, scope))
-    .map((a) => ({ id: a.id, name: a.name, location: a.location, targetMinutes: targetFor(config, a) }));
+    .map((a) => ({ id: a.id, name: a.name, location: a.location, targetMinutes: targetFor(config, a), channel: a.channel }));
 
 const pointsOn = (diff: number, when: string) =>
   diff === 0 ? `the same as ${when}` : `${Math.abs(diff)} point${Math.abs(diff) === 1 ? '' : 's'} ${diff > 0 ? 'up' : 'down'} on ${when}`;
@@ -1088,8 +1157,8 @@ const pointsOnWeekBefore = (diff: number) => pointsOn(diff, 'the week before');
 
 const plainCount =(n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 
-function weeklyDoc(which: 'this' | 'last', report: Report, target: number, calls: CallRow[]): WeeklyDoc {
-  const base = reportRange('week', report, target, calls);
+function weeklyDoc(which: 'this' | 'last', report: Report, target: number, calls: CallRow[], words: CoverageWords): WeeklyDoc {
+  const base = reportRange('week', report, target, calls, words);
   const notReturned = calls.filter((c) => c.returnedAt === null).length;
   const { totals: t, previous: p } = report;
   const first = dayDate(report.days[0].day), last = dayDate(report.days.at(-1)!.day);

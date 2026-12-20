@@ -18,7 +18,7 @@ import {
   newPageHealth, nextDueAt, onLoaded, onLoadFailed, onQuit, onRead, onRenderGone, onSleep, onWake, pageHealthConfig, pageStatus, tick as pageTick,
   type PageHealth, type PageStatus, type Step as PageStep,
 } from '../core/page-health.ts';
-import { CHANNELS, emptyConfig, OPACITY_MAX, OPACITY_MIN, parseConfig, type Account, type Config } from '../core/config.ts';
+import { CHANNELS, emptyConfig, hoursFor, OPACITY_MAX, OPACITY_MIN, parseConfig, type Account, type Config } from '../core/config.ts';
 import { clear, markHandled, markNotCustomer, pruneExpired, snooze, type Overrides } from '../core/awaiting-overrides.ts';
 import { emptyResponseTimes, pruneResponseTimes, type ResponseTimes } from '../core/response-times.ts';
 import { accountsToSleep, dueForRead, readableAccounts } from '../core/schedule.ts';
@@ -567,13 +567,13 @@ async function readAccount(a: Account, reason: string) {
     if (entries.length) {
       const prior = snapshots[a.id]?.chats;
       // The cap travels as the page reported it: the cap, null for reached-the-end, absent when it said nothing.
-      recordRead(snapshots, times, a.id, entries, now, now, capped);
+      recordRead(snapshots, times, a.id, entries, now, now, capped, hoursFor(config, a.location));
       // The day's record, by the same waiting rule as the line: overrides and the closed-chat setting apply.
       // A history file edited into a strange shape costs the day's record, never the read or the reader's health.
       try {
         const judge = judgeFor(config, overrides, now);
         recordHistory(history, a.id, prior, snapshots[a.id].chats, {
-          now, samples: times.samples[a.id] ?? [], targetMinutes: targetFor(config, a),
+          now, samples: times.samples[a.id] ?? [], targetMinutes: targetFor(config, a), hours: hoursFor(config, a.location),
           waitingOverADay: awaitingChats(snapshots, a.id, judge).filter((c) => c.lastActivity < now - DAY_MS).length,
         });
       } catch (e) {

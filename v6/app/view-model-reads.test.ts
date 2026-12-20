@@ -235,3 +235,52 @@ test('every account read, nobody counted, but a thread was opened on the phone: 
   assert.equal(state.lines.All.caught?.title, 'Not all caught up');
   assert.match(state.lines.All.caught!.note, /1 Instagram thread was opened on the phone\. Whether it was answered is not known\./);
 });
+
+// ---- Reports after a gap (B13–B16)
+
+import type { DayRecord, History } from '../core/history.ts';
+const dayRec = (daysAgo: number, watched: number | undefined, o: Partial<DayRecord> = {}): DayRecord => ({
+  day: `2026-12-${String(11 - daysAgo).padStart(2, '0')}`, customersWrote: 10, wroteByHour: Array(24).fill(0), replies: 0, medianReplyMinutes: null,
+  repliesWithinTarget: 0, targetMinutes: 15, waitingOverADay: null, waitingOverADayAtFirstRead: null, reopened: 0, missedCalls: 0,
+  ...(watched === undefined ? {} : { watchedMinutes: watched }), ...o,
+} as DayRecord);
+const reportsState = (history: History, times = emptyResponseTimes()) => {
+  const s: Snapshots = { f11: { capturedAt: NOW - 10_000, chats: [] }, dha: { capturedAt: NOW - 10_000, chats: [] } };
+  const c = ctx({ f11: facts({ firstReadAt: NOW - 10_000 }), dha: facts({ firstReadAt: NOW - 10_000 }) }, { route: 'reports', history });
+  return buildUiState(config, s, times, {}, c).reports!;
+};
+const hist = (days: DayRecord[]): History => ({ f11: { watchStart: NOW - 30 * DAY, days, seen: {} } });
+
+test('B13–B14: the seven days after a gap say which were recorded, and the sentence agrees with the chart', () => {
+  // Fri 11 is today; Thu 10 and Wed 9 not recorded; Tue 8 recorded; Mon 7 partly (35 min); Sun 6 and Sat 5 recorded.
+  const view = reportsState(hist([dayRec(6, 300), dayRec(5, 300), dayRec(4, 35), dayRec(3, 300), dayRec(0, 20)]));
+  const week = view.ranges.week;
+  assert.deepEqual(week.dayStates.map((d) => d.state), ['recorded', 'recorded', 'partly', 'recorded', 'none', 'none', 'partly']);
+  assert.equal(week.coverageLead, 'Recorded 3 of 7 days');
+  assert.match(week.coverageFull, /^Recorded 3 of 7 days on this PC: Sat, Sun, Tue\. Partly: Mon 35 min, Fri 20 min\. Not recorded: Wed, Thu\. All 2 accounts, opening hours /);
+  assert.match(week.summary, /Of the 3 recorded days/);
+  assert.match(week.summary, /Wednesday and Thursday were not recorded, and Monday and Friday only in part, so this is not the whole week\./);
+  assert.equal(week.report.daysRecorded, 3);
+  assert.deepEqual(week.dayStates.filter((d) => d.state === 'recorded').length, week.report.coverage.recorded.length, 'sentence and chart count the same days');
+});
+
+test('B15: no arrow without equal coverage, and the sentence says how many days the earlier range had', () => {
+  const prev = [7, 8, 9, 10, 11].map((n) => { const d = new Date(2026, 11, 11 - n); return dayRec(0, 300, { day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, customersWrote: 20 }); });
+  const view = reportsState(hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300), ...prev]));
+  const customers = view.ranges.week.facts.find((f) => f.label === 'Customers who wrote')!;
+  assert.equal(customers.note, 'Not comparable with last week: recorded 5 of 7 days');
+  assert.equal(view.ranges.week.notComparable, 'Not comparable with last week: recorded 5 of 7 days');
+  const same = reportsState(hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300), dayRec(0, 300), ...prev.slice(0, 4)]));
+  assert.equal(same.ranges.week.notComparable, null, 'with four recorded days either side, the comparison is allowed');
+});
+
+test('B16: Reply times says it counts opening hours, leaves out closing messages, and names the replies measured before 6.4', () => {
+  const times = emptyResponseTimes();
+  (times.samples.f11 ??= []).push({ answeredAt: local(2026, 12, 5, 13), minutes: 40 }, { answeredAt: local(2026, 12, 5, 14), minutes: 5 });
+  const view = reportsState(hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300)]), times);
+  const text = view.ranges.week.replyCoverage;
+  assert.match(text, /Timed in opening hours \(.+\), closing messages such as “ok thanks” not counted\./);
+  assert.match(text, /2 replies on Sat were measured before 6\.4 by the old rule \(wall-clock minutes, closers counted\), kept and not in Today\./);
+  const today = view.ranges.today.report.totals;
+  assert.equal(today.replies, 0, 'and none of them is in Today');
+});

@@ -212,8 +212,10 @@ function spreadLabels(ys: (number | null)[], gap: number): (number | undefined)[
 }
 
 /** Lines over time against an optional goal. Series differ by dash and an end label, not colour. */
-export function LineChart({ series, labels, min = 0, max = 100, ticks, unit = '', target, targetLabel = '', width = 700, height = 250 }: {
+export function LineChart({ series, labels, min = 0, max = 100, ticks, unit = '', target, targetLabel = '', width = 700, height = 250, states }: {
   series: Series[]; labels: string[]; min?: number; max?: number; ticks: number[]; unit?: string; target?: number; targetLabel?: string; width?: number; height?: number;
+  /** One per label: a day this PC watched in full, only in part (hatched), or not at all (dimmed, no figure). Ink only, never a lateness colour. */
+  states?: { state: 'recorded' | 'partly' | 'none'; label: string }[];
 }) {
   const pl = 38, pr = 110, pt = 14, pb = 28;
   const x = (i: number) => pl + (i * (width - pl - pr)) / Math.max(1, labels.length - 1);
@@ -222,6 +224,14 @@ export function LineChart({ series, labels, min = 0, max = 100, ticks, unit = ''
   const labelYs = spreadLabels(series.map((s) => { const last = runs(s.values).at(-1); return last ? y(last.values.at(-1)!) : null; }), 14);
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label={series.map((s) => s.label).join(', ')}>
+      {states && (
+        <g>
+          <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--ink)" strokeOpacity="0.22" strokeWidth="1.4" /></pattern></defs>
+          {states.map((d, i) => d.state !== 'recorded' && (
+            <rect key={i} x={x(i) - (x(1) - x(0)) / 2} y={pt} width={x(1) - x(0)} height={height - pt - pb} fill={d.state === 'partly' ? 'url(#hatch)' : 'var(--ink)'} fillOpacity={d.state === 'partly' ? 1 : 0.05}><title>{d.label}</title></rect>
+          ))}
+        </g>
+      )}
       {ticks.map((t) => (
         <g key={t}>
           <line x1={pl} x2={width - pr} y1={y(t)} y2={y(t)} stroke="var(--line)" />

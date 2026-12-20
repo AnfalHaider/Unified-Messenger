@@ -152,3 +152,39 @@ test('a chat whose direction is unknown is not counted as a customer who wrote',
   recordHistory(history, 'acct', undefined, [chat('known'), chat('unknown', { lastMessageFromMe: null, awaiting: false })], ctx());
   assert.equal(today(history).customersWrote, 1, 'only the chat the customer wrote last is counted');
 });
+
+// ---- Phase 1 (FG1): watched minutes per day, in opening hours
+
+import { RECORDED_DAY_MINUTES, WATCH_GAP_MS } from './history.ts';
+test('a short stretch between reads is watched, split over the day it falls in and counted in opening hours only', () => {
+  const hours = { enabled: true, openMinutes: 9 * 60, closeMinutes: 17 * 60, workingDays: [0, 1, 2, 3, 4, 5, 6] };
+  const h: History = {};
+  const at = (hh: number, mm = 0) => new Date(2026, 7, 10, hh, mm).getTime();
+  const ctx = (now: number) => ({ now, samples: [], targetMinutes: 15, waitingOverADay: 0, hours });
+  recordHistory(h, 'a', undefined, [], ctx(at(8, 50)));
+  recordHistory(h, 'a', [], [], ctx(at(9, 5)));      // 8:50 to 9:05: only 9:00 to 9:05 is opening hours; 15 min is over the gap limit? no, exactly 15 > 10, so nothing
+  assert.equal(h.a.days[0].watchedMinutes, 0, 'a stretch longer than the gap limit is nobody\'s time');
+  recordHistory(h, 'a', [], [], ctx(at(9, 10)));
+  recordHistory(h, 'a', [], [], ctx(at(9, 18)));
+  assert.equal(h.a.days[0].watchedMinutes, 5 + 8, '9:05 to 9:10 and 9:10 to 9:18');
+  assert.ok(WATCH_GAP_MS === 10 * 60_000 && RECORDED_DAY_MINUTES === 60);
+});
+
+test('a day with no opening hours counts every minute; one read alone watches nothing', () => {
+  const h: History = {};
+  const t = new Date(2026, 7, 10, 20, 0).getTime();
+  recordHistory(h, 'a', undefined, [], { now: t, samples: [], targetMinutes: 15, waitingOverADay: 0 });
+  assert.equal(h.a.days[0].watchedMinutes, 0);
+  recordHistory(h, 'a', [], [], { now: t + 5 * 60_000, samples: [], targetMinutes: 15, waitingOverADay: 0 });
+  assert.equal(h.a.days[0].watchedMinutes, 5);
+});
+
+test('a stretch over midnight is split between the two days', () => {
+  const h: History = {};
+  const t = new Date(2026, 7, 10, 23, 55).getTime();
+  const c = (now: number) => ({ now, samples: [], targetMinutes: 15, waitingOverADay: 0 });
+  recordHistory(h, 'a', undefined, [], c(t));
+  recordHistory(h, 'a', [], [], c(t + 8 * 60_000));
+  const by = Object.fromEntries(h.a.days.map((d) => [d.day, d.watchedMinutes]));
+  assert.deepEqual(by, { '2026-08-10': 5, '2026-08-11': 3 });
+});

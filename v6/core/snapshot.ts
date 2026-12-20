@@ -3,6 +3,7 @@
 // route through isAwaiting, which is what stops a count and its own list disagreeing.
 import type { ChatEntry } from './chat-entry.ts';
 import { isSuppressed, type Override, type Overrides } from './awaiting-overrides.ts';
+import type { BusinessHours } from './business-hours.ts';
 import { classify, type ReplyNeedVerdict } from './reply-need.ts';
 import { observe, type ResponseTimes } from './response-times.ts';
 import type { ReadCap } from './read-cap.ts';
@@ -59,14 +60,17 @@ export function notCustomerWhy(account: string, chat: ChatEntry, judge: Judge): 
 }
 
 /** Stores a fresh read and feeds response times the post-sticky state, so they measure real transitions. */
-export function recordRead(snapshots: Snapshots, times: ResponseTimes, account: string, incoming: ChatEntry[], capturedAt: number, now = capturedAt, capped?: ReadCap | null) {
+export function recordRead(snapshots: Snapshots, times: ResponseTimes, account: string, incoming: ChatEntry[], capturedAt: number, now = capturedAt, capped?: ReadCap | null, hours: BusinessHours | null = null) {
   const id = account.trim();
   if (!id) return;
   const chats = keepAwaitingUntilReplied(snapshots[id]?.chats, incoming, now, snapshots[id]?.capturedAt);
   // The cap belongs to this read alone: it is stored as the page reported it, and left absent when the page said
   // nothing, so a cap never outlives the read that saw it and nothing is guessed from a count.
   snapshots[id] = capped === undefined ? { capturedAt, chats } : { capturedAt, chats, capped };
-  for (const c of chats) observe(times, id, c.conversationKey, c.awaiting, c.lastMessageFromMe, c.lastActivity, now);
+  for (const c of chats) {
+    const closer = c.awaiting && !classify({ preview: c.preview, hasLastMessage: c.hasLastMessage, type: c.lastMessageType, waitingForMs: 0, fromMe: false, callOutcome: c.lastCallOutcome }).needsReply;
+    observe(times, id, c.conversationKey, c.awaiting, c.lastMessageFromMe, c.lastActivity, now, { hours, closer });
+  }
 }
 
 /** Opening a chat clears its unread marker but is not a reply. Only a read showing our message last clears

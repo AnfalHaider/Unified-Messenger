@@ -59,7 +59,7 @@ test('reads feed response times from the post-sticky state', () => {
   times.watchStart.inst = NOW - DAY;
   recordRead(s, times, 'inst', [chat('c', { awaiting: true, lastActivity: NOW - HOUR })], NOW - HOUR);
   recordRead(s, times, 'inst', [chat('c', { lastMessageFromMe: true, lastActivity: NOW })], NOW);
-  assert.deepEqual(times.samples.inst, [{ answeredAt: NOW, minutes: 60 }]);
+  assert.deepEqual(times.samples.inst, [{ answeredAt: NOW, minutes: 60, inHours: true }]);
 });
 
 // ---- Windowed counts and the digest
@@ -342,4 +342,30 @@ test('the verdict\'s age round-trips a save and load; a snapshot with no age cou
   assert.equal(isOpenedOnPhone(old.inst.chats[0], NOW), false);
   readAt(old, t0 + HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
   assert.equal(old.inst.chats[0].carriedFrom, t0);
+});
+
+// ---- FG5/FG6: new samples are timed in opening hours, and a closing message never starts the clock
+
+const hours9to5 = { enabled: true, openMinutes: 9 * 60, closeMinutes: 17 * 60, workingDays: [0, 1, 2, 3, 4, 5, 6] };
+
+test('a new sample counts only the minutes inside opening hours, and says so (FG5)', () => {
+  const s: Snapshots = {}, times = emptyResponseTimes();
+  const evening = new Date(2026, 7, 9, 16, 30).getTime(), morning = new Date(2026, 7, 10, 9, 20).getTime();
+  times.watchStart.inst = evening - DAY;
+  recordRead(s, times, 'inst', [chat('c', { awaiting: true, lastActivity: evening })], evening, evening, undefined, hours9to5);
+  recordRead(s, times, 'inst', [chat('c', { lastMessageFromMe: true, lastActivity: morning })], morning, morning, undefined, hours9to5);
+  assert.equal(times.samples.inst[0].minutes, 30 + 20, '16:30 to 17:00 and 09:00 to 09:20, not sixteen hours');
+  assert.equal(times.samples.inst[0].inHours, true);
+});
+
+test('"ok thanks" is not a question: it never starts the clock (FG6)', () => {
+  const s: Snapshots = {}, times = emptyResponseTimes();
+  times.watchStart.inst = NOW - DAY;
+  recordRead(s, times, 'inst', [chat('c', { awaiting: true, preview: 'ok thanks', lastActivity: NOW - HOUR })], NOW - HOUR);
+  recordRead(s, times, 'inst', [chat('c', { lastMessageFromMe: true, lastActivity: NOW })], NOW);
+  assert.equal(times.samples.inst ?? undefined, undefined, 'no sample, so no reply time for a thank-you');
+  const t2 = emptyResponseTimes();
+  t2.watchStart.inst = NOW - DAY;
+  recordRead({}, t2, 'inst', [chat('c', { awaiting: true, preview: 'Can I move my 5pm?', lastActivity: NOW - HOUR })], NOW - HOUR);
+  assert.deepEqual(t2.pending.inst, { c: NOW - HOUR }, 'a real question does start it');
 });
