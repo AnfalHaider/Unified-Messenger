@@ -2,7 +2,7 @@
 // to read, what counts as waiting and when to sleep an account lives in core/; how a channel is read lives in
 // channels/. This file only carries both out, and hands the screens a finished view model so no figure is
 // computed twice.
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeTheme, Notification, safeStorage, session, shell, Tray, WebContentsView } from 'electron';
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeTheme, Notification, powerMonitor, safeStorage, session, shell, Tray, WebContentsView } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { release, totalmem } from 'node:os';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -44,8 +44,8 @@ import { Updater } from './update.ts';
 import { answerFrom, answerQuestion, buildFacts } from '../core/assistant-summary.ts';
 import { parseDrafts, replyPrompt, type ChatLine } from '../core/assistant-reply.ts';
 import { loadJson, saveJson } from './store.ts';
-import { directionNotReady, loadStep, type LoadState } from '../core/read-state.ts';
-import { ACCOUNT_ROUTES, buildUiState, judgeFor, readViews, reportAccounts, targetFor, waitingQueue, type ReadFacts, type Route } from './view-model.ts';
+import { directionNotReady, loadStep, wakeSettled, type LoadState } from '../core/read-state.ts';
+import { ACCOUNT_ROUTES, buildUiState, judgeFor, readViews, reportAccounts, supportCoverage, targetFor, waitingQueue, type ReadFacts, type Route } from './view-model.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -269,6 +269,12 @@ const lastReadAt: Record<string, number> = {};
 const lastUsedAt: Record<string, number> = {};
 /** What the previous read of this account saw, so a lost login can say what happened just before it. */
 const lastRead: Record<string, { chats: number; awaiting: number; at: number; capped?: ReadCap | null }> = {};
+/** When the PC last woke from sleep, or null. Until the wake wait is over a read that finds the page not ready is not a failure (LC6). */
+let wokeAt: number | null = null;
+/** Chats the last read of each account handed over without saying who wrote last. Counts only; for the support report. */
+const unknownCounts: Record<string, number> = {};
+/** The words the support report uses for a read that is only first figures. */
+const loadingWords = (ls: LoadState | undefined): 'first figures' | 'from the saved list' | null => (!ls ? null : !ls.fromStore ? 'from the saved list' : ls.settled ? null : 'first figures');
 /** Accounts whose last read found a sign-in screen. Their figures are hidden on screen, never guessed. */
 const signedOut = new Set<string>();
 /**
@@ -597,7 +603,7 @@ async function readAccount(a: Account, reason: string) {
       // A store that has not said who wrote last in half the chats it handed over (and at least ten of them) is not ready:
       // the same clock as an unbuilt store, so after N minutes it is a failure. Below that the reader is working.
       if (unknownDirection !== undefined && directionNotReady(unknownDirection, entries.length)) {
-        notReadySince[a.id] = { at: notReadySince[a.id]?.at ?? now, kind: 'direction' };
+        if (wakeSettled(wokeAt, now, false)) notReadySince[a.id] = { at: notReadySince[a.id]?.at ?? now, kind: 'direction' };
       } else delete notReadySince[a.id];
       recordHealth(a.channel, true);
       // A read that found chats proves the page works: that ends any page episode (a good load alone does not end a
@@ -606,6 +612,7 @@ async function readAccount(a: Account, reason: string) {
       armPage(a.id);
       const waiting = entries.filter((c) => c.awaiting).length;
       lastRead[a.id] = { chats: entries.length, awaiting: waiting, at: now, capped };
+      if (unknownDirection === undefined) delete unknownCounts[a.id]; else unknownCounts[a.id] = unknownDirection;
       if (wasSignedOut) remember(a, 'signed-in');
       remember(a, 'read', { chats: entries.length, waiting, capped });
       // A read that stopped at the limit says so in the log too, as counts: the limit and what the inbox held (null
@@ -614,7 +621,9 @@ async function readAccount(a: Account, reason: string) {
         ...(stage === 'saved-list' ? { source: 'saved-list' } : {}), ...(capped ? { limit: capped.limit, held: capped.held } : {}),
         // How many chats did not say who wrote last: always a number on a WhatsApp read (0 = measured, none unknown),
         // absent when the channel does not measure it or the page script is older. Counts only.
-        ...(unknownDirection === undefined ? {} : { unknownDirection }) });
+        ...(unknownDirection === undefined ? {} : { unknownDirection }),
+        // Whether the figures of this read are first figures (a store still filling, or a saved list): a flag, never a figure.
+        ...(module.id === 'whatsapp' ? { firstFigures: loadingWords(loadStates.get(a.id)) !== null } : {}) });
       saveJson(FILE.snapshot, snapshots);
       saveJson(FILE.times, times);
       saveJson(FILE.history, history);
@@ -635,7 +644,8 @@ async function readAccount(a: Account, reason: string) {
     // page loads, so an early read legitimately has nothing to give and must not count as a failure.
     if (notReady) {
       // The clock starts at the first not-ready read and runs until a read lands; after N minutes it is a failure.
-      notReadySince[a.id] = { at: notReadySince[a.id]?.at ?? now, kind: 'store' };
+      // Not while the PC is still waking: the page is reconnecting, which is not the reader being broken.
+      if (wakeSettled(wokeAt, now, false)) notReadySince[a.id] = { at: notReadySince[a.id]?.at ?? now, kind: 'store' };
       remember(a, 'not-ready', { stage: stage ?? null });
       log({ event: 'reader-not-ready', account: a.id, channel: a.channel, reason, stage: stage ?? null });
       return;
@@ -1216,6 +1226,8 @@ async function quitNow(reason: string) {
 // ---- start ---------------------------------------------------------------------------------------
 
 app.whenReady().then(async () => {
+  // A wake from sleep restarts every not-ready clock: the first minute and a half after it is nobody's failure (LC6).
+  powerMonitor.on('resume', () => { wokeAt = Date.now(); for (const id of Object.keys(notReadySince)) delete notReadySince[id]; log({ event: 'resume' }); });
   // One theme for everything in the window. nativeTheme drives prefers-color-scheme in every page (so WhatsApp
   // and Instagram follow it), plus menus, scrollbars and form controls; "system" tracks Windows live.
   nativeTheme.themeSource = config.settings.theme;
@@ -1343,11 +1355,14 @@ app.whenReady().then(async () => {
             id: a.id, name: a.name, channel: a.channel, location: a.location,
             awake: views.has(a.id), signedOut: signedOut.has(a.id),
             lastReadAt: last?.at ?? null, chats: last?.chats ?? null, waiting: last?.awaiting ?? null, capped: last?.capped,
+            previousReadAt: beforeStart[a.id] ?? null,
+            loading: loadingWords(loadStates.get(a.id)), unknownDirection: unknownCounts[a.id] ?? null,
             recent: eventsFor(events, a.id).slice(-12).map((e) => e.outcome),
           };
         }),
         modules: [...health.values()].map((m) => ({ id: m.id, name: m.name, ok: m.ok, failed: m.failed, lastError: m.lastError })),
         log: tailOfLog(400),
+        coverage: supportCoverage(config, history, times, snapshots, new Set(Object.keys(firstReadAt)), Date.now()),
       });
       const name = `Unified Messenger report ${new Date().toISOString().slice(0, 10)}.txt`;
       const result = await saveAs(name, { name: 'Text', extensions: ['txt'] }, text);

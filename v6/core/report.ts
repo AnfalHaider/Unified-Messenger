@@ -234,7 +234,7 @@ export function weeklyDue(now: number, lastSavedWeek: string | null): string | n
 }
 
 const CSV_HEADER = ['Date', 'Account', 'Location', 'Customers who wrote', 'First replies', 'Within target',
-  'Median first reply (min)', 'Reopened', 'Missed calls', 'Waiting over a day at first read'];
+  'Median first reply (min)', 'Reopened', 'Missed calls', 'Waiting over a day at first read', 'Day', 'Minutes watched'];
 
 const csvCell = (v: string | number | null) => {
   const text = v === null ? '' : String(v);
@@ -248,6 +248,6 @@ export function reportCsv(history: History, accounts: ReportAccount[], days: num
   const rows = accounts.flatMap((a) => (history[a.id]?.days ?? []).filter((d) => keys.has(d.day)).map((d) => ({ a, d })))
     .sort((x, y) => x.d.day.localeCompare(y.d.day) || x.a.name.localeCompare(y.a.name));
   const lines = [CSV_HEADER, ...rows.map(({ a, d }) => [d.day, a.name, a.location, d.customersWrote, d.replies, d.repliesWithinTarget,
-    d.medianReplyMinutes, d.reopened, d.missedCalls, d.waitingOverADayAtFirstRead])];
+    d.medianReplyMinutes, d.reopened, d.missedCalls, d.waitingOverADayAtFirstRead, dayStateOf([d]).state === 'recorded' ? 'Recorded' : 'Partly recorded', d.watchedMinutes === undefined ? null : Math.round(d.watchedMinutes)])];
   return lines.map((cells) => cells.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }

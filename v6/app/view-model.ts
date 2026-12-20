@@ -1020,6 +1020,30 @@ function coverageWords(config: Config, accounts: { location: string }[], scope: 
   return { hours, accounts: scope ? `${plainCount(n, 'account')} in ${scope}` : n === 1 ? '1 account' : `All ${n} accounts` };
 }
 
+/**
+ * What this PC covers, as lines for the support report (FG14): the same days, hours and counts the Reports sentence is built from,
+ * counts and the owner's own labels only. Says nothing about any other PC.
+ */
+export function supportCoverage(config: Config, history: History, times: ResponseTimes, snapshots: Snapshots, readThisRun: ReadonlySet<string>, now: number): string[] {
+  const accounts = reportAccounts(config);
+  const cov = buildReport(history, times, accounts, 7, now).coverage;
+  const day = (k: string) => new Date(dayDate(k)).toLocaleDateString('en-GB', { weekday: 'short' });
+  const clock = (at: number) => `${new Date(at).toLocaleDateString('en-GB', { weekday: 'short' })} ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+  const readers = readableAccounts(config);
+  const captured = readers.flatMap((a) => (snapshots[a.id] ? [{ name: a.name, at: snapshots[a.id].capturedAt }] : []));
+  const oldest = captured.length ? Math.min(...captured.map((c) => c.at)) : null, newest = captured.length ? Math.max(...captured.map((c) => c.at)) : null;
+  const words = coverageWords(config, accounts, null);
+  const older = cov.measuredBefore64.reduce((n, d) => n + d.replies, 0);
+  const none = config.accounts.length - readers.length;
+  return [
+    `Days: recorded ${cov.recorded.length} (${cov.recorded.map(day).join(', ') || 'none'}) · partly ${cov.partly.length}${cov.partly.length ? ` (${cov.partly.map((d) => `${day(d.day)}${d.minutes === null ? '' : ` ${d.minutes} min`}`).join(', ')})` : ''} · not recorded ${cov.notRecorded.length}${cov.notRecorded.length ? ` (${cov.notRecorded.map(day).join(', ')})` : ''}`,
+    `Accounts: ${readers.length} have a reader, of ${config.accounts.length} · ${readers.filter((a) => readThisRun.has(a.id)).length} read since this start · ${none} have no reader yet`,
+    oldest === null ? 'Oldest read: none yet' : `Oldest read: ${clock(oldest)} (${captured.filter((c) => c.at === oldest).map((c) => c.name).join(', ')}) · newest: ${clock(newest!)}`,
+    `Counted: opening hours ${words.hours} · closing messages excluded · Instagram reply times not measured`,
+    ...(older ? [`Before 6.4: ${older} replies (${cov.measuredBefore64.map((d) => day(d.day)).join(', ')}) measured by the old rule · kept, labelled, not in Today`] : []),
+  ];
+}
+
 /** "Wednesday and Thursday were not recorded, and Monday and Friday only in part, so this is not the whole week." */
 function gapSentence(cov: Report['coverage'], span: number, fullDay: (k: string) => string): string {
   const names = (keys: string[]) => (keys.length > 1 ? `${keys.slice(0, -1).map(fullDay).join(', ')} and ${fullDay(keys.at(-1)!)}` : fullDay(keys[0]));
@@ -1176,7 +1200,8 @@ function weeklyDoc(which: 'this' | 'last', report: Report, target: number, calls
   const title = `${which === 'this' ? 'This week so far' : 'Week of'}${which === 'this' ? ':' : ''} ${from} to ${to}`;
 
   const located = report.byLocation.filter((l) => l.onTimePercent !== null).sort((a, b) => (b.onTimePercent ?? 0) - (a.onTimePercent ?? 0));
-  const hadBefore = p.replies > 0;
+  // Only against a week recorded for as many days; otherwise the week says it is not comparable, never an arrow.
+  const hadBefore = p.replies > 0 && report.coverage.comparable;
   const locationsWithAccounts = report.byLocation.length;
 
   const lede = !report.hasData ? 'Nothing was recorded for this week.'
@@ -1202,13 +1227,14 @@ function weeklyDoc(which: 'this' | 'last', report: Report, target: number, calls
 
   const keep = ['Answered on time', 'Median first reply', 'Waiting over a day', 'Missed calls'];
   return {
-    which, title, hasData: report.hasData, coverage: base.coverage, lede, report,
+    // The sentence is always there, so a saved PDF or picture says which days it covers without the screen beside it (FG14).
+    which, title, hasData: report.hasData, coverage: report.hasData ? [base.coverageFull, base.notComparable].filter(Boolean).join(' ') : base.coverage, lede, report,
     // A report about a week says what happened that week, not what is true this minute.
     facts: base.facts.filter((f) => keep.includes(f.label)).map(({ trend: _t, ...f }) =>
       f.label === 'Missed calls' ? { ...f, tone: 'neutral' as Tone, note: 'Recorded this week' } : f),
     dayLabels: report.days.map((d) => new Date(dayDate(d.day)).toLocaleDateString('en-GB', { weekday: 'short' })),
     lookAt: report.hasData ? (lookAt.length ? lookAt : ['Nothing stood out.']) : [],
-    wentWell: report.hasData ? (wentWell.length ? wentWell : [hadBefore ? 'Nothing improved on the week before.' : 'This is the first week recorded, so there is nothing to compare with yet.']) : [],
+    wentWell: report.hasData ? (wentWell.length ? wentWell : [hadBefore ? 'Nothing improved on the week before.' : report.coverage.comparable || !(p.replies > 0) ? 'This is the first week recorded, so there is nothing to compare with yet.' : 'The week before was recorded for a different number of days, so the two are not compared.']) : [],
   };
 }
 
@@ -1251,13 +1277,16 @@ function digestFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
   const owed = split.owed.length;
 
   const title = !split.hasData ? `${greeting}. Nothing has been read yet.`
+    : !stale && unsettled ? (owed ? `${greeting}. At least ${plainCount(owed, 'customer')} ${owed === 1 ? 'is' : 'are'} still owed a reply.` : `${greeting}. Nobody is counted as owed yet: WhatsApp is still loading its chats.`)
     : stale ? `${greeting}: the app has not read ${stale.what} since ${oldestRead === null ? 'it started' : new Date(oldestRead).toLocaleDateString('en-GB', { weekday: 'long' })}`
     : split.overnight ? `${greeting}. ${plainCount(split.overnight, 'customer')} wrote ${whenClosed}.`
       : owed ? `${greeting}. ${plainCount(owed, 'customer')} ${owed === 1 ? 'is' : 'are'} still owed a reply.`
         : `${greeting}. Nobody is waiting.`;
 
   const y = yesterday.totals, before = yesterday.previous;
-  const summary = stale
+  const summary = !stale && unsettled
+    ? 'These counts will go up: WhatsApp is still loading its chats on this PC, and who wrote since is not known yet.'
+    : stale
     ? `These customers were waiting at ${stale.asOf}, the last time this PC read ${stale.what}. They may have been answered since: the app will say so once it has read again.`
     : [
     owed ? `Answer the ${owed} still owed from ${split.byHours ? 'before closing' : 'yesterday'} first.` : '',

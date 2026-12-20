@@ -112,6 +112,19 @@ export function loadStep(prev: LoadState | undefined, read: { fromStore: boolean
   return { count: read.chats, fromStore: true, settled: same || (prev?.fromStore === true && prev.settled) };
 }
 
+/**
+ * After the PC wakes from sleep the page needs a moment: the network returns, the page reconnects, WhatsApp rebuilds its store. A
+ * read that finds nothing in that moment is not a failure, so the "not ready" clock (and the alert that follows it) starts only
+ * once the wait is over: at least 60 s after the wake, and at most 90 s even if the store never says ready (LC6, drawing decision 2).
+ */
+export const WAKE_MIN_MS = 60_000;
+export const WAKE_MAX_MS = 90_000;
+export function wakeSettled(wokeAt: number | null, now: number, storeReady: boolean): boolean {
+  if (wokeAt === null) return true;
+  const since = now - wokeAt;
+  return since >= WAKE_MAX_MS || (storeReady && since >= WAKE_MIN_MS);
+}
+
 /** A moment the way the owner says it: "6:10 pm" today, "Tue 6:10 pm" within the week, "8 Dec, 6:10 pm" before. */
 export function whenText(at: number, now: number): string {
   const clock = new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(' AM', ' am').replace(' PM', ' pm');

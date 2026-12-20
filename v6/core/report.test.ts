@@ -159,10 +159,10 @@ test('the CSV has one row per account per recorded day, figures only, safely quo
     'wa-d': account([day(NOW, { customersWrote: 2 })]),
   };
   const lines = reportCsv(history, quoted, 7, NOW).trimEnd().split('\r\n');
-  assert.equal(lines[0], 'Date,Account,Location,Customers who wrote,First replies,Within target,Median first reply (min),Reopened,Missed calls,Waiting over a day at first read');
+  assert.equal(lines[0], 'Date,Account,Location,Customers who wrote,First replies,Within target,Median first reply (min),Reopened,Missed calls,Waiting over a day at first read,Day,Minutes watched');
   assert.deepEqual(lines.slice(1), [
-    '2026-09-13,"Front desk, ""main""",F,5,4,3,12.5,1,2,3',
-    '2026-09-14,D WhatsApp,D,2,0,0,,0,0,',
+    '2026-09-13,"Front desk, ""main""",F,5,4,3,12.5,1,2,3,Recorded,',
+    '2026-09-14,D WhatsApp,D,2,0,0,,0,0,,Recorded,',
   ]);
 });
 
@@ -244,4 +244,10 @@ test('a record written before 6.4 does not say how long it watched: counted as r
   const r = buildReport({ 'wa-f': account([day(ago(1))]) }, emptyResponseTimes(), accounts, 7, NOW);
   const d = r.days.find((x) => x.day === '2026-09-13')!;
   assert.deepEqual([d.state, d.watchedMinutes], ['recorded', null]);
+});
+
+test('the CSV says which rows are partly recorded days and how many minutes were watched, so a figure is never read as a full day', () => {
+  const history: History = { 'wa-f': account([watched(1, 300), watched(2, 35)]) };
+  const lines = reportCsv(history, accounts, 7, NOW).trimEnd().split('\r\n').slice(1);
+  assert.deepEqual(lines.map((l) => l.split(',').slice(-2).join(',')), ['Partly recorded,35', 'Recorded,300']);
 });

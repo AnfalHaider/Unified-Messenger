@@ -262,3 +262,16 @@ test('signed out says what is wrong and asks for a sign-in, in the warn tone', (
   assert.equal(w.label, 'Sign in needed');
   assert.equal(w.warn, true);
 });
+
+// ---- LC6: the wait after waking from sleep
+
+import { WAKE_MAX_MS, WAKE_MIN_MS, wakeSettled } from './read-state.ts';
+test('LC6: the not-ready clock starts after 60 s if the store says ready and never later than 90 s; without a wake it starts at once', () => {
+  assert.equal(wakeSettled(null, 1_000, false), true, 'no sleep, no wait');
+  const woke = 10_000;
+  assert.equal(wakeSettled(woke, woke + 30_000, true), false, 'inside the first minute, even when ready');
+  assert.equal(wakeSettled(woke, woke + WAKE_MIN_MS, true), true, 'a minute on, ready');
+  assert.equal(wakeSettled(woke, woke + WAKE_MIN_MS, false), false, 'a minute on, still not ready: wait');
+  assert.equal(wakeSettled(woke, woke + WAKE_MAX_MS - 1, false), false);
+  assert.equal(wakeSettled(woke, woke + WAKE_MAX_MS, false), true, 'at the longest, the wait ends whatever the store says');
+});

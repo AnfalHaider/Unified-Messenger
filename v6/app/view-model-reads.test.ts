@@ -317,3 +317,25 @@ test('once every account has been read on this run the digest is about now again
   assert.equal(d.recentLabel, 'Yesterday, by location');
   assert.ok(d.owed.every((o) => !o.asOf));
 });
+
+import { supportCoverage } from './view-model.ts';
+test('B17: the support report and Reports say the same about the days', () => {
+  const history = hist([dayRec(6, 300), dayRec(5, 300), dayRec(4, 35), dayRec(3, 300), dayRec(0, 20)]);
+  const lines = supportCoverage(config, history, emptyResponseTimes(), { f11: { capturedAt: TUE, chats: [] }, dha: { capturedAt: NOW - 10_000, chats: [] } }, new Set(['dha']), NOW);
+  assert.equal(lines[0], 'Days: recorded 3 (Sat, Sun, Tue) · partly 2 (Mon 35 min, Fri 20 min) · not recorded 2 (Wed, Thu)');
+  assert.equal(lines[1], 'Accounts: 2 have a reader, of 2 · 1 read since this start · 0 have no reader yet');
+  assert.match(lines[2], /^Oldest read: Tue 18:10 \(F-11 WhatsApp\) · newest: Fri 12:31$/);
+  assert.match(lines[3], /^Counted: opening hours .* · closing messages excluded · Instagram reply times not measured$/);
+  const reports = reportsState(history);
+  assert.equal(reports.ranges.week.report.coverage.recorded.length, 3, 'the same three recorded days as the sentence on Reports');
+});
+
+test('B28: a digest taken from first figures never states a count without "at least", and does not know who wrote since', () => {
+  const s: Snapshots = { f11: { capturedAt: NOW - 10_000, chats: chats('a', 3, { lastActivity: local(2026, 12, 10, 20) }) }, dha: { capturedAt: NOW - 10_000, chats: [] } };
+  const c = ctx({ f11: facts({ firstReadAt: NOW - 10_000, loading: 'store-filling' }), dha: facts({ firstReadAt: NOW - 10_000 }) });
+  const d = digestState(s, c, hist([dayRec(1, 300)]));
+  assert.match(d.title, /^Good afternoon\. At least 3 customers are still owed a reply\.$/);
+  assert.equal(d.sinceKnown, false);
+  assert.match(d.summary, /will go up/);
+  assert.doesNotMatch(d.title, /^Good afternoon\. 3 /);
+});
