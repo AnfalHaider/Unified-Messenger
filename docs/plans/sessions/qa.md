@@ -20,6 +20,12 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   to say where it lands (on `dev` after the merge is my suggestion). C1 (the live `limit`/`held` log line) is not
   reachable in a smoke run and stays UNKNOWN until Researcher reads the installed copy's `app.log`.
 
+## 2026-12-20 — R4 acceptance list (the marks sync rebuild, SY10, SY11), before the code
+
+- Wrote `docs/plans/r4-acceptance.md` after Q19 (owner, "Yes, go", HIGH): A 17 node checks, B 9 `rules:test` checks (each the allowed write plus the one thing that must fail, broken on purpose), C 8 smoke checks, D 5 live checks (designed only), E docs, F gate. Names are placeholders until Researcher's build notes land.
+- Found while reading: (1) the smoke fake only answers sign-in, so no smoke test has a Firestore at all; QA writes a fake Firestore, not just a 429 switch. (2) The emulator enforces no indexes (the repo's own indexes file says it already cost a live failure), so a limited member's `accountId IN` plus `at >` query needs a static index check (A14) and a live acceptance check (D2). (3) A client-time cursor loses marks from a PC with a slow clock (A4). (4) The screen line "last sync succeeded" is in no approved drawing; it must be drawn first (C3 waits). (5) A live press of Handled on the owner's PC writes a real customer key to Firestore, so the live tier only observes the owner's own presses, never presses one.
+- Not run, nothing built. Back to R20: standing by for "screens ready".
+
 ## 2026-12-09 (R20 group 1, node tier) — adadf32: pass, two notes
 
 - Read-only on um-phase1-honesty @ adadf32 (RD6 4fdb3a9 + LC3/LC4 rules adadf32): typecheck 0, node 465/465. All node-tier §10 checks PASS; smoke seeds and screen checks not run (words not built). Own sweep of core/page-health.ts: 18,132 reloads, 20,294 declarations, 0 violations (5 first-pass hits were my harness). Findings QA-R20-1 (a good load ends a load episode before a read; Design says first good read) and QA-R20-2 (saved-list fallback null-direction has no node test), both NOTE. Results in docs/plans/r20-qa-results-2026-12-09.md; C8 added to the acceptance list.
