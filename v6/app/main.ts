@@ -491,7 +491,7 @@ function plainError(e: unknown): string {
  *  explained in the morning. */
 function remember(a: Account, outcome: Outcome, o: {
   chats?: number | null; waiting?: number | null; stage?: string | null; capped?: ReadCap | null;
-  attempt?: number; nextInMs?: number | null; minutes?: number; reason?: string | null; kind?: 'load' | 'crash' | 'integrity';
+  attempt?: number; nextInMs?: number | null; minutes?: number; reason?: string | null; kind?: 'load' | 'crash' | 'integrity'; loaded?: boolean;
 } = {}) {
   recordEvent(events, {
     account: a.id, channel: a.channel, at: Date.now(), outcome,
@@ -500,7 +500,7 @@ function remember(a: Account, outcome: Outcome, o: {
     // The page lines carry numbers and names only (core/events.ts): never a URL or anything the page said.
     ...(o.attempt === undefined ? {} : { attempt: o.attempt }), ...(o.nextInMs === undefined ? {} : { nextInMs: o.nextInMs }),
     ...(o.minutes === undefined ? {} : { minutes: o.minutes }), ...(o.reason === undefined ? {} : { reason: o.reason }),
-    ...(o.kind === undefined ? {} : { kind: o.kind }),
+    ...(o.kind === undefined ? {} : { kind: o.kind }), ...(o.loaded ? { loaded: true } : {}),
   });
   saveJson(FILE.events, events);
 }
@@ -540,7 +540,7 @@ function handlePageStep(a: Account, step: PageStep) {
   const status = pageStatusOf(a.id);
   log({ event: 'page-failure', account: a.id, channel: a.channel, kind: status.kind, minutes: status.minutes, reason: status.reason });
   // An integrity failure has its own line already (the stopped page's); load and crash failures add theirs.
-  if (status.kind !== 'integrity') remember(a, 'page-failure', { kind: status.kind ?? 'load', minutes: FAIL_MINUTES });
+  if (status.kind !== 'integrity') remember(a, 'page-failure', { kind: status.kind ?? 'load', minutes: FAIL_MINUTES, loaded: status.loaded });
 }
 
 function reloadPage(a: Account, view: WebContentsView, r: { attempt: number; nextInMs: number }) {

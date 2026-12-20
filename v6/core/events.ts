@@ -27,6 +27,8 @@ export interface ReadEvent {
   minutes?: number;
   reason?: string | null;
   kind?: 'load' | 'crash' | 'integrity';
+  /** For a declared load failure: the page had loaded by then and had not been read. "Page did not load" is true only while it has not. */
+  loaded?: boolean;
 }
 
 export type Events = Record<string, ReadEvent[]>;
@@ -114,7 +116,8 @@ function line(e: ReadEvent, count: number): TimelineItem {
       at: e.at, tone: 'due', title: 'Page reloaded by the app',
       detail: `The page had not loaded, or had stopped, so the app opened it again (try ${e.attempt ?? 1}${e.nextInMs ? `; the next is in ${waitIn(e.nextInMs)}` : ''}).`,
     };
-    case 'page-failure': return e.kind === 'crash'
+    case 'page-failure': if (e.kind === 'load' && e.loaded) return { at: e.at, tone: 'late', title: 'Reader stopped', detail: `The page loaded but was not read for ${e.minutes ?? 5} minutes. Counted as a failure, and its customers are not being counted.` };
+      return e.kind === 'crash'
       ? { at: e.at, tone: 'late', title: 'Page stopped', detail: 'The page stopped running and has not been opened again. Counted as a failure.' }
       : { at: e.at, tone: 'late', title: `Page did not load for ${e.minutes ?? 5} minutes`, detail: 'Counted as a failure. The app keeps trying every 5 minutes, and its customers are not being counted.' };
     case 'page-gone': return e.kind === 'integrity' || e.reason === 'integrity-failure'

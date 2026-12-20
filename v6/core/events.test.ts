@@ -200,3 +200,11 @@ test('a page failure counts when several accounts stopped at once, as the channe
   const items = readerTimeline(events, ['a', 'b'], NOW, 6);
   assert.match(items[0].title, /2 accounts stopped reading/);
 });
+
+test('a declared failure whose page had loaded says Reader stopped, not Page did not load (Design ruling 2026-12-20)', () => {
+  const events = add({}, event('wa', NOW - MIN, 'page-failure', { kind: 'load', minutes: 5, loaded: true }));
+  const [item] = lostLoginTimeline(events, 'wa', NOW, 5);
+  assert.equal(item.title, 'Reader stopped');
+  assert.equal(item.tone, 'late');
+  assert.match(item.detail, /^The page loaded but was not read for 5 minutes\./);
+});
