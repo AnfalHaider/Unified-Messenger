@@ -4,6 +4,45 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-20 (R20, Phase 1) — every screen group built; "screens ready" except the help pictures
+
+Branch `um-phase1-honesty`. Commits after group 1, in order: 4a16924 (the verdict's age, B8/A8), c919ed5 (Reports: day states, coverage,
+comparability, opening-hours timing and closers, Instagram "Not measured", B13–B17/A4/A9–A12), 40f3148 (digest B18/A13, chart labels
+R10 B19, 1100 title bar R5 B20), f88f6ed (support report C2/B17/B28, `app.log` read line `firstFigures`, CSV and weekly coverage,
+assistant facts, LC6 wake settle), afefe9f (help text and CHANGELOG).
+Proof at afefe9f: `npm run typecheck` exit 0; `npm test` 541 tests, 541 pass, 0 fail (507 after group 1). Broken on purpose and
+restored: removing the opened-on-phone clause from `isAwaiting` (1 red), counting partly recorded days in the 7-day totals (A9 red).
+Looked at in a browser build on invented data: Reports overview and Reply times (1440 and 1100, light), the digest (1440, light), the
+line after a gap (1100) and the title bar at 1100 (one row, nothing clipped). **Not looked at: dark theme, 1100 Reports/digest, the
+verdict-age group in a browser after the final build.** `npm run smoke` not run (QA's).
+
+Differences from the lists, each one line:
+- **Carried-verdict limit is 24 h** (`CARRIED_VERDICT_MAX_MS`). The drawing gives the rule, not the number: this is MY figure, for Design or the
+  owner to rule on. Snapshots written before this have no age: counted as before until their next carry, which dates them by the previous
+  read (it can make an old carry look a little younger than it is). The rule applies to every channel; WhatsApp only carries for
+  revoked/unknown last messages, yet its group header says "Opened on the phone" too.
+- **A day record from before 6.4 has no watched minutes and counts as Recorded**; a day with measured replies but no record (v5 import)
+  is Recorded too. Across accounts a day's state is the most any account watched. Watching = the minutes between two reads at most
+  10 min apart, inside the location's opening hours (all minutes with none), split over midnight; today starts at 0 after upgrade.
+- Today's totals include today when partly recorded (it is "today so far"); 7/30-day totals never include a partly recorded day, but its
+  figure is still drawn (hatched). A week-on-week comparison needs the same number of recorded days in both ranges (not the same days).
+- FG6 as built: a customer's closing message (word rules only, not the model) never starts the reply clock; samples have `inHours: true`
+  from 6.4. Old samples stay in 7/30-day ranges (labelled "measured before 6.4") and are out of Today.
+- Digest: when yesterday was not recorded the right panel shows the last recorded day within a fortnight, with its breaks; the stale
+  title names the channel when it is one ("WhatsApp"), else "some accounts".
+- LC6 as built: the not-ready clock does not start until 90 s after a resume (60 s is the earliest if the store says ready, which it
+  cannot while not ready, so effectively 90 s); page-load failures are not deferred (their 5-minute ladder already outlasts a wake).
+- Title bar at under 1280 px: name hidden, "Ctrl K" label hidden, tighter gaps; the freshness text is not clipped at 1100 with four
+  locations.
+
+**Blocked, for QA:** the help pictures. `npm run help:shots` fails in `tests/smoke.spec.ts` (QA's file) at "customers are waiting" because
+a seeded snapshot now reads "Reading now" until a read lands on the run (correct by the new rule). Its seed needs a landed read; the new
+pictures (line-after-gap, accounts-states, reports-covers, digest-after-gap) are not made and no help page references them. Help TEXT is
+in. Roadmap `E2` and the board row are left to Chief of Staff; README unchanged.
+
+Next: tell Chief of Staff "screens ready" (minus pictures), then cut `um-phase3-sync` from dev (3a SY10/SY11, then 3b R4; HIGH: rules:test
+green and four sign-offs), answering Design's two sync questions with file:line in this log.
+
 ## 2026-12-20 (R20, Phase 1) — group 1 "the first screen after a gap" is built; ready for QA's seeds
 
 Branch `um-phase1-honesty` (cut from dev, dev merged in 2026-12-20). Owner's go: "Yes, build it" (Q22, 2026-12-09); "resume
