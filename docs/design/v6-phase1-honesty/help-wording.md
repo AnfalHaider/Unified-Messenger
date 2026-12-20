@@ -143,7 +143,7 @@ not load, 3 min") as in board 3, referenced under the grid bullets.
 
 **Add to "Is it being read?" after the Read-stopped sentence:**
 
-> The first line can also read **Not ready yet, 3 min** (the page is signed in, but WhatsApp has not built its chats),
+> The first line can also read **Not ready, 3 min** (the page is signed in, but WhatsApp has not built its chats),
 > **Not ready: who wrote last is not known yet** (WhatsApp has not said who wrote last in 612 of 714 chats, so they are not
 > counted as waiting or as answered; this appears when half or more are unknown), a note **12 of 714 chats are not counted yet** (a few
 > chats with no message: the reader is working), or **Last read on this PC: Tue 6:10 pm**. A reader that cannot say who wrote

@@ -23,6 +23,10 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   Not known", listed apart, counted nowhere) and that Reports stand as built (ruling 6: pre-6.4 day counts Recorded and
   is marked in the panel; the arrow compares the same NUMBER of recorded days, as drawn). Sign-off of the built screens
   comes on the tip Builder names after the rulings commit.
+- Sign-off of Phase 1 on e2ba0ed, PARTIAL (signoff-e2ba0ed.md): first-screen group seen on the tip's own view model and UI,
+  five word/clip fixes (S1 title bar truncates the owner-needs count, S2 "has"/"have", S3 "1 need", S4 lowercase "tue", S5 "— yet")
+  and two help corrections (H1 "Not ready, 3 min" is Design's error, H2 Chats read). Reports, digest, chart labels, verdict age,
+  coverage and the pictures are not yet looked at, so not signed.
 - Slip noted: one commit carried a Co-Authored-By trailer against the repo rule; amended before anything was shared.
 
 ## 2026-12-09 — Phase 1 (honesty on screen) drawn: `docs/design/v6-phase1-honesty/`
