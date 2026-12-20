@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- An invented WhatsApp page that gives the REAL store bridge a stub store (window.require, the module map and two
+     collections), so a test can have a read land on this run through the app's own path. It carries whatever chats the
+     test hands it, in the query string; nothing here is a real customer.
+       ?c=<url-encoded JSON array of { k: jid, n: name, m: minutes ago, b: last message text, me: true when the business
+           wrote last, u: unread count, ty: message type, co: call outcome }>
+       &pad=<how many more answered chats, older than every chat in c, so the inbox can hold more than a read limit>
+     The chats are all known (nothing is "who wrote last: unknown"); tests/fixtures/whatsapp-stub-store.html is the one
+     for the cold store. Added for the smoke seeds that used to rely on a saved snapshot counting as current. -->
+<meta charset="utf-8"><title>Seeded store</title><div id="app">Chats</div>
+<script>
+  localStorage.setItem('last-wid-md', '"923000000000:1@c.us"');
+  var now = Math.floor(Date.now() / 1000);
+  var q = new URLSearchParams(location.search);
+  var given = []; try { given = JSON.parse(q.get('c') || '[]'); } catch (e) { given = []; }
+  var pad = Math.max(0, Number(q.get('pad')) || 0);
+  var chatList = [], contactList = [];
+  function add(jid, name, minutesAgo, body, fromMe, unread, type, outcome) {
+    var t = now - Math.round(minutesAgo * 60);
+    var last = { t: t, id: { fromMe: !!fromMe }, body: body || '', type: type || 'chat', callOutcome: outcome || undefined };
+    chatList.push({ id: { _serialized: jid }, t: t, unreadCount: unread, formattedTitle: name, msgs: { last: function () { return last; } } });
+    contactList.push({ id: { _serialized: jid }, pushname: name });
+  }
+  for (var i = 0; i < given.length; i++) {
+    var g = given[i];
+    add(g.k, g.n, g.m, g.b, g.me, g.u === undefined ? (g.me ? 0 : 1) : g.u, g.ty, g.co);
+  }
+  // Older than anything the test seeded (a fortnight and more), answered, so none of them waits.
+  for (var p = 0; p < pad; p++) add('92311' + String(100000 + p) + '@c.us', 'Sample Padding ' + (p + 1), 20 * 24 * 60 + p, 'Thank you', true, 0);
+  var chats = { getModelsArray: function () { return chatList; } };
+  var contacts = { getModelsArray: function () { return contactList; } };
+  window.require = function (name) {
+    if (name === '__debug') return { modulesMap: { WAWebChatCollection: {}, WAWebContactCollection: {} } };
+    if (name === 'WAWebChatCollection') return { ChatCollection: chats };
+    if (name === 'WAWebContactCollection') return { ContactCollection: contacts };
+    return null;
+  };
+</script>

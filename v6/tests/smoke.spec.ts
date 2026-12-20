@@ -55,6 +55,40 @@ const alertLines = (data: string) =>
 
 const heading = (win: Page, name: string | RegExp) => win.getByRole('heading', { level: 1, name, exact: typeof name === 'string' });
 
+// ---- a read that lands on this run (R20 Phase 1) ----------------------------------------------------------
+// A figure from before this launch is "as of" and counted nowhere until the account's first read lands on THIS run
+// (docs/design/v6-phase1-honesty). So a test that wants the line to count its seeded customers cannot park the account
+// on about:blank and rely on the snapshot: it points the account at an invented page the app's own bridge reads, and
+// waits for the reads, the way a real read lands. The legacy no-facts path (previews) is never what a test goes through.
+
+/** The seed's chat objects (the shape snapshot.json holds) as an address of the invented store page. */
+type SeedChat = { conversationKey: string; customerName: string; lastActivity: number; preview?: string; lastMessageFromMe?: boolean;
+  unread?: number; lastMessageType?: string; lastCallOutcome?: string };
+function seededStore(chats: SeedChat[], pad = 0, now = Date.now()) {
+  const c = chats.map((x) => ({ k: x.conversationKey, n: x.customerName, m: Math.max(0, (now - x.lastActivity) / 60_000), b: x.preview ?? '',
+    me: x.lastMessageFromMe === true, ...(x.unread !== undefined ? { u: x.unread } : {}),
+    ...(x.lastMessageType && x.lastMessageType !== 'chat' ? { ty: x.lastMessageType } : {}), ...(x.lastCallOutcome ? { co: x.lastCallOutcome } : {}) }));
+  return `${pathToFileURL(join(V6, 'tests', 'fixtures', 'whatsapp-seeded-store.html')).href}?c=${encodeURIComponent(JSON.stringify(c))}${pad ? `&pad=${pad}` : ''}`;
+}
+
+const readLines = (data: string, account: string) => {
+  try {
+    return readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter((l) => l.includes('"event":"read"') && l.includes(`"account":"${account}"`)).length;
+  } catch { return 0; }
+};
+
+/** Waits until each account has had `times` reads on this run, asking for them with Read now. Two reads of the same
+ *  store is what turns "first figures" into a complete read (core/read-state.ts, loadStep), so the default is two. */
+async function landReads(win: Page, data: string, accounts: string[], times = 2, within = 90_000) {
+  const until = Date.now() + within;
+  while (Date.now() < until) {
+    if (accounts.every((a) => readLines(data, a) >= times)) return;
+    await win.getByRole('button', { name: 'Read now', exact: true }).first().click().catch(() => {});
+    await win.waitForTimeout(2_500);
+  }
+  throw new Error(`reads did not land: ${accounts.map((a) => `${a}=${readLines(data, a)}`).join(' ')}`);
+}
+
 test('the window renders, navigates and quits', async () => {
   const data = dataFolder();
   const { app, win } = await open(data);
@@ -1343,15 +1377,39 @@ test('help screenshots', async () => {
   mkdirSync(out, { recursive: true });
   const now = Date.now();
   const H = 60, D = 24 * H;
+  const chat = (key: string, customer: string, minutesAgo: number, preview: string, o: Record<string, unknown> = {}) => ({
+    conversationKey: key, customerName: customer, unread: 1, lastActivity: now - minutesAgo * 60_000, preview,
+    awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '', ...o,
+  });
+  const mainChats = [
+    chat('a@c.us', 'Sample Customer A', 3, 'Do you have space on Friday afternoon?'),
+    chat('b@c.us', 'Sample Customer B', 12, 'What time do you open tomorrow?'),
+    chat('c@c.us', 'Sample Customer C', 26, 'Can I change my booking to next week?'),
+    chat('d@c.us', 'Sample Customer D', 2 * D + 5 * H, 'Is the offer still on?'),
+    chat('e@c.us', 'Sample Customer E', 40, '', { lastMessageType: 'call_log', lastCallOutcome: 'Missed' }),
+    chat('f@c.us', 'Sample Staff Member', 90, 'Can you check the stock list?'),
+    chat('g@c.us', 'Sample Customer G', 60, 'ok thanks'),
+  ];
+  const northChats = [
+    chat('j@c.us', 'Sample Customer J', 9, 'Price for the full package?'),
+    chat('k@c.us', 'Sample Customer K', 3 * H, 'Hello, anyone there?'),
+  ];
+  // The inbox holds 1,412 chats and one read may take 1,000 (Settings › Reading), so the read stops at its limit the way
+  // a real one does: the bridge counts what the inbox held before it cuts. The 1,405 others are answered and older.
+  const mainStore = seededStore(mainChats, 1412 - mainChats.length, now);
+  const northStore = seededStore(northChats, 0, now);
   const data = dataFolder({
     accounts: [
-      { id: 'main-wa', name: 'Main branch WhatsApp', channel: 'whatsapp', url: 'about:blank', professional: true, location: 'Main branch' },
+      { id: 'main-wa', name: 'Main branch WhatsApp', channel: 'whatsapp', url: mainStore, professional: true, location: 'Main branch' },
+      // Instagram is left as the gap: its page never reads on this run, so its customers stay "as of" the capture a week
+      // ago, dimmed and counted nowhere, which is the first screen after a gap the help pictures show.
       { id: 'main-ig', name: 'Main branch Instagram', channel: 'instagram', url: 'about:blank', professional: true, location: 'Main branch' },
-      { id: 'north-wa', name: 'North branch WhatsApp', channel: 'whatsapp', url: 'about:blank', professional: true, location: 'North branch' },
+      { id: 'north-wa', name: 'North branch WhatsApp', channel: 'whatsapp', url: northStore, professional: true, location: 'North branch' },
       { id: 'north-g', name: 'North branch Google', channel: 'googlebusiness', url: 'about:blank', professional: false, location: 'North branch' },
     ],
     locations: [{ name: 'Main branch' }, { name: 'North branch' }],
     settings: {
+      readEverySeconds: 15,
       notCustomers: { words: ['Staff'], numbers: [] },
       // The read limit the capped account below is measured against, so Settings › Reading shows the same 1,000.
       readLimits: { whatsappChats: 1000 },
@@ -1361,29 +1419,17 @@ test('help screenshots', async () => {
       ],
     },
   });
-  const chat = (key: string, customer: string, minutesAgo: number, preview: string, o: Record<string, unknown> = {}) => ({
-    conversationKey: key, customerName: customer, unread: 1, lastActivity: now - minutesAgo * 60_000, preview,
-    awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '', ...o,
-  });
+  // The snapshots are the captures from a week ago, before this run: the gap. Each account's first read on this run
+  // replaces its own, and the ones that never read (Instagram) stay "as of" that week-old capture.
+  const WEEK_AGO = now - 7 * D * 60_000;
   writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
     // `capped`: this account's last read stopped at its limit (1,000 of 1,412), so the Accounts grid, the account's
     // figures, Settings › Reading and Needs you pictures show the read-limit mark (docs/design/v6-read-cap). The
     // field is inert until the build that reads it is merged. The reading record's capped group is seeded in
     // events.json below.
-    'main-wa': { capturedAt: now, capped: { limit: 1000, held: 1412 }, chats: [
-      chat('a@c.us', 'Sample Customer A', 3, 'Do you have space on Friday afternoon?'),
-      chat('b@c.us', 'Sample Customer B', 12, 'What time do you open tomorrow?'),
-      chat('c@c.us', 'Sample Customer C', 26, 'Can I change my booking to next week?'),
-      chat('d@c.us', 'Sample Customer D', 2 * D + 5 * H, 'Is the offer still on?'),
-      chat('e@c.us', 'Sample Customer E', 40, '', { lastMessageType: 'call_log', lastCallOutcome: 'Missed' }),
-      chat('f@c.us', 'Sample Staff Member', 90, 'Can you check the stock list?'),
-      chat('g@c.us', 'Sample Customer G', 60, 'ok thanks'),
-    ] },
-    'main-ig': { capturedAt: now, chats: [chat('ig-1', 'Sample Customer H', 18, ''), chat('ig-2', 'Sample Customer I', 7, '')] },
-    'north-wa': { capturedAt: now, chats: [
-      chat('j@c.us', 'Sample Customer J', 9, 'Price for the full package?'),
-      chat('k@c.us', 'Sample Customer K', 3 * H, 'Hello, anyone there?'),
-    ] },
+    'main-wa': { capturedAt: WEEK_AGO, chats: mainChats },
+    'main-ig': { capturedAt: WEEK_AGO, chats: [chat('ig-1', 'Sample Customer H', 18 + 7 * D, ''), chat('ig-2', 'Sample Customer I', 7 + 7 * D, '')] },
+    'north-wa': { capturedAt: WEEK_AGO, chats: northChats.map((c) => ({ ...c, lastActivity: c.lastActivity - 7 * D * 60_000 })) },
   }));
   // The reading record the drawing shows (docs/design/v6-read-cap, the record board): a run of good reads that
   // reached the end, then a run that each stopped at the limit, which the record groups on its own and titles
@@ -1445,9 +1491,14 @@ test('help screenshots', async () => {
   };
   try {
     await win.getByRole('button', { name: 'Light', exact: true }).click();
+    // Both WhatsApp accounts read their invented store twice (first figures become a complete read); Instagram never reads.
+    await landReads(win, data, ['main-wa', 'north-wa']);
     await expect(heading(win, /customers are waiting/)).toBeVisible();
     await shot('line');
 
+    // The longest wait is not selected on its own after the reads land (QA-R20-9: the line's selection is taken once, from
+    // the rows it first had, and after a gap there were none), so the shoot selects it the way a person would.
+    await win.locator('.queue .row').first().click();
     await win.getByRole('button', { name: 'Open chat' }).first().click();
     await expect(win.locator('.dock-bar .who b')).toBeVisible();
     await shot('dock');
