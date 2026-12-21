@@ -1177,7 +1177,8 @@ test('break test: one channel whose reader throws costs only its own figures, an
     settings: { readEverySeconds: 30 },
   });
   const reports = mkdtempSync(join(tmpdir(), 'um-support-'));
-  const { app, win } = await open(data, { UM_EXPORT_DIR: reports });
+  // The five-minute clock for being told, made twenty seconds so the declared failure can be seen (UM_PAGE_FAIL_MS).
+  const { app, win } = await open(data, { UM_EXPORT_DIR: reports, UM_PAGE_FAIL_MS: '20000' });
   const events = () => readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { event: string; account?: string });
   const rail = (name: string) => win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: true });
   try {
@@ -1193,15 +1194,18 @@ test('break test: one channel whose reader throws costs only its own figures, an
     // Accounts names the reader, not the account, and shows no zero for the broken channel.
     await rail('Accounts').click();
     // The summary counts by what each account has read this run (a broken reader has read nothing), and the cell below says why.
-    await expect(win.getByRole('main')).toContainText('0 read just now, 1 reading now, 1 on first figures');
-    const igCell = win.locator('.cell').filter({ hasText: 'Reader not working' });
-    await expect(igCell).toBeVisible();
+    await expect(win.getByRole('main')).toContainText('0 read just now, 1 on first figures, 1 not reading');
+    // Design's ruling 7: "Not read yet" first, and "Reader stopped" once the clock has run out.
+    const igCell = win.locator('.cell').filter({ hasText: 'Reader stopped' });
+    await expect(igCell).toBeVisible({ timeout: 60_000 });
+    await expect(igCell).toContainText('its customers are not being counted. This is not zero.');
     await expect(igCell).not.toContainText('0waiting');
     await expect(win.getByRole('button', { name: /Instagram reader/ })).toContainText('Not reading');
     await expect(win.getByRole('button', { name: /WhatsApp reader/ })).toContainText('Healthy');
 
     // Needs you and the reader screen say the same.
     await win.getByRole('button', { name: /^Needs you/ }).click();
+    await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Test Instagram: Reader stopped');
     await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Instagram reader: Not reading');
     await win.keyboard.press('Escape');
     await win.getByRole('button', { name: /Instagram reader/ }).click();
@@ -1220,6 +1224,36 @@ test('break test: one channel whose reader throws costs only its own figures, an
     expect(saved).toContain('report for support');
     // The fixture's own customers are in the snapshot and the line; none of them is the report's business.
     for (const secret of ['Sample Customer', 'Hello?', '@c.us']) expect(saved, secret).not.toContain(secret);
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
+test('break test, before the clock: a page that cannot be read yet says so, and nobody is told until five minutes have passed', async () => {
+  const fixtures = join(V6, 'tests', 'fixtures');
+  const data = dataFolder({
+    accounts: [
+      { id: 'test-ig', name: 'Test Instagram', channel: 'instagram', professional: true, location: 'Main branch', url: pathToFileURL(join(fixtures, 'broken-instagram.html')).href },
+      { id: 'test-wa', name: 'Test front desk', channel: 'whatsapp', professional: true, location: 'Main branch', url: pathToFileURL(join(fixtures, 'whatsapp-saved-list.html')).href },
+    ],
+    locations: [{ name: 'Main branch' }],
+    settings: { readEverySeconds: 30 },
+  });
+  const { app, win } = await open(data);
+  const events = () => readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { event: string; account?: string });
+  try {
+    await expect.poll(() => events().filter((e) => e.event === 'read-failed' && e.account === 'test-ig').length, { timeout: 90_000 }).toBeGreaterThanOrEqual(2);
+    await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Accounts', exact: true }).click();
+    await expect(win.getByRole('main')).toContainText('0 read just now, 1 on first figures, 1 not reading');
+    const igCell = win.locator('.cell').filter({ hasText: 'Its page cannot be read yet' });
+    await expect(igCell).toContainText('Not read yet');
+    await expect(igCell).toContainText('After 5 minutes this counts as a failure, and you are told.');
+    await expect(igCell).not.toContainText('0waiting');
+    await win.getByRole('button', { name: /^Needs you/ }).click();
+    await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Nothing needs you');
+    await win.keyboard.press('Escape');
     await quit(app, win);
   } finally {
     await app.close().catch(() => {});
@@ -1556,8 +1590,7 @@ test('help screenshots', async () => {
     await expect(heading(win, /customers are waiting/)).toBeVisible();
     await shot('line');
 
-    // The longest wait is not selected on its own after the reads land (QA-R20-9: the line's selection is taken once, from
-    // the rows it first had, and after a gap there were none), so the shoot selects it the way a person would.
+    // Select the longest wait the way a person would, so the dock opens on a known row.
     await win.locator('.queue .row').first().click();
     await win.getByRole('button', { name: 'Open chat' }).first().click();
     await expect(win.locator('.dock-bar .who b')).toBeVisible();
