@@ -4,6 +4,10 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Ruling 22: dimming by ink, not opacity (QA-R20-15 / B23)
+
+- Chief of Staff asked for dimming values that hold AA in both themes for the as-of rows, the strip token and the digest's owed list. Ruled: ink, not opacity; --asof-ink = --ink-2, --asof-ink-2 = --ink-3 (no new colours), the dashed token filled with --surface. Exact CSS in docs/design/v6-phase1-honesty/dimming-tokens.css. Checked on the built screens in a scratch copy of 664c8b0: axe color-contrast 64 failing nodes before (reproduces QA, incl. the not-recorded days on the coverage panel, which QA's list did not name), 0 after, light and dark. Docs only.
+
 ## 2026-12-21 — Help pictures on ca4ae7b: 25 of 26 pass, digest-after-gap held (D10); sentences and places for the four new ones
 
 - The 22 retaken at 1440: all bars checked, mark and no product name, date and counts whole, Close at the edge (ruling 21 holds). Line-after-gap, accounts-states, reports-covers pass against the drawing (rulings 16, 17, 6, 2).

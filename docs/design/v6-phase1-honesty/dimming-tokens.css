@@ -1,0 +1,34 @@
+/* Design ruling 22 (2026-12-21): a dimmed row is dimmed by INK, never by opacity (QA-R20-15 / B23).
+ * Append to v6/ui/tokens.css (after the Phase 1 rules, so it wins), or fold the declarations into the rules they replace
+ * and delete the opacity lines they replace:  .row.asof { opacity: .62 }  .row.opened { opacity: .85 }  .tok.asof { opacity: .85 }
+ * .asof-row td { opacity: .62 }  .days7 > div.none { opacity: .55 }.
+ *
+ * The two ink steps already exist and already pass 4.5:1 on every surface, so no new colour is introduced:
+ *   --asof-ink   = --ink-2 : light #4F5650, dark #A6ADA7   (7.29:1 / 7.27:1 on --surface; 6.47 / 8.02 on --ground)
+ *   --asof-ink-2 = --ink-3 : light #5F6660, dark #89918A   (5.70:1 / 5.15:1 on --surface; 5.06 / 5.67 on --ground;
+ *                                                          4.65 on light --chrome; 4.63 on dark --raised)
+ * Verified on the built screens in a scratch copy of 664c8b0 with this block applied: axe color-contrast 64 nodes -> 0,
+ * light and dark, the line after a gap, the digest, the coverage panel, caught-up 3, Accounts, the verdict. */
+:root { --asof-ink: var(--ink-2); --asof-ink-2: var(--ink-3); }
+
+/* The line's as-of rows and the Instagram "opened on the phone" rows: the name is a step down from live (ink to ink-2, weight 500),
+   everything else is ink-3. No opacity. The dashed group border and the "As of" heading stay as drawn. */
+.row.asof, .row.opened { opacity: 1; }
+.row.asof .who b, .row.opened .who b { color: var(--asof-ink); font-weight: 500; }
+.row.asof .who span, .row.opened .who span,
+.row.asof .acct, .row.opened .acct,
+.row.asof .acct svg, .row.opened .acct svg { color: var(--asof-ink-2); }
+
+/* The dashed circle on the lane: filled with the card surface so its initials never sit on the hatch (ink-3 on a hatch streak is
+   4.05 to 4.39:1; ink-2 on the surface is 7.29 / 7.27). The ring stays the dashed ink-3 line that says "as of an earlier read". */
+.tok.asof { opacity: 1; background: var(--surface); color: var(--asof-ink); }
+.tok.opened { background: var(--surface); color: var(--asof-ink); }
+
+/* The digest's owed list when it is as of an earlier read. The Open chat button stays at full strength. */
+.asof-row td { opacity: 1; color: var(--asof-ink); }
+.asof-row td b { color: var(--asof-ink); font-weight: 500; }
+.asof-row td .sub, .asof-row td.dim { color: var(--asof-ink-2); }
+
+/* A day this PC did not record, on Reports > What this covers. */
+.days7 > div.none { opacity: 1; color: var(--asof-ink-2); }
+.days7 > div.none b { color: var(--asof-ink); }
