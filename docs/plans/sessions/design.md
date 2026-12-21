@@ -4,6 +4,12 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Phase 3 sync: Builder's two answers and the limited-admin sentence
+
+- Builder's answers (carried by Chief of Staff; Phase 3 logic at 3d15ba9, the screen line not built until the owner approves my a157907 drawing, board Q24): (a) the marks sync covers all three of the cases I asked about, workspace.ts:248 (marksStatus: last success, failing since/kind, next try, marks waiting); (b) "Sync now" is workspace.check() and ends in a marks round, main.ts:1420 — so the button I drew does retry the marks. Both fit the drawing as it is; no picture changes.
+- SHARED_LIMITED (main.ts:261), Builder's provisional words, REWORDED: "This PC holds only some of the workspace’s accounts, so it cannot change what the workspace shares. Change it on a PC that holds all of them." Why: the reader of this sentence IS an admin, so "An admin who sees the whole business can" sounds like someone else and gives no step; the new last sentence says where to go. "Accounts" and "workspace" are the product's words; no "instance". Not drawn on any board; words only.
+- Sync-screen sign-off waits for the owner's approval (Q24) and Builder's build. Phase 1 rerun waits for Builder's fix tip.
+
 ## 2026-12-20 — Phase 1 rulings; Phase 3 sync line drawn: `docs/design/v6-phase3-sync/`
 
 - Phase 1 (earlier today): drew the loading state (first figures, store still loading; owner approved, Q23) and
