@@ -5,7 +5,7 @@ every line names a board row or a question (Q#, R#), or it is struck below with 
 in the decisions trail, with the date and the chat they were typed in; every one was typed in the Chief of Staff
 chat and carried here by Chief of Staff, so this session has not read the chats themselves.
 
-Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought level with the board at `4684119` (Q19, Q20, R18, R19 added by Chief of Staff from the audit) and the session logs under `docs/plans/sessions/`. Refreshed 2026-12-09 at `361cb6b`: R1 merged (`acc4d3f`), R16 approved, 6.3.0 published (`b25df00`), the Phase 1 drawing approved (Q22) and the build (R20) started.
+Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought level with the board at `4684119` (Q19, Q20, R18, R19 added by Chief of Staff from the audit) and the session logs under `docs/plans/sessions/`. Refreshed 2026-12-21 at `9be8d6c` (Q19, Q23, Q24, R4, R20); before that 2026-12-09 at `361cb6b`: R1 merged (`acc4d3f`), R16 approved, 6.3.0 published (`b25df00`), the Phase 1 drawing approved (Q22) and the build (R20) started.
 
 ## Waiting on the owner
 
@@ -18,7 +18,8 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 | Q9 | Roadmap §5.3: holiday dates (none recorded; the reply clock runs through every public holiday) | Settings › Opening hours |
 | Q10 | Roadmap §5.2 and §5.7: the old Co-Authored-By trailers; the v5 history import into Reports. Recommendation: leave both. | owner |
 | Q17 | A fifth shared mark, *assigned to*, built with R11 once the marks sync (R4) is fixed | owner |
-| Q19 | R4's lane: the marks sync rebuilt as a changed-since query with back-off on 429 (Phase 3a of the improvement plan). HIGH: needs the owner's go, typed in Builder's chat or relayed with the exact words and date. Recommendation: approve with the plan (R16); first build after R1. | owner |
+| Q24 | Approve the sync line's drawing (Settings and Needs you: last sync succeeded, refused, unreachable; `docs/design/v6-phase3-sync/`, 24 pictures). Open on the board 2026-12-21. Recommendation: yes | owner, relayed by Chief of Staff |
+| R4 deploy | Phase 3's live deploy, after QA's checks, the merge and the owner's go: the composite index alone first (wait for READY), then the rules. Written out before and logged after (AGENTS.md boundaries); not yet asked | owner |
 | Q20 | May a manager's `app.log` be read the same way as the owner's, and may the A.5 check run on the owner's PC at the next disagreement between PCs? Recommendation: the check yes (Q18); a manager's log only with that manager's consent | owner |
 | Q21 | Start with Windows, hidden to the tray, switchable, on every member's PC (audit LC5; Phase 0 and Phase 1 of the improvement plan name it). Recommendation: yes, with a Settings switch. Fact (Chief of Staff, 2026-12-09): the app had not run on the owner's PC from 29 Nov until the 6.3.0 install | owner |
 
@@ -28,7 +29,8 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 |---|---|---|
 | R2, R3 | `smoke.spec.ts:142` is still unexplained (it passed in QA's R1 runs, cause not found); the `:2095` fix landed (e1a2224); two green runs stay the bar | UM · QA |
 | R6 | `release-publish.ps1` ran for the first real release (v6.3.0, proofs E1–E6 PASS); `release-install.ps1` ran, but its fixed Inno log path (`2f1e3fa`) is UNKNOWN until the next install's report says `inno.log: present` (Release Ops, 2026-12-09) | UM · Release Ops |
-| R20 | Phase 1 build, honesty on screen (MEDIUM), from the approved drawing: Builder on its branch from `dev`, then QA and Design sign-offs, the Librarian's lessons line, Chief of Staff's diff read, the merge, two green runs. QA's red baseline is `f70f4bb`; the Librarian sent Builder ten lessons and Q12, Q14, Q22 at its task start | UM · Builder, UM · QA, UM · Design |
+| R20 | Phase 1 build on `um-phase1-honesty` at `2549fd0`: the Librarian's lessons line is signed (2026-12-21; below). Left: Design's rerun and QA's rerun on the fix round, Chief of Staff's diff read, the merge into `dev`, two green smoke runs. Not built yet: the four new help pictures (`line-after-gap`, `accounts-states`, `reports-covers`, `digest-after-gap`; the help text does not point at them) and the "Target 15 min" label sitting on the 15–30 bar's figure in the reply-times picture (Builder's note, not mine to fix) | UM · Design, UM · QA, Chief of Staff, UM · Builder |
+| R4 | Phase 3a and 3b built on `um-phase3-sync` (HIGH; owner's go Q19, 2026-12-20): the Librarian's lessons and privacy line is signed at `2695d3c` (below). Left: QA's checks (`docs/plans/r4-acceptance.md`), Chief of Staff's merge, the deploy above, the screen after Q24. Merging both Builder branches conflicts at the top of `docs/plans/sessions/builder.md`: keep both entries | UM · QA, Chief of Staff, UM · Builder |
 | R19 | Roadmap §5.9's Meta figure brought to R14's rate file (effective 2026-10-01), pointing at the research note | UM · QA |
 | R17 | Test design: written, not run (`docs/plans/test-design-2026-12-08.md`). Open for Chief of Staff: who runs the owner's-PC start and stop lines; a second reader for the live tier's scrubber before any live run; step 0 (is the loopback port reachable from the agent shell?) is UNKNOWN until run | UM · QA, Chief of Staff |
 | R8, R9, R12, R13 | Design's drawings from Researcher's notes (`docs/research/intermittent-use-2026-11-29.md`). R9 depends on Q15's depth measurement, answered "Yes, once"; no result is recorded yet. | UM · Design, UM · Researcher |
@@ -48,6 +50,9 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 |---|---|---|
 | R2 | `smoke.spec.ts:142` is unexplained, so one green smoke run clears nothing; two are the bar (`v6-the-quit-helper-has-57-call-sites-across-37-tests`) | UM · QA |
 
+| R4 | **Privacy wording, to do with R11's release (and before it):** Settings › Privacy (`v6/ui/screens/settings.tsx`) and `site/privacy.html` are to be reworded for what R11 sends (key, who wrote last, when), and `site/site.test.ts` re-pinned before that release (AGENTS.md, Q13). Phase 3 changes neither page: it adds one server write time (`writtenAt`) to the four marks' own documents, and the page's "nothing else about them goes" stays true. When it is reworded, name that time and say that an undone mark's put-back is cleaned up within hours, not minutes | Chief of Staff, UM · Builder |
+| R4 | The put-back marks' clean-up now runs only on a full read (at launch and every 6 hours), where it ran every round; an undone mark, which carries the customer's number, stays in Firestore for hours longer than before. `site/privacy.html` says "a mark you undo is removed", which is still true, later | Chief of Staff |
+
 ## Decisions trail
 
 What the owner typed, with the date. Each was typed in the Chief of Staff chat and relayed with the words and the
@@ -56,6 +61,8 @@ words in the Answer column.
 
 | Date | Owner's words | Decides | Board |
 |---|---|---|---|
+| 2026-12-20 | "Yes, go" | The HIGH go for Phase 3a (SY10 and SY11, the safety fixes) and 3b (R4: the marks sync and the workspace check's 429 path), built on `um-phase3-sync`; nothing deploys on it | Q19, R4 |
+| 2026-12-20 | "Yes, approve it" | Design's added state "First figures, loading" for the Phase 1 build: after a start, a read from the saved list or a store still filling shows every count with a "+", nothing is "caught up", no alert | Q23, R20 |
 | 2026-12-09 | "Yes, build it" | The Phase 1 drawing, honesty on screen (`docs/design/v6-phase1-honesty/`, 15 boards, README word table with Design's five decisions and the integrity-failure rule) is approved; Builder builds it as drawn (R20) | Q22, R20 |
 | 2026-12-09 | "Yes, approve it" | Improvement plan v1 (`docs/plans/improvement-plan-2026-12.md`) approved: Phase 0 finishes what is in flight; Phase 1 (honesty on screen) starts with Design's drawing, which the owner approves before any build; later phases follow their own questions (Q15, Q19, Q21). Recorded on the board at `b54a421` | R16 |
 | 2026-12-08 | "you can use my local installation to test since it have whatsapp logged in, so the tests are realistic." | Tests may run against the owner's installation, under the guardrails as recommended (read-only through the debugging port the owner starts, after opening hours, counts and states only, nothing written under the owner's data folder, every live check written out before and logged after, no real-data picture in the repo) | Q18 |
