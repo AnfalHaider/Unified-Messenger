@@ -4,6 +4,18 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (late night) — Phase 1 merged and gated; one lesson written, one candidate held; the question sent
+
+- Chief of Staff released the hold: Phase 1 is on `dev` as `5976d65`, QA's two gate runs are green (`0d4e4ff`). Register R20 says so, and that it now waits
+  on Release Ops and the owner's typed word.
+- Lesson written: `v6-a-timestamp-from-the-service-is-sent-back-as-the-service-gave-it-never-through-a-date`. Evidence read from the files: Builder's QA-R4-1 entry
+  on `um-phase3-sync` (83141ba), `workspace.ts` lines 372 and 855 there, the build-notes "Precision" line, `fake-firestore.ts:48`. The 17,086 to 5,521 figure is
+  from two fixes in one commit, and the lesson says so. CHECK OK.
+- Candidate held, no lesson written: "Builder built through queued rulings; one consolidated list beats a stream" (Chief of Staff's observation). The files
+  show five fix rounds on the Phase 1 title bar (S1, D-S1, T1, T2, the name's threshold moving from 1400 to 1520) but nothing that states the cost of the
+  stream, and I will not write the cost from memory. Asked Builder for it.
+- Asked Builder, QA and Design "log and lesson written?" for Phase 1.
+
 ## 2026-12-21 (night, final) — R20 sign-off carries to the merge tip cd1db1c
 
 - Read `git diff b746ba3 cd1db1c`: five files, none under `app/`, `core/`, `channels/`, `ui/` or `cloud/` (the product did not move): three help
