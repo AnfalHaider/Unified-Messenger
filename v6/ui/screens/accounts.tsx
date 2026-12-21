@@ -55,9 +55,12 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
           // From the view model's line for this location, which leaves out a signed-out account, as every other screen does.
           const olderWaiting = line ? line.asOfTotal : 0;
           const olderWhen = line?.asOfWhen && line.asOfWhen !== 'earlier reads' ? [line.asOfWhen] : [];
-          const notRead = here.some((a) => a.reads && a.counted && !a.signedOut && !readOf(a.id)?.current);
+          // Design ruling 17: the label takes the lane's words, so it never reads as if every account here had been read.
+          const partly = !!line && line.accounts > 0 && line.current > 0 && line.current < line.accounts;
           const nowSaid = line
-            ? (line.current === 0 && line.accounts > 0 ? 'not read yet' : line.total === 0 && !line.atLeast ? 'nobody waiting' : `${notRead ? line.total.toLocaleString('en-GB') : line.countText} ${notRead ? 'now' : 'waiting'}`)
+            ? (line.current === 0 && line.accounts > 0 ? 'not read yet'
+              : partly ? `${line.total ? `${line.total.toLocaleString('en-GB')} now` : 'nobody waiting'}, ${line.current} of ${line.accounts} read`
+              : line.total === 0 && !line.atLeast ? 'nobody waiting' : `${line.countText} now`)
             : (nowWaiting ? `${nowWaiting} waiting` : 'nobody waiting');
           const said = olderWaiting ? `${nowSaid} · ${olderWaiting} as of ${olderWhen.length === 1 ? olderWhen[0] : 'earlier reads'}` : nowSaid;
           return [
@@ -136,6 +139,8 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
 
 export function AccountDetailScreen({ state, nav }: ScreenProps) {
   const d = state.detail;
+  // An account was chosen and its page is on the way from the main process: say nothing yet, never "Choose an account".
+  if (!d && nav.view.accountId) return <main className="main" aria-busy="true" />;
   if (!d) return <main className="main"><Headline title="Choose an account">Open an account from Accounts to see its figures.</Headline></main>;
   return (
     <main className="main">

@@ -110,10 +110,10 @@ kbd { font: 600 11px/1 var(--text); padding: 2px 5px; border-radius: 4px; border
 .legend span { display: flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid; }
 .lanes { position: relative; display: grid; grid-template-columns: 150px minmax(0, 1fr); }
-.lane-label { display: flex; flex-direction: column; justify-content: center; border-top: 1px solid var(--line); height: 66px; padding-right: 12px; }
+.lane-label { display: flex; flex-direction: column; justify-content: center; border-top: 1px solid var(--line); min-height: 66px; padding-block: 4px; box-sizing: border-box; padding-right: 12px; }
 .lane-label b { font-weight: 600; font-size: 13.5px; }
 .lane-label span { font-size: 12px; color: var(--ink-3); }
-.lane { position: relative; height: 66px; border-top: 1px solid var(--line); }
+.lane { position: relative; min-height: 66px; border-top: 1px solid var(--line); }
 .zone-due, .zone-late, .zone-over { position: absolute; top: 0; bottom: 0; }
 .zone-due { background: color-mix(in srgb, var(--due-w) 70%, transparent); }
 .zone-late { background: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 9px), color-mix(in srgb, var(--late-w) 55%, transparent); }
@@ -442,7 +442,7 @@ button:disabled { cursor: default; opacity: .55; }
    one chip per lane rather than a pile whose positions say nothing. */
 .screen > .main { flex: 1 1 auto; }
 .lanes { grid-template-columns: 170px minmax(0, 1fr); }
-.lane, .lane-label { height: 74px; }
+.lane, .lane-label { min-height: 74px; }
 .lane-label { gap: 1px; }
 .lane-ch { display: flex; gap: 9px; align-items: center; font-size: 11px; color: var(--ink-3); margin-top: 2px; }
 .lane-ch span, .line-ch span { display: inline-flex; align-items: center; gap: 3px; }
