@@ -4,9 +4,9 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
-## 2026-12-21 (night) — R20 at ab00772, one item from Designs sign-off; R4 QA results and four rulings
+## 2026-12-21 (night) — R20 at ab00772, one item from Design's sign-off; R4 QA results and four rulings
 
-- R20: Designs rerun on 1c8b3a2 (2f267ca) left L1, A1, ruling 17; my 1280 render request found T1 (829b153): the title
+- R20: Design's rerun on 1c8b3a2 (2f267ca) left L1, A1, ruling 17; my 1280 render request found T1 (829b153): the title
   bar overflowed the window at 1280-1410 px and pushed the window buttons off screen — the flex-shrink I could not prove
   from code. Builder 5eafea5 (L1 min-height lanes, ruling 17, A1 the account page no longer flashes "Choose an account")
   and ab00772 (T1: date and counts in a grid whose minimum is the counts, right group shrinks 8:1; product name hidden
@@ -15,16 +15,16 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   name threshold measured) and with it Design signs all of Phase 1. T2 with Builder; QA rerun smoke on ab00772 running,
   walks on the T2 tip; four picture seeds asked of QA. My sign-off carries to ab00772 (two media queries named).
 - Lesson (Librarian): every breakpoint the code adds is a width to render on both sides, plus 1280 and 1366; a diff reader
-  names each new media query. My miss as much as the Librarians: I saw the 1279 block and only asked for one render.
-- R4: QAs A/B/C on 2695d3c (98904c4): safety half sound, mechanics work, NOT gate-ready. QA-R4-1 BLOCKS (the 2-minute
+  names each new media query. My miss as much as the Librarian's: I saw the 1279 block and only asked for one render.
+- R4: QA's A/B/C on 2695d3c (98904c4): safety half sound, mechanics work, NOT gate-ready. QA-R4-1 BLOCKS (the 2-minute
   overlap re-reads every mark within two minutes of the newest on every round: 17,086 reads/day with three 30-mark
   batches vs 4,561 without); QA-R4-3 a log line per round; QA-R4-4 a refused check worded as unreachable; QA-R4-5 the
-  client guard untested. Ruled: QA-R4-2 the plans figure restated to the design floor, cadence unchanged; QA-R4-8 (a
-  suspended workspace polls every minute, 7,200 reads/day) into 3b; QA-R4-9 a release note (update a workspaces PCs
+  client guard untested. Ruled: QA-R4-2 the plan's figure restated to the design floor, cadence unchanged; QA-R4-8 (a
+  suspended workspace polls every minute, 7,200 reads/day) into 3b; QA-R4-9 a release note (update a workspace's PCs
   together); N3 option (b), the 6-hour full read alone with the future-stamp guard (Researcher 4ab4f4a, 3cf50e4: 2,086 vs
   2,152 reads/day real pattern, 2,523 vs 5,721 relaunch-heavy). Design P3-7 (4bcd492): the refused-check words; a
   refusal is not contact. All with Builder for one Phase 3 commit after T2.
-- For the owner after Q24 (HIGH, not yet asked): live marks carry the customers number and never expire in the cloud
+- For the owner after Q24 (HIGH, not yet asked): live marks carry the customer's number and never expire in the cloud
   until put back; only put-backs are tidied. Open: Q24, Q21.
 ## 2026-12-21 (evening) — R20 second round read: my sign-off at 1c8b3a2
 
