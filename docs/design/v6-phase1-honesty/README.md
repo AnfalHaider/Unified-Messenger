@@ -247,6 +247,9 @@ A WhatsApp account therefore has three states after a start: **Reading now** (no
 17. **The Accounts location label takes the lane's words (Builder's question, 2026-12-21).** A location never claims more than the line does: partly read is "2 now, 1 of 2 read · 5 as of Tue 6:10 pm" on one line (the cells beside it already say which account is not read yet); nothing read stays "not read yet · 7 as of Tue 6:10 pm"; all read stays "5 now".
 18. **S1 at 1279 px and narrower: the date may go, the counts may not (accepted departure).** "1 reading · 3 not reading" whole at 1100; the freshness date is in the headline. **Amended 2026-12-21 (T1):** and the bar must fit the window at every width from 1100 up, with the window buttons reachable; the date part truncates first, the counts never shrink. A width threshold alone is not enough (1280 to about 1410 overflowed on 1c8b3a2).
 
+19. **The product name may hide below 1400 px (accepted, 2026-12-21).** The mark stays; the window title and taskbar carry the name. The name's threshold must sit where the whole date and the name fit together, so the date is never cut because the name came back.
+20. **A figure in the title bar is whole or absent (T2, 2026-12-21).** The date part ("Oldest Tue 6:10 pm") is never truncated through its time; if it does not fit it goes, with its "·", and the counts stand alone.
+
 ## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
 
 **N and the backoff.** N = 5 minutes, one constant, and a failure is declared when the episode has lasted *at least* N

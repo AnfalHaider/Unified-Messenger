@@ -4,6 +4,10 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Phase 1 rerun on ab00772: L1, A1, ruling 17, T1 pass; not signed on T2 (cut time)
+
+- Title bar measured at 1100, 1279, 1280, 1366, 1399, 1400, 1440, light and dark, three scenes (breakpoint lesson): bar always fits, Close at the window edge, counts whole, pills clean. L1, A1, 17 fixed, 22 pictures good. Open: T2, the date ellipsises through its time ("Tue 6:1…") and loses its separator; the date must be whole or absent; name threshold must not cut the date. Rulings 19 (name hides below 1400, accepted) and 20 (whole or absent). Dark renders of filters/caught/failrows/reader/lost-login not all opened. Docs only.
+
 ## 2026-12-21 — Phase 3: words for the Workspace panel when the membership check is refused (P3-7)
 
 - Chief of Staff (QA-R4-4): a 429 shows as "could not be reached". Ruled four exact sentences in docs/design/v6-phase3-sync/README.md (refused with a workspace kept / not kept; unreachable unchanged). A refused check must not advance lastContactAt; the week rule and its reconnect message are unchanged. Help sentence follows the build. Docs only.

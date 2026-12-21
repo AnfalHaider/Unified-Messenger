@@ -62,3 +62,34 @@ Rendered the tip's title bar (four pills, the Needs you badge, light) at 1279, 1
 So Minimise, Maximise and Close are unreachable on a 1280 or 1366 wide screen, the common laptop widths, and the pills are squeezed ("All locations 2·" clipped). 1440 fits (that is why 1440 and 1100 both looked right). Real location names will be longer than the drawn ones, so the real threshold is higher still.
 
 Fix (Builder's choice, either is drawn): (a) the date part is shown only from 1440 up (media query 1440, not 1280), or (b) the span may shrink: the date part truncates first with an ellipsis, the counts never shrink, and the bar never exceeds the window. (b) is right, since a width threshold only moves the problem. Ruling 18 is amended: "the date may go, the counts may not, and the bar must always fit the window at any width from 1100 up." Sign-off waits on this.
+
+---
+
+# Rerun on ab00772 (um-phase1-honesty; 5eafea5 = L1, A1, ruling 17; ab00772 = T1) — 2026-12-21
+
+**Verdict: L1, A1, ruling 17 and T1 are fixed and PASS. NOT signed on one new item, T2 (a cut time in the title bar), a one-line CSS change. With T2 fixed I sign the whole of Phase 1.**
+
+Method as before (scratch copy of `git archive ab00772 v6`, the tip's own view model and UI; nothing under `v6/` touched). **Widths covered (the breakpoint lesson):** the tip adds two media queries, `max-width: 1399px` (hides the product name) and `max-width: 1279px` (hides the date). Title bar measured at 1100, 1279, 1280, 1366, 1399, 1400, 1440, light **and** dark, in three scenes: the mixed-reading gap scene ("1 reading · 3 not reading"), failure rows ("4 not reading") and a long tail ("12 reading · 10 not reading"); window-button edge, counts, pill overlap and pill clipping read from the render at each. Boards and pictures: 1440 and 1100, both themes, line, Accounts, Needs you, first/fresh, not-read-yet, unread pages, Reports (overview, coverage, reply times), digest, verdict; filters, queue cut, caught-up 1 to 3, failure rows, reader record and lost-login at 1440 light and 1100 light opened one by one (the dark renders of that last group were still being taken when I wrote this; I will not claim them).
+
+| Item | Result | Seen |
+|---|---|---|
+| **T1** bar fits at every width | PASS | In all 42 renders Close's right edge = the window's width, the document is never wider than the window, counts are never clipped (134 px, 74 px, 146 px), pills never overlap or clip |
+| **L1** lane label | PASS | the F-11 lane grows to fit (four-line label inside its lane, name and count clear of both rules), 1440 and 1100, both themes |
+| **A1** account-detail.jpg | PASS | an account's page ("Main branch WhatsApp", "Is it being read?") |
+| **Ruling 17** Accounts label | PASS | F-11 "2 now, 1 of 2 read · 5 as of Tue 6:10 pm"; DHA-2 "not read yet · 1 as of Tue 6:10 pm"; Men DHA-2 "not read yet · 2 as of Tue 6:10 pm" |
+| 22 pictures | PASS | all opened; 1440 bar unchanged; account-detail now correct; the four not yet taken stay with QA |
+
+## Ruling on Builder's question: the product name hides below 1400 px
+
+**Accepted** (ruling 19). The mark stays and the window, the taskbar and the About screen carry the name; at 1100 to 1399 the bar's job is the pills and the counts. But see T2: the name returning at 1400 is what cuts the date there.
+
+## T2 — the date is cut through its time (blocking, small)
+
+When the date part does not fit it ellipsises mid-figure: "Oldest Tue 6:1…" at 1280, "Oldest Tue …" at 1400 and 1440 (long tail), and at 1280 with the long tail "Oldest Tue 6…12 reading", with the "·" separator lost, so the ellipsis runs straight into the count. "6:1…" reads as a time, and it is a wrong one. Our rule is that a figure that could be wrong says what is missing instead. It is also not monotonic: the date is whole at 1399 and cut at 1400 only because the name reappears.
+
+Fix: the date part is **whole or absent** (never a part of a time). With CSS only: give the date its own flex item that wraps out of a one-line, overflow-hidden group when it does not fit, or hide it below a measured width; either way the "·" goes with it. And put the name's threshold where the whole date and the name fit together (the date at 115 px plus the name's ~130 px, so measure it, do not guess) so that nothing gets worse when the window grows. Ruling 18 amended again: **a figure is whole or absent.**
+
+## Nits, not blocking
+
+- The lane label and the Accounts label wrap inside the date ("5 as of Tue / 6:10 pm"; "6:10 / pm"): a no-break space between "Tue" and "6:10 pm" (and "6:10" and "pm") keeps it in one piece.
+- Everything still on the later-pass list (upper-case AM/PM, "3180 min", crimson failure marks) is unchanged.
