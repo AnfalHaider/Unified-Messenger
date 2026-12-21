@@ -4,6 +4,12 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20 sign-off) — b746ba3: typecheck 0, node 555/555, full run 43 passed + 2 skipped; QA signs Phase 1
+
+- **Tip:** `um-phase1-honesty` b746ba3 (QA-R20-14, -15 as ruling 22, -16/D10, the nits, four pictures placed). QA's `um-qa-accept2` = b746ba3 + 7b9985a (the four UNKNOWN tests: sign-in recovery one alert, Notifications wording, reader-stopped alerts 0 before and 1 after the clock, the median-reply tile's three notes).
+- **Both red tests green:** the failed-load test and the gap accessibility test (with the coverage panel, ruling 22). The four-states help picture now has all four cells ("Page did not load, 3 min" included).
+- **Open:** NOTE QA-R20-8, NOTE QA-R20-17. Nothing blocks. **Next:** the two gate runs on `dev` after Chief of Staff merges, announced, machine held; Phase 3 gate runs wait on Q24 and Design.
+
 ## 2026-12-21 (R4 rerun) — 24e9222: every R4 finding in scope closed; typecheck 0, node 438/438
 
 - **Tip:** `um-phase3-sync` 24e9222. QA's `um-qa-r4b` = 24e9222 + 2fe0706 (A17: a batch of 30 read 3 times then nothing; A15b: only a 429 is worded as a refusal; a full-read cap of its own) + 922e31f (the R4 smoke reads recovery from the service's record). Tests only. Look-back broken on purpose: A11b and A17 red (30 reads every round), restored.
