@@ -4,6 +4,23 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (after the answers) — Phase 1 "log and lesson written?" answered; eight lessons written
+
+- Builder, QA and Design answered; each has its log written. Lessons written from what they named and the files they pointed at (all CHECK OK; none carries a
+  claim I could not read in a commit, a log or a results file, and where the only source is a session's own account the lesson says so):
+  1. `v6-after-a-failed-load-getURL-still-names-the-address-asked-so-a-chrome-error-guard-never-trips` (QA-R20-14; cb10b3c, f7cad19; QA's probe and Builder's event order)
+  2. `v6-a-help-picture-seed-makes-its-state-by-the-mechanism-that-really-makes-it` (f7cad19; the earlier stand-ins are QA's account only)
+  3. `v6-a-fixture-that-keys-a-field-differently-from-the-real-page-reads-as-the-default-case` (a213712; the `$r:` prefix; I kept QA's "failed twice" as QA's account)
+  4. `v6-a-test-that-counts-log-lines-fails-when-the-code-gets-quieter-assert-recovery-from-the-services-own-record` (922e31f on `um-qa-r4b`, not on `dev`)
+  5. `v6-a-help-sentence-never-quotes-a-time-or-a-state-that-a-clock-seeded-picture-can-change` (Design, 37c513c, cd1db1c)
+  6. `v6-a-state-the-drawing-separates-is-merged-by-the-code-until-a-seed-holds-both` (D10; dd01183, 995e066)
+  7. `v6-text-is-dimmed-by-ink-never-by-opacity-and-a-contrast-fix-is-proved-by-a-control-run` (ruling 22; ba8590f, 2385860; Builder's note on opacity and Design's control run folded into one)
+  8. `v6-rulings-for-a-screen-every-picture-carries-go-to-the-builder-as-one-list-and-pictures-are-retaken-once-after-the-last` (the stream: T1 undone by T2, pictures retaken at least four times; Builder's untimed estimate of about two runs saved is stated as an estimate; S1 and D-S1 cost not claimed)
+- Builder corrected my Phase 3 lesson: 83141ba holds six fixes, not two, and whether Builder had read the build notes' "Precision" line first is not in the files. Lessons are
+  immutable, so I wrote `v6-a-service-timestamp-used-as-a-query-edge-is-kept-as-the-string-the-service-gave` with `supersedes:` the earlier one (b2fdf66); `mem.ps1 check` confirms the target exists.
+- I did not write Design's "title-bar rounds" lesson: Design said the breakpoint lesson covers it. The QA "seeds before code" order and the real-clock literal were already written.
+- `smoke.spec.ts:142`: QA says nothing new; it did not show in four consecutive green runs of 43 (absence of evidence, not an explanation) and QA has not looked into it yet.
+
 ## 2026-12-21 (late night) — Phase 1 merged and gated; one lesson written, one candidate held; the question sent
 
 - Chief of Staff released the hold: Phase 1 is on `dev` as `5976d65`, QA's two gate runs are green (`0d4e4ff`). Register R20 says so, and that it now waits
