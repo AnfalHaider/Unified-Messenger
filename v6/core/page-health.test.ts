@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  newPageHealth, nextDueAt, onLoaded, onLoadFailed, onQuit, onRead, onRenderGone, onSleep, onWake, PAGE_BACKOFF_MS, PAGE_FAIL_AFTER_MS,
+  isRealLoad, newPageHealth, nextDueAt, onLoaded, onLoadFailed, onQuit, onRead, onRenderGone, onSleep, onWake, PAGE_BACKOFF_MS, PAGE_FAIL_AFTER_MS,
   pageHealthConfig, pageStatus, tick, type PageHealth, type PageHealthConfig,
 } from './page-health.ts';
 
@@ -221,4 +221,19 @@ test('the status says what the screen needs: counting, how long, which try, and 
   assert.equal(s.nextInMs, 0, 'the second reload is already due');
   assert.equal(pageStatus(h, REAL, T0 + 6 * MIN).state, 'failed');
   assert.equal(pageStatus(h, REAL, T0 + 6 * MIN).minutes, 6);
+});
+
+test('a finished load is a real page only when the load did not fail and the document is not Chromium\u2019s own error page (QA-R20-14)', () => {
+  assert.equal(isRealLoad(false, 'https:'), true);
+  assert.equal(isRealLoad(false, 'http:'), true);
+  assert.equal(isRealLoad(true, 'https:'), false, 'the load said it failed');
+  assert.equal(isRealLoad(false, 'chrome-error:'), false, 'the document is the error page, whatever getURL() says');
+  assert.equal(isRealLoad(false, null), false, 'a document that cannot be asked is not counted as loaded');
+  // And what that means for the episode: a failed load that is not taken for a loaded page stays "did not load", at once.
+  const h = newPageHealth();
+  onLoadFailed(h, REAL, T0, -105, true);
+  if (isRealLoad(true, 'chrome-error:')) onLoaded(h);
+  const s = pageStatus(h, REAL, T0 + 2 * SEC);
+  assert.equal(s.kind, 'load');
+  assert.equal(s.loaded, false, 'the page has not loaded');
 });

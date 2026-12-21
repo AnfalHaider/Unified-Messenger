@@ -117,6 +117,16 @@ export function onRenderGone(h: PageHealth, cfg: PageHealthConfig, at: number, r
 /** A good load is not a good read: it does not end the episode or restart its clock, it only changes what the words may say (the page is there). */
 export function onLoaded(h: PageHealth) { if (h.episode?.kind === 'load') h.episode.loaded = true; }
 
+/**
+ * Whether a "finished loading" event is a real page. Chromium also finishes loading its own error page after a failed load, and
+ * `getURL()` then still names the address that was attempted, so the URL cannot tell them apart (QA-R20-14). Two things can: the
+ * load itself reported a main-frame failure since this load began (`failedSinceStart`), and the document that is actually there is
+ * Chromium's (`documentProtocol` is "chrome-error:"). A page whose document cannot be asked is not counted as loaded.
+ */
+export function isRealLoad(failedSinceStart: boolean, documentProtocol: string | null): boolean {
+  return !failedSinceStart && documentProtocol !== null && documentProtocol !== 'chrome-error:';
+}
+
 /** A read produced chats: the page works. Ends any episode, so the next failure starts a new one and may alert again. */
 export function onRead(h: PageHealth) {
   h.episode = null;

@@ -15,7 +15,7 @@ import { google, GOOGLE_PROFILE_URL, GOOGLE_REVIEWS_URL, parseProfileRead } from
 import { parseProfile, parseReviewsRead, RATING_EVERY_MS, REVIEWS_EVERY_MS, unhappyReviews, type Reviews } from '../core/reviews.ts';
 import { alertsDue, pruneNotified, readingIds, type Alert, type Notified } from '../core/alerts.ts';
 import {
-  newPageHealth, nextDueAt, onLoaded, onLoadFailed, onQuit, onRead, onRenderGone, onSleep, onWake, pageHealthConfig, pageStatus, tick as pageTick,
+  isRealLoad, newPageHealth, nextDueAt, onLoaded, onLoadFailed, onQuit, onRead, onRenderGone, onSleep, onWake, pageHealthConfig, pageStatus, tick as pageTick,
   type PageHealth, type PageStatus, type Step as PageStep,
 } from '../core/page-health.ts';
 import { CHANNELS, emptyConfig, hoursFor, OPACITY_MAX, OPACITY_MIN, parseConfig, type Account, type Config } from '../core/config.ts';
@@ -390,24 +390,39 @@ function wake(a: Account) {
   ses.setUserAgent(userAgent(ses.getUserAgent()));
   const view = new WebContentsView({ webPreferences: { partition, backgroundThrottling: false, contextIsolation: true, sandbox: true } });
   const module = moduleFor(a.channel);
+  // A load that failed leaves Chromium's own error page, and that page "finishes loading" too. The load itself said it failed
+  // (did-fail-load, main frame), so that is what counts, from the minute it happens; the address cannot say (getURL() keeps the
+  // address that was attempted). The flag is cleared when the next load begins, and the document is asked as well, whichever event
+  // order Chromium uses (QA-R20-14).
+  let loadFailed = false;
+  view.webContents.on('did-start-loading', () => { loadFailed = false; });
+  const realPage = async () => {
+    const protocol = await view.webContents.executeJavaScript('location.protocol').then(String).catch(() => null);
+    return isRealLoad(loadFailed, protocol);
+  };
   if (module) {
     view.webContents.on('did-finish-load', () => {
-      view.webContents.executeJavaScript(module.inject(script))
-        .catch((e: Error) => {
-          recordHealth(a.channel, false, e.message);
-          log({ event: 'inject-failed', account: a.id, channel: a.channel, error: e.message.slice(0, 120) });
-        });
+      void realPage().then((real) => {
+        if (!real) return;
+        return view.webContents.executeJavaScript(module.inject(script))
+          .catch((e: Error) => {
+            recordHealth(a.channel, false, e.message);
+            log({ event: 'inject-failed', account: a.id, channel: a.channel, error: e.message.slice(0, 120) });
+          });
+      });
     });
   }
   // A page that crashes or fails to load says so in the log, and is reopened with a growing wait; after N minutes
   // without a good read it is a failure, and the owner is told once (core/page-health.ts owns the rules).
   view.webContents.on('did-finish-load', () => {
-    // A failed load leaves Chromium's error page, which also "finishes loading": only a real page is a good load.
-    if (view.webContents.getURL().startsWith('chrome-error:')) return;
-    onLoaded(pageHealthOf(a.id));
-    // A load starts the store again, so whatever it had settled at is no longer true: the next reads must prove it again.
-    loadStates.delete(a.id);
-    armPage(a.id);
+    // Only a real page is a good load, never the error page a failed one leaves behind.
+    void realPage().then((real) => {
+      if (!real) return;
+      onLoaded(pageHealthOf(a.id));
+      // A load starts the store again, so whatever it had settled at is no longer true: the next reads must prove it again.
+      loadStates.delete(a.id);
+      armPage(a.id);
+    });
   });
   view.webContents.on('render-process-gone', (_e, details) => {
     log({ event: 'page-gone', account: a.id, reason: details.reason, exitCode: details.exitCode });
@@ -420,6 +435,7 @@ function wake(a: Account) {
     }
   });
   view.webContents.on('did-fail-load', (_e, code, description, _url, isMainFrame) => {
+    if (isMainFrame && code !== -3) loadFailed = true;
     if (isMainFrame) log({ event: 'page-load-failed', account: a.id, code, description: String(description).slice(0, 80) });
     const step = onLoadFailed(pageHealthOf(a.id), pageCfg, Date.now(), code, isMainFrame);
     if (!step.ignored) {

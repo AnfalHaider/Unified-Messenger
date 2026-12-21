@@ -4,6 +4,14 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20, Phase 1) - QA-R20-14: a failed load is no longer taken for a loaded page
+
+Cause: after a failed main-frame load Chromium shows its own error page and that page "finishes loading" too; `getURL()` keeps the address that was attempted, so main.ts's `startsWith('chrome-error:')` never matched, `onLoaded` ran and the episode said "The page has loaded" instead of "Page did not load". Probed in a throwaway Electron script (not the app): the order is did-start-loading, did-fail-load (-324 ERR_EMPTY_RESPONSE, main frame), did-finish-load, with getURL() unchanged and `location.protocol` "chrome-error:".
+
+Fix: the failure comes from the load itself. `did-fail-load` (main frame, not -3) sets a flag, cleared at the next `did-start-loading`; `did-finish-load` counts a load, and injects the reader, only if `isRealLoad(flag, document protocol)` (core/page-health.ts): no failure since the load began, and the document actually there is not "chrome-error:" (asked with `executeJavaScript('location.protocol')`; a document that cannot be asked is not counted). The episode itself was already started at the moment of the failure by `onLoadFailed`, so the account reads Page did not load / not reading from that minute and the next good read ends it, as before; no change to the ladder or to what an integrity failure does. Unit test in core/page-health.test.ts.
+
+Proof: typecheck exit 0; npm test 552 + 1; QA's red smoke test not run (QA's).
+
 ## 2026-12-21 (R20, Phase 1) - Design signed Phase 1 at fdac6c5 (61bb7e1); N1 deferred
 
 Design's ruling 21: the name yields between 1400 and 1520, as built. The 1440 picture set was already retaken in ca4ae7b (date and counts, the mark, no name), after QA's seeds merged; nothing to redo.
