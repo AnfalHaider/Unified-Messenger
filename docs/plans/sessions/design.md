@@ -4,6 +4,10 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Deferred: the line's account strip at many accounts (QA-R20-17)
+
+- QA's walk on fdac6c5: with 22 accounts the strip lays cards on top of each other at 1280 (names and "Not read yet / Last read" collide, cut at the right edge); 8 accounts are fine. Beyond today's real count, so not this round. At the strip's next touch I owe a ruling: wrap to rows (my lean: cards keep their size, the strip wraps, never scrolls sideways, so no account is hidden) and a cap with "and N more" only if wrapping costs the lanes their room. Added to my deferred list beside D6 (AM/PM), the 3180 min palette row, crimson failure marks, N1 (the dot detached from the counts, 1280-1365). QA's title-bar walk at ten widths agrees with mine. Docs only.
+
 ## 2026-12-21 — Ruling 22: dimming by ink, not opacity (QA-R20-15 / B23)
 
 - Chief of Staff asked for dimming values that hold AA in both themes for the as-of rows, the strip token and the digest's owed list. Ruled: ink, not opacity; --asof-ink = --ink-2, --asof-ink-2 = --ink-3 (no new colours), the dashed token filled with --surface. Exact CSS in docs/design/v6-phase1-honesty/dimming-tokens.css. Checked on the built screens in a scratch copy of 664c8b0: axe color-contrast 64 failing nodes before (reproduces QA, incl. the not-recorded days on the coverage panel, which QA's list did not name), 0 after, light and dark. Docs only.
