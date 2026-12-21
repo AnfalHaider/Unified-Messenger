@@ -29,7 +29,7 @@ Each location's label says how many are waiting now and how many are as of an ea
 
 ![Accounts after a gap, with several states](shot:accounts-states)
 
-One location can be partly read: **Main branch** says "3 now, 1 of 2 read · 2 as of Fri 6:34 am" because its Instagram reader stopped, **North branch** is **Not ready, 3 min** beside an account that needs signing in, and **DHA-2** is **Not read yet, 3 min** with "— not read yet" where a count would be, never a 0. The summary counts the three accounts that are not being read; the title bar counts the account that needs signing in as well, so it says 4.
+One location can be partly read: **Main branch** says "3 now, 1 of 2 read" with the time of the earlier read, because its Instagram reader stopped, **North branch** is **Not ready, 3 min** beside an account that needs signing in, and **DHA-2** is **Page did not load, 3 min** with "— not read yet" where a count would be, never a 0. The summary counts the three accounts that are not being read; the title bar counts the account that needs signing in as well, so it says 4.
 
 Each account's buttons: **Open page**, **Figures** ([one account](help:account-detail)), **What happened** when it is signed out ([reading record](help:lost-login)), and **Edit**.
 

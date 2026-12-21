@@ -4,6 +4,12 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20, Phase 1) - clock-proof help sentences; merges of QA's tests-only tips
+
+Design's correction on b746ba3 (37c513c) is in line.md, accounts.md and digest.md word for word: no clock time a retake would move, DHA-2 as "Page did not load, 3 min", no note about D10 (it was never pasted into digest.md; the picture's sentence stands alone). reports.md stands. Nothing retaken. QA's um-qa-accept2 tip 7b9985a merged at 194247f (tests only), after c7c7e62 at b746ba3.
+
+Proof: typecheck exit 0; npm test 555/555; smoke not run (QA's).
+
 ## 2026-12-21 (R20, Phase 1) - QA-R20-15: dimming by ink, never by opacity (Design ruling 22)
 
 Design's block (docs/design/v6-phase1-honesty/dimming-tokens.css, ba8590f) is in v6/ui/tokens.css as written, appended after the Phase 1 rules. The five opacity declarations it replaces are deleted from their rules (.tok.asof .85, .row.asof .62, .row.opened .85, .days7 > div.none .55, .asof-row td .62), so the block is not the only thing holding them at 1. --asof-ink = --ink-2 (name at weight 500, the dashed token's initials), --asof-ink-2 = --ink-3 (everything else in the row); .tok.asof and .tok.opened are filled with the surface; the Open chat button in a dimmed row is untouched (full strength). No colour was chosen by me.
