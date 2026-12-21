@@ -4,6 +4,11 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Lane words for a partly read location; help pass queued
+
+- Chief of Staff's question (charts.tsx:102 says "not read yet" only when none of a location's accounts is read): README ruling 16. Partial read, nobody waiting: "nobody waiting in 1 of 2 read" + "1 not read yet" (+ " · 5 as of Tue 6:10 pm" when an old snapshot exists); partial with waiting: "3 waiting now, 1 of 2 read"; all read as built. My lane verdict waits for Builder's second round.
+- Queued for the help pass on the next tip: line.md:96 (Open page vs Details), accounts.md:42 (strip states vs Not reading / Intermittent / Healthy / Idle), lost-login.md:20 (a "Waking up" entry nothing writes), checked against the screens.
+
 ## 2026-12-21 — Phase 1 sign-off on 2549fd0: NOT signed (signoff-2549fd0.md)
 
 - Rerendered every board on the new tip (tip's own view model and UI, 1440 and 1100, light and dark, plus an unreadable page at 2 and 7 min and the nothing-read empty case); opened all 22 help pictures.

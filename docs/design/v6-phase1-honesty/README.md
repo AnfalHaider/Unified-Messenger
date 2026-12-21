@@ -238,6 +238,12 @@ A WhatsApp account therefore has three states after a start: **Reading now** (no
     rule is the one the chart-labels board already draws, "no label sits on data".
 15. **Under a minute, "Not read yet"** carries no number; from the first full minute "Not read yet, 1 min".
 
+16. **A lane when only some of its location's accounts have been read this run (Chief of Staff's question, 2026-12-21).** The lane never says "nobody waiting" about the whole location. Whenever the location's read count is less than its account count (laneStats `current` < `accounts`), the lane carries both facts, the figure for what was read and what was not:
+    - nothing read: "not read yet" (as built, with " · 5 as of Tue 6:10 pm" when an old snapshot exists);
+    - some read, nobody waiting in them: **"nobody waiting in 1 of 2 read"**, then on the next line **"1 not read yet"**, with **" · 5 as of Tue 6:10 pm"** appended when the unread account has an old snapshot, and nothing more when it has none;
+    - some read, some waiting: **"3 waiting now, 1 of 2 read"** and the same second line, the figure carrying "+" in the pill and tile as for any part count.
+    All read: as built ("nobody waiting" / "N waiting"). The words reuse the lane's two-line label, so no width changes.
+
 ## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
 
 **N and the backoff.** N = 5 minutes, one constant, and a failure is declared when the episode has lasted *at least* N
