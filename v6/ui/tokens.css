@@ -110,10 +110,10 @@ kbd { font: 600 11px/1 var(--text); padding: 2px 5px; border-radius: 4px; border
 .legend span { display: flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid; }
 .lanes { position: relative; display: grid; grid-template-columns: 150px minmax(0, 1fr); }
-.lane-label { display: flex; flex-direction: column; justify-content: center; border-top: 1px solid var(--line); height: 66px; padding-right: 12px; }
+.lane-label { display: flex; flex-direction: column; justify-content: center; border-top: 1px solid var(--line); min-height: 66px; padding-block: 4px; box-sizing: border-box; padding-right: 12px; }
 .lane-label b { font-weight: 600; font-size: 13.5px; }
 .lane-label span { font-size: 12px; color: var(--ink-3); }
-.lane { position: relative; height: 66px; border-top: 1px solid var(--line); }
+.lane { position: relative; min-height: 66px; border-top: 1px solid var(--line); }
 .zone-due, .zone-late, .zone-over { position: absolute; top: 0; bottom: 0; }
 .zone-due { background: color-mix(in srgb, var(--due-w) 70%, transparent); }
 .zone-late { background: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 9px), color-mix(in srgb, var(--late-w) 55%, transparent); }
@@ -442,7 +442,7 @@ button:disabled { cursor: default; opacity: .55; }
    one chip per lane rather than a pile whose positions say nothing. */
 .screen > .main { flex: 1 1 auto; }
 .lanes { grid-template-columns: 170px minmax(0, 1fr); }
-.lane, .lane-label { height: 74px; }
+.lane, .lane-label { min-height: 74px; }
 .lane-label { gap: 1px; }
 .lane-ch { display: flex; gap: 9px; align-items: center; font-size: 11px; color: var(--ink-3); margin-top: 2px; }
 .lane-ch span, .line-ch span { display: inline-flex; align-items: center; gap: 3px; }
@@ -484,3 +484,127 @@ button:disabled { cursor: default; opacity: .55; }
 .help-note { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; padding: 10px 12px; margin: 4px 0 14px; border-radius: 10px; border: 1px dashed var(--line-2); color: var(--ink-2); }
 .help-note p { margin: 0; }
 .help-link { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; font: inherit; padding: 0; }
+
+/* ---- Phase 1: honesty on screen (docs/design/v6-phase1-honesty). Ink only: a reading that is not this run's, or a reader
+   that is still working, is drawn with a ring, a dashed outline or a dimmer ink, never with a lateness colour. ---- */
+.fresh i.ring { background: transparent; border: 1.6px solid var(--ink-3); width: 8px; height: 8px; box-sizing: border-box; }
+.cell .state i.ring, .readstrip i.ring { background: transparent; border: 1.6px solid var(--ink-3); box-sizing: border-box; }
+.readstrip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.readstrip i.dot { background: var(--m-ok); }
+.readstrip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.readstrip > div { display: grid; gap: 2px; padding: 9px 14px; font-size: 12.5px; align-content: start; }
+.readstrip > div + div { border-left: 1px solid var(--line); }
+.readstrip b { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.readstrip .st { display: flex; align-items: center; gap: 6px; color: var(--ink); }
+.readstrip .sub { color: var(--ink-3); }
+.readstrip .warn .st { color: var(--due); font-weight: 600; }
+.tok.asof { background: transparent; border: 2px dashed var(--ink-3); color: var(--ink-3); cursor: default; }
+.row.asof { cursor: default; }
+.row.asof::before { display: none; }
+.wait.asof-wait { font: 600 19px/1 var(--text); font-stretch: 78%; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.status.neutral { color: var(--ink-3); font-weight: 500; }
+.main > .work.asof-group { flex: none; min-height: 0; }
+.asof-group .queue { border-style: dashed; }
+.caught-mark { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ground); color: var(--ink-3); border: 1.6px dashed var(--line-2); }
+.caught-mark.ok { background: var(--ok-w); color: var(--ok); border: 0; }
+.cell .big.asof { color: var(--ink-3); }
+.cell .big.asof small { color: var(--ink-3); }
+.tok.opened { background: transparent; border: 2px dotted var(--ink-3); color: var(--ink-3); cursor: default; }
+.legend i.dotted { border: 2px dotted var(--ink-3); background: transparent; }
+.row.opened { background: transparent; cursor: default; border-left: 2px dotted var(--line-2); }
+.row.opened::before { display: none; }
+.wait.opened-wait { font: 600 15px/1 var(--text); color: var(--ink-3); letter-spacing: 0; font-stretch: 100%; }
+.queue .opened-head { display: flex; gap: 10px; align-items: center; padding: 9px 18px; border-top: 1px solid var(--line); background: var(--ground); font-size: 12.5px; color: var(--ink-2); }
+.queue .opened-head b { color: var(--ink); font-weight: 600; }
+
+/* Reports coverage (Phase 1, FG1-FG4, FG14): ink and hatch only, never a lateness colour. */
+.cover { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink-2); font-size: 13px; }
+.cover > span { flex: 1; min-width: 0; }
+.cover b { color: var(--ink); font-weight: 600; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; text-decoration: underline; white-space: nowrap; }
+.days7 { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.days7 > div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 12px; color: var(--ink-2); }
+.days7 > div b { display: block; color: var(--ink); font-weight: 600; }
+.days7 > div.part { background-image: repeating-linear-gradient(45deg, transparent 0 5px, color-mix(in srgb, var(--ink) 14%, transparent) 5px 6px); }
+.days7 > div.none { border-style: dashed; }
+.table td.dim { color: var(--ink-3); }
+
+/* R5: the title bar is one row at every width the window can be. At the minimum the name drops to the mark and nothing else
+   leaves the bar; the location filter and the freshness text give way (ellipsis, full text in the tooltip) before anything wraps. */
+.tb { white-space: nowrap; min-width: 0; }
+.tb > * { flex-shrink: 0; }
+.tb .scope { flex-shrink: 1; min-width: 0; overflow: hidden; }
+.tb .scope button { flex-shrink: 1; min-width: 0; padding-inline: 10px; }
+.tb-right { min-width: 0; flex-shrink: 1; }
+.tb-right > * { flex-shrink: 0; }
+.tb-right .fresh { flex-shrink: 1; min-width: 0; overflow: hidden; }
+.fresh-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Design S1: the counts are what the owner acts on, so they are never the cut part. The date gives way first (ellipsis), and in a
+   narrow window it goes altogether and the counts stand alone (the tooltip keeps the whole sentence). */
+.fresh-lead { flex: 0 0 auto; white-space: pre; }
+/* The date and the counts are two whole pieces in a one-line group that wraps. Drawn right to left (the counts first, then the date to
+   their left), the one that does not fit wraps onto a second line the group cuts off: so the date, with its dot, is whole or gone,
+   never cut through its time (Design T2, a figure is whole or absent). The group's own minimum is the counts, so the span shrinks like any
+   other part of the bar, far faster than the location pills (flex-shrink 8 against 1): the date gives way first, the counts never, and the
+   bar never outgrows the window (Design T1). */
+.fresh-split { display: flex; flex-direction: row-reverse; flex-wrap: wrap; justify-content: flex-start; height: 18px; line-height: 18px; overflow: hidden; min-width: min-content; }
+.fresh-tail { flex: 0 0 auto; order: 0; white-space: nowrap; }
+.fresh-lead { order: 1; }
+.tb-right .fresh:has(.fresh-tail) { flex-shrink: 8; min-width: auto; overflow: visible; }
+/* The right-hand group is what gives, not the pills: it may shrink down to the counts plus the fixed buttons (its own minimum), never
+   below, so the window buttons stay on screen; only then do the location pills give. */
+.tb-right:has(.fresh-tail) { flex-shrink: 8; min-width: auto; }
+/* The product name shows only where the whole date and the name fit together, so a wider window never loses the date to the name's
+   return (Design T1, T2). Measured with four location pills, the Needs you badge and the longest counts ("12 reading · 10 not reading"):
+   the date is whole from about 1375 px without the name; the name is about 119 px and a gap of 18, so both from about 1515: 1520. */
+@media (max-width: 1519px) { .tb-name { display: none; } }
+.fresh i { flex-shrink: 0; }
+/* Below 1280 the date goes altogether (the compact bar below has its own, smaller spacing, which would otherwise show it at 1279 and
+   hide it at 1280). */
+@media (max-width: 1279px) { .fresh-lead { display: none; } }
+@media (max-width: 1279px) {
+  .tb { gap: 8px; }
+  .tb-name { display: none; }
+  .tb .scope { margin-left: 4px; }
+  .tb-right { gap: 8px; }
+  .tb .theme3 button { width: 26px; }
+  .tb kbd { display: none; }
+  .tb .scope button { gap: 5px; padding-inline: 8px; font-size: 12.5px; }
+  .tb .scope { margin-left: 0; }
+  .tb .needs { padding-inline: 9px; }
+}
+
+/* Design ruling 22 (2026-12-21): a dimmed row is dimmed by INK, never by opacity (QA-R20-15 / B23).
+ * Append to v6/ui/tokens.css (after the Phase 1 rules, so it wins), or fold the declarations into the rules they replace
+ * and delete the opacity lines they replace:  .row.asof { opacity: .62 }  .row.opened { opacity: .85 }  .tok.asof { opacity: .85 }
+ * .asof-row td { opacity: .62 }  .days7 > div.none { opacity: .55 }.
+ *
+ * The two ink steps already exist and already pass 4.5:1 on every surface, so no new colour is introduced:
+ *   --asof-ink   = --ink-2 : light #4F5650, dark #A6ADA7   (7.29:1 / 7.27:1 on --surface; 6.47 / 8.02 on --ground)
+ *   --asof-ink-2 = --ink-3 : light #5F6660, dark #89918A   (5.70:1 / 5.15:1 on --surface; 5.06 / 5.67 on --ground;
+ *                                                          4.65 on light --chrome; 4.63 on dark --raised)
+ * Verified on the built screens in a scratch copy of 664c8b0 with this block applied: axe color-contrast 64 nodes -> 0,
+ * light and dark, the line after a gap, the digest, the coverage panel, caught-up 3, Accounts, the verdict. */
+:root { --asof-ink: var(--ink-2); --asof-ink-2: var(--ink-3); }
+
+/* The line's as-of rows and the Instagram "opened on the phone" rows: the name is a step down from live (ink to ink-2, weight 500),
+   everything else is ink-3. No opacity. The dashed group border and the "As of" heading stay as drawn. */
+.row.asof, .row.opened { opacity: 1; }
+.row.asof .who b, .row.opened .who b { color: var(--asof-ink); font-weight: 500; }
+.row.asof .who span, .row.opened .who span,
+.row.asof .acct, .row.opened .acct,
+.row.asof .acct svg, .row.opened .acct svg { color: var(--asof-ink-2); }
+
+/* The dashed circle on the lane: filled with the card surface so its initials never sit on the hatch (ink-3 on a hatch streak is
+   4.05 to 4.39:1; ink-2 on the surface is 7.29 / 7.27). The ring stays the dashed ink-3 line that says "as of an earlier read". */
+.tok.asof { opacity: 1; background: var(--surface); color: var(--asof-ink); }
+.tok.opened { background: var(--surface); color: var(--asof-ink); }
+
+/* The digest's owed list when it is as of an earlier read. The Open chat button stays at full strength. */
+.asof-row td { opacity: 1; color: var(--asof-ink); }
+.asof-row td b { color: var(--asof-ink); font-weight: 500; }
+.asof-row td .sub, .asof-row td.dim { color: var(--asof-ink-2); }
+
+/* A day this PC did not record, on Reports > What this covers. */
+.days7 > div.none { opacity: 1; color: var(--asof-ink-2); }
+.days7 > div.none b { color: var(--asof-ink); }

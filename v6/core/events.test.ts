@@ -130,3 +130,92 @@ test('a read that did not finish says nothing about the cap', () => {
   const [item] = lostLoginTimeline(events, 'wa', NOW, 5);
   assert.doesNotMatch(`${item.title} ${item.detail}`, /limit|at least|of \d/);
 });
+
+// ---- LC3 and LC4 (Phase 1): the page lines, in Design's words, and a timeline that tells the truth
+
+test('a page that did not load says so, counts the tries, and names the next wait (LC4)', () => {
+  const one = add({}, event('wa', NOW - MIN, 'load-failed', { nextInMs: 15_000 }));
+  const [a] = lostLoginTimeline(one, 'wa', NOW, 5);
+  assert.equal(a.title, 'Page did not load');
+  assert.equal(a.detail, 'This PC could not reach the page. The app will try again in 15 seconds.');
+  assert.equal(a.tone, 'due');
+  const three = add({}, event('wa', NOW - 3 * MIN, 'load-failed', { nextInMs: 15_000 }), event('wa', NOW - 2 * MIN, 'load-failed', { nextInMs: 60_000 }), event('wa', NOW - MIN, 'load-failed', { nextInMs: 300_000 }));
+  const [b] = lostLoginTimeline(three, 'wa', NOW, 5);
+  assert.equal(b.title, 'Page did not load, 3 times');
+  assert.match(b.detail, /The app will try again in 5 minutes\.$/);
+});
+
+test('the failure is its own line, in the late tone, and says the customers are not being counted (LC4)', () => {
+  const events = add({}, event('wa', NOW - MIN, 'page-failure', { kind: 'load', minutes: 5 }));
+  const [item] = lostLoginTimeline(events, 'wa', NOW, 5);
+  assert.equal(item.title, 'Page did not load for 5 minutes');
+  assert.equal(item.tone, 'late');
+  assert.equal(item.detail, 'Counted as a failure. The app keeps trying every 5 minutes, and its customers are not being counted.');
+});
+
+test('a retry says it was the app, and which try, so it is never confused with a page that reloaded itself', () => {
+  const [retry] = lostLoginTimeline(add({}, event('wa', NOW - MIN, 'reloaded', { attempt: 2, nextInMs: 60_000 })), 'wa', NOW, 5);
+  assert.equal(retry.title, 'Page reloaded by the app');
+  assert.equal(retry.detail, 'The page had not loaded, or had stopped, so the app opened it again (try 2; the next is in 1 minute).');
+  const [own] = lostLoginTimeline(add({}, event('wa', NOW - MIN, 'reload')), 'wa', NOW, 5);
+  assert.equal(own.title, 'Page reloaded');
+  assert.match(own.detail, /did not ask it to/, 'a page that reloaded itself still says the app did not ask');
+});
+
+// P1-LC3-4: the timeline is true. Today's line claimed "and was opened again" about a page that stayed dead.
+test('a page that stopped and was NOT reopened never says it was; one that was says so on its own line (LC3)', () => {
+  const dead = add({}, event('wa', NOW - MIN, 'page-gone', { reason: 'crashed', nextInMs: 15_000 }));
+  const [notReopened] = lostLoginTimeline(dead, 'wa', NOW, 5);
+  assert.equal(notReopened.title, 'Page stopped');
+  assert.equal(notReopened.tone, 'late');
+  assert.equal(notReopened.detail, 'The page stopped running and has not been opened again. The app will try in 15 seconds.');
+  assert.doesNotMatch(`${notReopened.title} ${notReopened.detail}`, /and the app opened it again|and was opened again|stopped and reopened/);
+  const back = add({}, event('wa', NOW - 2 * MIN, 'page-gone', { reason: 'crashed', nextInMs: 15_000 }), event('wa', NOW - MIN, 'reloaded', { attempt: 1, nextInMs: 60_000 }));
+  const items = lostLoginTimeline(back, 'wa', NOW, 5);
+  assert.equal(items.length, 1, 'the pair is one line');
+  assert.equal(items[0].title, 'Page stopped and reopened');
+  assert.equal(items[0].tone, 'due');
+  assert.equal(items[0].detail, 'The page stopped running, and the app opened it again.');
+});
+
+test('a page that failed its check is a failure at once, was not reloaded, and does not pair with a reload (LC3)', () => {
+  const events = add({}, event('wa', NOW - MIN, 'page-gone', { reason: 'integrity-failure', kind: 'integrity' }));
+  const [item] = lostLoginTimeline(events, 'wa', NOW, 5);
+  assert.equal(item.title, 'Page failed its check');
+  assert.equal(item.tone, 'late');
+  assert.equal(item.detail, 'The page’s content failed its check and was not reloaded. Open the page to see what it shows.');
+});
+
+test('a crash that went on for N minutes is a failure line, and the page lines carry no URL or page text (P1-LC3-5)', () => {
+  const events = add({}, event('wa', NOW - MIN, 'page-failure', { kind: 'crash', minutes: 5 }));
+  const [item] = lostLoginTimeline(events, 'wa', NOW, 5);
+  assert.equal(item.title, 'Page stopped');
+  assert.equal(item.detail, 'The page stopped running and has not been opened again. Counted as a failure.');
+  const saved = JSON.stringify(add({}, event('wa', NOW, 'load-failed', { nextInMs: 15_000 }), event('wa', NOW, 'page-gone', { reason: 'oom' })));
+  assert.doesNotMatch(saved, /https?:|\.com|chrome-error/);
+});
+
+test('a page failure counts when several accounts stopped at once, as the channel’s story', () => {
+  const events = add({}, event('a', NOW - 5 * MIN, 'page-failure', { kind: 'load', minutes: 5 }), event('b', NOW - 4 * MIN, 'page-failure', { kind: 'load', minutes: 5 }));
+  const items = readerTimeline(events, ['a', 'b'], NOW, 6);
+  assert.match(items[0].title, /2 accounts stopped reading/);
+});
+
+test('a declared failure whose page had loaded says Reader stopped, not Page did not load (Design ruling 2026-12-20)', () => {
+  const events = add({}, event('wa', NOW - MIN, 'page-failure', { kind: 'load', minutes: 5, loaded: true }));
+  const [item] = lostLoginTimeline(events, 'wa', NOW, 5);
+  assert.equal(item.title, 'Reader stopped');
+  assert.equal(item.tone, 'late');
+  assert.match(item.detail, /^The page loaded but was not read for 5 minutes\./);
+});
+
+test('three quick failures are not "told" before N minutes: one clock (Design ruling 13)', () => {
+  const events: Events = {};
+  const at = (n: number) => NOW + n * 60_000;
+  for (const n of [2, 3, 4]) recordEvent(events, { account: 'a', channel: 'instagram', at: at(n), outcome: 'failed', chats: null, waiting: null, stage: null });
+  const FIVE = 5 * 60_000;
+  assert.deepEqual(readersStopped(events), ['a'], 'the bare count still says three');
+  assert.deepEqual(readersStopped(events, 3, { now: at(4), minMs: FIVE }), [], 'three minutes in: not told');
+  assert.deepEqual(readersStopped(events, 3, { now: at(6), minMs: FIVE }), [], 'four minutes in: not told');
+  assert.deepEqual(readersStopped(events, 3, { now: at(7), minMs: FIVE }), ['a'], 'five minutes after the first failure: told');
+});

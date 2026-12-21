@@ -157,3 +157,35 @@ test('the check asks one yes-or-no question, and anything but a clear yes is a n
   assert.equal(parseCheck('maybe'), false);
   assert.equal(parseCheck(''), false);
 });
+
+// ---- Phase 1: the assistant is told what this PC has not read, and never says "nobody" about it
+
+test('an account not read on this run gets its own dated fact, and no "nobody" or zero fact is made while it is unread', () => {
+  const s = input({
+    queue: [row('Sample Customer A', 'Main branch', 'whatsapp', 3, 'ok')], queueTotal: 1,
+    accounts: [
+      { id: 'a', name: 'Main branch WhatsApp', channel: 'whatsapp', location: 'Main branch', signedOut: false, counted: true, reads: true },
+      { id: 'n', name: 'North branch WhatsApp', channel: 'whatsapp', location: 'North branch', signedOut: false, counted: true, reads: true, asOfWaiting: 12 },
+    ],
+    accountReads: { a: { current: true, asOf: null }, n: { current: false, asOf: 'As of Tue 6:10 pm' } },
+  });
+  const texts = buildFacts(s, NOW).map((f) => f.text);
+  assert.ok(texts.includes('North branch WhatsApp: not read on this run yet, so its customers are not counted. Its last read was Tue 6:10 pm, when 12 customers were waiting; that is as of then, not now.'));
+  assert.ok(texts.some((t) => /^At least 1 customer is waiting for a reply in the accounts read on this run\.$/.test(t)));
+  assert.ok(!texts.some((t) => /^Nobody is |nobody is waiting/i.test(t)), 'unknown is not nobody');
+});
+
+test('a WhatsApp account still loading says counts are at least, and says why', () => {
+  const s = input({
+    accounts: [{ id: 'a', name: 'Main branch WhatsApp', channel: 'whatsapp', location: 'Main branch', signedOut: false, counted: true, reads: true }],
+    accountReads: { a: { current: true, partial: true, asOf: null } },
+  });
+  const texts = buildFacts(s, NOW).map((f) => f.text);
+  assert.ok(texts.includes('Main branch WhatsApp: still loading its chats on this PC, so counts are at least these and will go up.'));
+  assert.ok(texts.some((t) => t.startsWith('At least 5 customers are waiting')));
+});
+
+test('with every account read, the facts are as before', () => {
+  const texts = buildFacts(input({ accountReads: {} }), NOW).map((f) => f.text);
+  assert.ok(texts.includes('5 customers are waiting for a reply.'));
+});

@@ -245,7 +245,7 @@ function Notifications({ state }: ScreenProps) {
     ['waitedHour', 'Someone has waited over an hour', 'Once per customer'],
     ['signedOut', 'An account needs signing in again', 'As soon as the app notices'],
     ['callNotReturned', 'A missed call has not been returned', '30 minutes after the call, with no call back or reply'],
-    ['readerStopped', 'An account has stopped being read', 'After three failed reads in a row, once until it reads again'],
+    ['readerStopped', 'An account has stopped being read', 'After 5 minutes without a good read, once until it reads again'],
     ['unhappyReview', 'A one- or two-star review arrives', 'Within an hour of it appearing, once per review'],
   ];
   // Settings merge one level deep, so a nested group is always sent whole.

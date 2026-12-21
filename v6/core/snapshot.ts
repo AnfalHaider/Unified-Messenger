@@ -3,6 +3,7 @@
 // route through isAwaiting, which is what stops a count and its own list disagreeing.
 import type { ChatEntry } from './chat-entry.ts';
 import { isSuppressed, type Override, type Overrides } from './awaiting-overrides.ts';
+import type { BusinessHours } from './business-hours.ts';
 import { classify, type ReplyNeedVerdict } from './reply-need.ts';
 import { observe, type ResponseTimes } from './response-times.ts';
 import type { ReadCap } from './read-cap.ts';
@@ -59,22 +60,51 @@ export function notCustomerWhy(account: string, chat: ChatEntry, judge: Judge): 
 }
 
 /** Stores a fresh read and feeds response times the post-sticky state, so they measure real transitions. */
-export function recordRead(snapshots: Snapshots, times: ResponseTimes, account: string, incoming: ChatEntry[], capturedAt: number, now = capturedAt, capped?: ReadCap | null) {
+export function recordRead(snapshots: Snapshots, times: ResponseTimes, account: string, incoming: ChatEntry[], capturedAt: number, now = capturedAt, capped?: ReadCap | null, hours: BusinessHours | null = null) {
   const id = account.trim();
   if (!id) return;
-  const chats = keepAwaitingUntilReplied(snapshots[id]?.chats, incoming, now);
+  const chats = keepAwaitingUntilReplied(snapshots[id]?.chats, incoming, now, snapshots[id]?.capturedAt);
   // The cap belongs to this read alone: it is stored as the page reported it, and left absent when the page said
   // nothing, so a cap never outlives the read that saw it and nothing is guessed from a count.
   snapshots[id] = capped === undefined ? { capturedAt, chats } : { capturedAt, chats, capped };
-  for (const c of chats) observe(times, id, c.conversationKey, c.awaiting, c.lastMessageFromMe, c.lastActivity, now);
+  for (const c of chats) {
+    const closer = c.awaiting && !classify({ preview: c.preview, hasLastMessage: c.hasLastMessage, type: c.lastMessageType, waitingForMs: 0, fromMe: false, callOutcome: c.lastCallOutcome }).needsReply;
+    observe(times, id, c.conversationKey, c.awaiting, c.lastMessageFromMe, c.lastActivity, now, { hours, closer });
+  }
 }
 
 /** Opening a chat clears its unread marker but is not a reply. Only a read showing our message last clears
  *  waiting; an unconfirmed "not waiting" inherits the earlier state while the chat is recent. */
-export function keepAwaitingUntilReplied(prior: ChatEntry[] | undefined, incoming: ChatEntry[], now: number): ChatEntry[] {
-  const was = new Map(prior?.map((c) => [c.conversationKey, c.awaiting] as const));
-  return incoming.map((c) =>
-    !c.awaiting && !c.lastMessageFromMe && was.get(c.conversationKey) && now - c.lastActivity <= STICKY_MAX_AGE_MS ? { ...c, awaiting: true } : c);
+export function keepAwaitingUntilReplied(prior: ChatEntry[] | undefined, incoming: ChatEntry[], now: number, priorReadAt?: number): ChatEntry[] {
+  const was = new Map(prior?.map((c) => [c.conversationKey, c] as const));
+  return incoming.map((c) => {
+    const before = was.get(c.conversationKey);
+    if (c.awaiting || c.lastMessageFromMe || !before?.awaiting || now - c.lastActivity > STICKY_MAX_AGE_MS) return c;
+    // Carried, not seen. It keeps the time of the evidence that made it waiting: the first carry takes the earlier read's
+    // time (the last time the page said "waiting"), and every later carry keeps that same time, so a verdict never looks
+    // younger for having been carried again (RD1, SN4, R13).
+    return { ...c, awaiting: true, carriedFrom: before.carriedFrom ?? priorReadAt ?? now };
+  });
+}
+
+/**
+ * How long a carried "waiting" is still counted. An Instagram page cannot say who wrote last, so a thread that was waiting and
+ * has been opened on the phone is carried as waiting (opening is not replying). A day on, the app no longer knows: it is listed
+ * apart as "Answered on the phone? Not known", counted nowhere and coloured never (Design, board 6). Builder's number: the
+ * drawing gives the rule, not the figure; a thread opened within a day is still more likely unanswered than not.
+ */
+export const CARRIED_VERDICT_MAX_MS = DAY;
+
+/** A waiting verdict carried for longer than the limit: the app cannot tell whether the phone answered it. */
+export const isOpenedOnPhone = (chat: ChatEntry, now: number) =>
+  chat.awaiting && chat.carriedFrom !== undefined && now - chat.carriedFrom > CARRIED_VERDICT_MAX_MS;
+
+/** The threads of this account that are "Answered on the phone? Not known": customers, not set aside by the owner, newest evidence first. */
+export function openedOnPhone(snapshots: Snapshots, account: string, judge: Judge): ChatEntry[] {
+  const id = account.trim();
+  return (snapshots[id]?.chats ?? [])
+    .filter((c) => isOpenedOnPhone(c, judge.now) && !notCustomerWhy(id, c, judge) && !isSuppressed(judge.overrides, id, c.conversationKey, c.lastActivity, judge.now))
+    .sort((a, b) => (b.carriedFrom ?? 0) - (a.carriedFrom ?? 0));
 }
 
 /** A read taken seconds after a reload reports "no last message" for nearly every chat, which read literally
@@ -98,7 +128,7 @@ export const isAutomaticallyClosed = (chat: ChatEntry, judge: Judge) => judge.fi
 
 /** Waiting, a customer, not closed by the classifier, and not marked handled or snoozed by the owner. */
 export const isAwaiting = (account: string, chat: ChatEntry, judge: Judge) =>
-  chat.awaiting && !notCustomerWhy(account, chat, judge) && !isAutomaticallyClosed(chat, judge)
+  chat.awaiting && !isOpenedOnPhone(chat, judge.now) && !notCustomerWhy(account, chat, judge) && !isAutomaticallyClosed(chat, judge)
   && !isSuppressed(judge.overrides, account, chat.conversationKey, chat.lastActivity, judge.now);
 
 /** A waiting chat is current state: always active and never caught up, whatever the window, because a customer
@@ -109,6 +139,7 @@ export function windowed(snapshots: Snapshots, account: string, judge: Judge, fr
   let active = 0, caughtUp = 0;
   for (const c of snap.chats) {
     if (notCustomerWhy(id, c, judge)) continue;
+    if (isOpenedOnPhone(c, judge.now)) continue; // not known whether it was answered: neither waiting nor caught up
     if (isAwaiting(id, c, judge)) active++;
     else if ((from === null || c.lastActivity >= from) && (to === null || c.lastActivity <= to)) { active++; caughtUp++; }
   }
@@ -130,7 +161,7 @@ export function awaitingSplit(snapshots: Snapshots, accounts: string[], judge: J
   const split: AwaitingSplit = { needsReply: 0, backlog: 0, closedAutomatically: 0, unreadable: 0 };
   for (const [id, c] of chatsOf(snapshots, accounts)) {
     // Mark-handled is the owner's decision, not the classifier's, so it leaves every bucket.
-    if (!c.awaiting || notCustomerWhy(id, c, judge) || isSuppressed(judge.overrides, id, c.conversationKey, c.lastActivity, judge.now)) continue;
+    if (!c.awaiting || isOpenedOnPhone(c, judge.now) || notCustomerWhy(id, c, judge) || isSuppressed(judge.overrides, id, c.conversationKey, c.lastActivity, judge.now)) continue;
     if (isAutomaticallyClosed(c, judge)) split.closedAutomatically++;
     else if (c.lastActivity < cutoff) split.backlog++;
     else {
@@ -145,7 +176,7 @@ export function awaitingSplit(snapshots: Snapshots, accounts: string[], judge: J
 export function automaticallyClosed(snapshots: Snapshots, accounts: string[], judge: Judge) {
   const closed: { account: string; chat: ChatEntry; verdict: ReplyNeedVerdict }[] = [];
   for (const [account, chat] of chatsOf(snapshots, accounts)) {
-    if (!chat.awaiting || notCustomerWhy(account, chat, judge) || isSuppressed(judge.overrides, account, chat.conversationKey, chat.lastActivity, judge.now)) continue;
+    if (!chat.awaiting || isOpenedOnPhone(chat, judge.now) || notCustomerWhy(account, chat, judge) || isSuppressed(judge.overrides, account, chat.conversationKey, chat.lastActivity, judge.now)) continue;
     const verdict = verdictFor(chat, judge);
     if (!verdict.needsReply) closed.push({ account, chat, verdict });
   }
@@ -164,7 +195,7 @@ export function setAside(snapshots: Snapshots, accounts: string[], judge: Judge)
   const list: SetAside[] = automaticallyClosed(snapshots, accounts, judge)
     .map(({ account, chat, verdict }) => ({ account, chat, verdict, kind: 'closed' as const, at: chat.lastActivity }));
   for (const [account, chat] of chatsOf(snapshots, accounts)) {
-    if (!chat.awaiting) continue;
+    if (!chat.awaiting || isOpenedOnPhone(chat, judge.now)) continue;
     const why = notCustomerWhy(account, chat, judge);
     if (why) {
       const mark = judge.overrides[account]?.[chat.conversationKey];

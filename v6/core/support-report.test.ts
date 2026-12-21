@@ -66,3 +66,29 @@ test('the report ends by saying what it does and does not carry', () => {
   const text = supportReport(input());
   assert.match(text, /no customer\s+names or numbers, no message or review text, and no logins/);
 });
+
+// ---- Phase 1 (C2, B17, B28): what this PC covers, and an old read never says "just now"
+
+test('C2: an account not yet read on this run says when it was last read and that it has not been read since the start', () => {
+  const tue = new Date(2026, 8, 15, 18, 10).getTime();
+  const text = supportReport(input({ accounts: [{ ...input().accounts[0], lastReadAt: null, previousReadAt: tue, chats: null, waiting: null }] }));
+  assert.match(text, /last read Tue 18:10 \(not yet read this run\)/);
+  assert.doesNotMatch(text, /last read just now|last read not yet this run/);
+});
+
+test('B28: first figures and a saved-list read say so, and an unknown direction is a count', () => {
+  const first = supportReport(input({ accounts: [{ ...input().accounts[0], loading: 'first figures' }] }));
+  assert.match(first, /500 chats, 51 waiting · first figures/);
+  const saved = supportReport(input({ accounts: [{ ...input().accounts[0], loading: 'from the saved list', unknownDirection: 12 }] }));
+  assert.match(saved, /from the saved list · 12 chats direction unknown/);
+  assert.doesNotMatch(supportReport(input()), /first figures|saved list|direction unknown/, 'a complete read carries none of it');
+});
+
+test('B17: the coverage section is this PC\'s own and carries only counts and the owner\'s labels', () => {
+  const lines = ['Days: recorded 3 (Sat, Sun, Tue) · partly 1 (Mon 35 min) · not recorded 3 (Wed, Thu, Fri)', 'Accounts: 5 have a reader, of 9 · 2 read since this start · 4 have no reader yet'];
+  const text = supportReport(input({ coverage: lines }));
+  assert.match(text, /Saved .* · this PC’s observations only/);
+  assert.match(text, /Coverage \(this PC only, last 7 days\)\n {2}Days: recorded 3/);
+  assert.ok(text.indexOf('Coverage') < text.indexOf('Accounts (1)'));
+  assert.doesNotMatch(supportReport(input()), /Coverage|observations only/, 'with no coverage given, nothing is claimed');
+});

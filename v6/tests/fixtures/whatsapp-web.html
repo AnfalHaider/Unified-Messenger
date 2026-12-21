@@ -12,6 +12,23 @@
   <div id="main-slot"></div>
 </div>
 <script>
+  // With ?c=<chats> (tests/fixtures/whatsapp-seeded-store.html explains the shape) this page also holds a stub store the app's
+  // own bridge reads, so a read lands on this run while the rows below stay what the focus script drives.
+  (() => {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('c')) return;
+    let given = []; try { given = JSON.parse(q.get('c') || '[]'); } catch (e) { given = []; }
+    const now = Math.floor(Date.now() / 1000);
+    const models = given.map((g) => {
+      const last = { t: g.t !== undefined ? g.t : now - Math.round((g.m || 0) * 60), id: { fromMe: !!g.me }, body: g.b || '', type: g.ty || 'chat' };
+      return { id: { _serialized: g.k }, t: last.t, unreadCount: g.u === undefined ? (g.me ? 0 : 1) : g.u, formattedTitle: g.n, msgs: { last: () => last } };
+    });
+    const contacts = given.map((g) => ({ id: { _serialized: g.k }, pushname: g.n }));
+    window.__stubRequire = (name) => name === '__debug' ? { modulesMap: { WAWebChatCollection: {}, WAWebContactCollection: {} } }
+      : name === 'WAWebChatCollection' ? { ChatCollection: { getModelsArray: () => models } }
+      : name === 'WAWebContactCollection' ? { ContactCollection: { getModelsArray: () => contacts } } : null;
+    localStorage.setItem('last-wid-md', '"923000000000:1@c.us"');
+  })();
   const CHATS = [
     { title: 'Sample Customer Alpha' },
     { title: 'Sample Customer Al' },
@@ -47,8 +64,10 @@
   // WhatsApp's own store and open-chat command, for chats that are not drawn. The real command opens the chat a
   // moment later, so this one does too.
   const STORE = { 'hidden@c.us': 'Sample Customer Hidden', '923001112233@c.us': '+92 300 1112233' };
+  const stub = window.__stubRequire; // the seeded store of ?c=, when the test gave one
   window.require = (name) => {
-    if (name === 'WAWebChatCollection') return { ChatCollection: { get: (key) => (STORE[key] ? { id: key, title: STORE[key] } : undefined) } };
+    if (name === 'WAWebChatCollection') return { ChatCollection: { ...(stub && stub(name)?.ChatCollection), get: (key) => (STORE[key] ? { id: key, title: STORE[key] } : undefined) } };
+    if (stub) { const r = stub(name); if (r) return r; }
     if (name === 'WAWebCmd') return { Cmd: { openChatBottom: ({ chat }) => setTimeout(() => open(chat.title), 300) } };
     throw new Error(`Requiring unknown module "${name}"`);
   };

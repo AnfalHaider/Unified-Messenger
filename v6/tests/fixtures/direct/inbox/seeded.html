@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- A stand-in for Instagram Direct's list that the REAL Instagram reader can read: a stub Relay environment holding
+     the invented threads a test hands it, so a read lands on this run through the app's own path. It sits at a path
+     containing /direct/inbox so the focus script treats it as the inbox, and carries the same search box and thread
+     links as tests/fixtures/direct/inbox/index.html. All names are invented.
+       ?c=<url-encoded JSON array of { k: thread key, n: name, t: last activity in ms since the epoch, u: true when unread }> -->
+<meta charset="utf-8">
+<title>Fixture Direct</title>
+<input placeholder="Search" type="text">
+<div role="list" id="list"></div>
+<script>
+  var q = new URLSearchParams(location.search);
+  var given = []; try { given = JSON.parse(q.get('c') || '[]'); } catch (e) { given = []; }
+  var records = {}, ids = [], unread = 0;
+  given.forEach(function (g, i) {
+    var id = 'thread-' + i, resolver = 'resolver-' + i, user = 'user-' + i;
+    var isUnread = g.u !== false;
+    if (isUnread) unread++;
+    records[id] = { __typename: 'XFBIGDirectViewerThread', id: id, thread_key: g.k, thread_title: g.n, last_activity_timestamp_ms: g.t, thread_subtype: '',
+      '$r:client__is_unread': { __ref: resolver }, users: { __refs: [user] } };
+    records[resolver] = { __resolverValue: isUnread };
+    records[user] = { __typename: 'XDTUserDict', username: String(g.n || '').toLowerCase().replace(/[^a-z0-9]+/g, '_') };
+    ids.push(id);
+    var row = document.createElement('div'); row.setAttribute('role', 'listitem');
+    row.innerHTML = '<a href="/direct/t/' + (100 + i) + '"></a>'; row.firstChild.textContent = g.n;
+    document.getElementById('list').appendChild(row);
+  });
+  var source = { getRecordIDs: function () { return ids.slice(); }, get: function (id) { return records[id] || null; } };
+  // The tab title carries the client's own unread count, which the reader checks its reading against.
+  document.title = (unread ? '(' + unread + ') ' : '') + 'Instagram';
+  window.require = function (name) {
+    return name === 'PolarisRelayEnvironment' ? { getStore: function () { return { getSource: function () { return source; } }; } } : null;
+  };
+  window.__threadOpened = false;
+  window.__filteredBy = '';
+  document.querySelector('input').addEventListener('input', function (e) { window.__filteredBy = e.target.value; });
+  document.addEventListener('click', function (e) { if (e.target.closest('a[href*="/direct/t/"]')) { window.__threadOpened = true; e.preventDefault(); } }, true);
+</script>

@@ -8,7 +8,7 @@ import { explain } from './reply-need.ts';
 import { emptyResponseTimes } from './response-times.ts';
 import { capState } from './read-cap.ts';
 import {
-  automaticallyClosed, awaitingChats, awaitingSplit, digest, distrustColdScan, lastCaptured, recordRead, setAside, windowed,
+  automaticallyClosed, awaitingChats, awaitingSplit, CARRIED_VERDICT_MAX_MS, digest, distrustColdScan, isOpenedOnPhone, lastCaptured, openedOnPhone, recordRead, setAside, windowed,
   type Judge, type Snapshots,
 } from './snapshot.ts';
 
@@ -59,7 +59,7 @@ test('reads feed response times from the post-sticky state', () => {
   times.watchStart.inst = NOW - DAY;
   recordRead(s, times, 'inst', [chat('c', { awaiting: true, lastActivity: NOW - HOUR })], NOW - HOUR);
   recordRead(s, times, 'inst', [chat('c', { lastMessageFromMe: true, lastActivity: NOW })], NOW);
-  assert.deepEqual(times.samples.inst, [{ answeredAt: NOW, minutes: 60 }]);
+  assert.deepEqual(times.samples.inst, [{ answeredAt: NOW, minutes: 60, inHours: true }]);
 });
 
 // ---- Windowed counts and the digest
@@ -242,4 +242,130 @@ test('a snapshot saved before the cap existed loads as unknown, never as “not 
   const loaded = JSON.parse('{"inst":{"capturedAt":1760000000000,"chats":[]}}') as Snapshots;
   assert.equal(loaded.inst.capped, undefined);
   assert.equal(capState(loaded.inst), 'unknown');
+});
+
+// ---- RD6 (Phase 1): a cold store must not make a waiting chat look answered
+
+test('an unknown-direction read keeps a known waiting chat waiting at its own time, and writes no sample (RD6)', () => {
+  const s: Snapshots = {};
+  const times = emptyResponseTimes();
+  const at = NOW - 40 * 60_000;
+  recordRead(s, times, 'inst', [waiting('x', 'Do you have space on Friday?', at)], NOW - 60_000); // known: the customer wrote last
+  assert.equal(awaitingChats(s, 'inst', judge()).length, 1);
+  // A cold store: no last message yet, nothing unread. Direction unknown, hasLastMessage unknown (the bridge retracts it).
+  recordRead(s, times, 'inst', [chat('x', { lastActivity: at, awaiting: false, lastMessageFromMe: null, hasLastMessage: null })], NOW);
+  const still = awaitingChats(s, 'inst', judge());
+  assert.deepEqual(still.map((c) => c.conversationKey), ['x'], 'still on the line');
+  assert.equal(still[0].lastActivity, at, 'with its own 40 minutes');
+  assert.equal(times.samples.inst, undefined, 'unknown is not a reply');
+});
+
+test('a chat first seen with an unknown direction is neither waiting nor answered', () => {
+  const s: Snapshots = {};
+  const times = emptyResponseTimes();
+  recordRead(s, times, 'inst', [chat('new', { awaiting: false, lastMessageFromMe: null, hasLastMessage: null })], NOW);
+  assert.deepEqual(awaitingChats(s, 'inst', judge()), [], 'not counted as waiting');
+  assert.equal(times.pending.inst?.new, undefined, 'not remembered as waiting');
+  assert.equal(times.samples.inst, undefined, 'not a reply');
+});
+
+// ---- The verdict's age (Phase 1, RD1/SN4/R13): a carried "waiting" keeps the time of the evidence that made it waiting
+
+const readAt = (snapshots: Snapshots, at: number, chats: ChatEntry[]) => recordRead(snapshots, emptyResponseTimes(), 'inst', chats, at, at);
+const seenWaiting = (at: number) => chat('thread', { awaiting: true, unread: 1, lastActivity: at - HOUR, preview: 'Group booking price?' });
+const opened = (at: number) => chat('thread', { awaiting: false, unread: 0, lastActivity: NOW - 3 * DAY });
+
+test('a carried waiting keeps the time of the evidence, however many reads carry it (A8)', () => {
+  const s: Snapshots = {};
+  const t0 = NOW - 3 * DAY;
+  readAt(s, t0, [{ ...seenWaiting(t0), lastActivity: t0 - HOUR }]);
+  assert.equal(s.inst.chats[0].carriedFrom, undefined, 'a thread the page says is waiting is evidence, not a carry');
+  readAt(s, t0 + 2 * HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+  assert.equal(s.inst.chats[0].awaiting, true);
+  assert.equal(s.inst.chats[0].carriedFrom, t0, 'the first carry takes the time of the last read that saw it waiting');
+  readAt(s, t0 + 3 * HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+  assert.equal(s.inst.chats[0].carriedFrom, t0, 'a later carry does not make the verdict look younger');
+});
+
+test('a carry older than the limit is "answered on the phone? not known": counted nowhere, listed apart (A8, B8)', () => {
+  const s: Snapshots = {};
+  const t0 = NOW - 3 * DAY;
+  readAt(s, t0, [{ ...seenWaiting(t0), lastActivity: t0 - HOUR }]);
+  readAt(s, t0 + HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+  const within = judge({ now: t0 + CARRIED_VERDICT_MAX_MS });
+  assert.equal(awaitingChats(s, 'inst', within).length, 1, 'inside the limit it is still waiting');
+  assert.equal(openedOnPhone(s, 'inst', within).length, 0);
+  const past = judge({ now: NOW });
+  assert.equal(isOpenedOnPhone(s.inst.chats[0], NOW), true);
+  assert.equal(awaitingChats(s, 'inst', past).length, 0, 'past the limit it is not counted as waiting');
+  assert.deepEqual(keys(openedOnPhone(s, 'inst', past)), ['thread']);
+  assert.equal(openedOnPhone(s, 'inst', past)[0].carriedFrom, t0);
+  assert.equal(awaitingSplit(s, ['inst'], past, 7).needsReply, 0, 'not in the split');
+  assert.equal(digest(s, ['inst'], past, null).totalAwaiting, 0, 'not in the digest');
+  assert.deepEqual(windowed(s, 'inst', past), { active: 0, caughtUp: 0 }, 'neither waiting nor caught up: unknown is not an answer');
+  assert.equal(setAside(s, ['inst'], past).length, 0, 'not set aside either');
+});
+
+test('new evidence, a reply, or the owner\'s own mark ends the not-known state', () => {
+  const t0 = NOW - 3 * DAY;
+  const base = (): Snapshots => {
+    const s: Snapshots = {};
+    readAt(s, t0, [{ ...seenWaiting(t0), lastActivity: t0 - HOUR }]);
+    readAt(s, t0 + HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+    return s;
+  };
+  const past = judge({ now: NOW });
+  const a = base();
+  readAt(a, NOW - HOUR, [{ ...seenWaiting(NOW - HOUR), lastActivity: NOW - 2 * HOUR }]);
+  assert.equal(a.inst.chats[0].carriedFrom, undefined, 'the page says waiting again: that is evidence');
+  assert.equal(awaitingChats(a, 'inst', past).length, 1);
+  const b = base();
+  readAt(b, NOW - HOUR, [{ ...opened(t0), lastActivity: NOW - 2 * HOUR, lastMessageFromMe: true }]);
+  assert.equal(b.inst.chats[0].awaiting, false, 'a read showing our reply clears it');
+  assert.equal(openedOnPhone(b, 'inst', past).length, 0);
+  const c = base();
+  const marked = judge({ now: NOW });
+  markHandled(marked.overrides, 'inst', 'thread', NOW - HOUR);
+  assert.equal(openedOnPhone(c, 'inst', marked).length, 0, 'handled by the owner leaves the group');
+});
+
+test('the verdict\'s age round-trips a save and load; a snapshot with no age counts as before until the next carry (A14)', () => {
+  const t0 = NOW - 3 * DAY;
+  const s: Snapshots = {};
+  readAt(s, t0, [{ ...seenWaiting(t0), lastActivity: t0 - HOUR }]);
+  readAt(s, t0 + HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+  const loaded = JSON.parse(JSON.stringify(s)) as Snapshots;
+  assert.equal(loaded.inst.chats[0].carriedFrom, t0);
+  assert.equal(isOpenedOnPhone(loaded.inst.chats[0], NOW), true);
+  // Written by 6.3.0 or before: waiting by carry, no age. Still counted (nothing is invented), and the next carry dates it by the earlier read.
+  const old: Snapshots = { inst: { capturedAt: t0, chats: [{ ...seenWaiting(t0), lastActivity: t0 - HOUR }] } };
+  assert.equal(isOpenedOnPhone(old.inst.chats[0], NOW), false);
+  readAt(old, t0 + HOUR, [{ ...opened(t0), lastActivity: t0 - HOUR }]);
+  assert.equal(old.inst.chats[0].carriedFrom, t0);
+});
+
+// ---- FG5/FG6: new samples are timed in opening hours, and a closing message never starts the clock
+
+const hours9to5 = { enabled: true, openMinutes: 9 * 60, closeMinutes: 17 * 60, workingDays: [0, 1, 2, 3, 4, 5, 6] };
+
+test('a new sample counts only the minutes inside opening hours, and says so (FG5)', () => {
+  const s: Snapshots = {}, times = emptyResponseTimes();
+  const evening = new Date(2026, 7, 9, 16, 30).getTime(), morning = new Date(2026, 7, 10, 9, 20).getTime();
+  times.watchStart.inst = evening - DAY;
+  recordRead(s, times, 'inst', [chat('c', { awaiting: true, lastActivity: evening })], evening, evening, undefined, hours9to5);
+  recordRead(s, times, 'inst', [chat('c', { lastMessageFromMe: true, lastActivity: morning })], morning, morning, undefined, hours9to5);
+  assert.equal(times.samples.inst[0].minutes, 30 + 20, '16:30 to 17:00 and 09:00 to 09:20, not sixteen hours');
+  assert.equal(times.samples.inst[0].inHours, true);
+});
+
+test('"ok thanks" is not a question: it never starts the clock (FG6)', () => {
+  const s: Snapshots = {}, times = emptyResponseTimes();
+  times.watchStart.inst = NOW - DAY;
+  recordRead(s, times, 'inst', [chat('c', { awaiting: true, preview: 'ok thanks', lastActivity: NOW - HOUR })], NOW - HOUR);
+  recordRead(s, times, 'inst', [chat('c', { lastMessageFromMe: true, lastActivity: NOW })], NOW);
+  assert.equal(times.samples.inst ?? undefined, undefined, 'no sample, so no reply time for a thank-you');
+  const t2 = emptyResponseTimes();
+  t2.watchStart.inst = NOW - DAY;
+  recordRead({}, t2, 'inst', [chat('c', { awaiting: true, preview: 'Can I move my 5pm?', lastActivity: NOW - HOUR })], NOW - HOUR);
+  assert.deepEqual(t2.pending.inst, { c: NOW - HOUR }, 'a real question does start it');
 });

@@ -9,11 +9,19 @@ export interface ChatEntry {
   lastActivity: number; // epoch ms, so a saved snapshot round-trips as plain JSON
   preview: string;
   awaiting: boolean;
-  lastMessageFromMe: boolean;
+  /** Who wrote last: true is us, false is the customer, null is unknown (a store that has not filled its messages
+   *  yet, or a row that did not say). Unknown is never "we replied": it is carried to the screen as unknown (RD6). */
+  lastMessageFromMe: boolean | null;
   contactPhone: string;
   hasLastMessage: boolean | null; // null = unknown (older snapshot), NOT "no message"
   lastMessageType: string;
   lastCallOutcome: string; // empty = unknown, which stays counted
+  /**
+   * Set only on a chat whose "waiting" is CARRIED, not seen: the page now says "not waiting, not from me" (an Instagram
+   * thread opened on the phone), and this is the time of the last read that did see it waiting. Absent on a chat the page
+   * says is waiting, and on any snapshot written before this existed. Never sent anywhere (core/snapshot.ts).
+   */
+  carriedFrom?: number;
 }
 
 export interface ParseResult {
@@ -67,7 +75,8 @@ export function parseConversation(row: unknown): ChatEntry | null {
     lastActivity: when,
     preview: sanitizePreview(str(row, 'lastMessagePreview')),
     awaiting: row.awaiting !== undefined && row.awaiting !== null ? row.awaiting === true : unread > 0,
-    lastMessageFromMe: row.lastMessageFromMe === true,
+    // Three states, never coerced: a row that does not say who wrote last is unknown, not "the customer" and not "us".
+    lastMessageFromMe: typeof row.lastMessageFromMe === 'boolean' ? row.lastMessageFromMe : null,
     contactPhone: str(row, 'contactPhone'),
     hasLastMessage: typeof row.hasLastMessage === 'boolean' ? row.hasLastMessage : null,
     lastMessageType: str(row, 'lastMessageType'),

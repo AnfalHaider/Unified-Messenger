@@ -5,7 +5,7 @@
 import { defaultSettings } from '../core/config.ts';
 import { MODELS, offState, suggestModel } from '../core/assistant.ts';
 import { LOST_LOGIN, READER_TIMELINE } from './sample.ts';
-import type { QueueRow, SetAsideRow, UiState } from '../app/view-model.ts';
+import type { LineView, QueueRow, SetAsideRow, UiState } from '../app/view-model.ts';
 
 const row = (customer: string, preview: string, waited: number, accountName: string, location: string, channel = 'whatsapp'): QueueRow => {
   const target = 15;
@@ -19,13 +19,31 @@ const row = (customer: string, preview: string, waited: number, accountName: str
     targetMinutes: target,
     lastActivity: Date.now() - waited * 60_000,
     open: true,
+    asOf: null, opened: false,
   };
 };
+
+/** The line for a browser preview: every account read just now, so there is nothing "as of" and nothing partial. */
+const line = (rows: QueueRow[], total: number, accounts: number): LineView => ({
+  rows, total, late: rows.filter((r) => r.tone === 'late').length, due: rows.filter((r) => r.tone === 'due').length,
+  partial: false, atLeast: false, countText: String(total), unread: [], floorNote: '', asOfWhen: '', notCounted: 0, cut: null, asOfRows: [], asOfTotal: 0, openedRows: [], openedTotal: 0, accounts, current: accounts, reading: 0,
+  fresh: { text: 'Read just now', lead: 'Read just now', tail: '', ring: false, allCurrent: true },
+  title: `${total} customers are waiting`, caught: null, loading: [], channelCounts: [], laneStats: {}, openedWhen: '', lastReadWhen: '',
+});
 
 const aside = (why: SetAsideRow['why'], customer: string, accountName: string, preview: string, next: string, hoursAgo: number, backInHours?: number): SetAsideRow => ({ canPutBack: why !== 'Closed by rule',
   accountId: accountName, accountName, key: customer, customer, preview, why, next,
   at: Date.now() - hoursAgo * 3_600_000, until: backInHours ? Date.now() + backInHours * 3_600_000 : null,
 });
+
+const PREVIEW_ROWS: QueueRow[] = [
+  row('Sara M.', 'Can I move my 5pm appointment to tomorrow?', 38, 'WhatsApp · Bookings', 'F-11 Markaz'),
+  row('Bilal R.', 'Do you have a slot on Friday?', 17, 'WhatsApp · Bookings', 'F-11 Markaz'),
+  row('Hina A.', 'Do you have slots on Saturday', 13, 'Instagram', 'DHA Phase 2', 'instagram'),
+  row('Omar K.', 'Voice message · 0:42', 11, 'WhatsApp · Front desk', 'DHA Phase 2'),
+  row('Zara T.', 'Thanks! Also, is parking available?', 6, 'WhatsApp · Bookings', 'F-11 Markaz'),
+  row('Ali H.', 'Photo', 3, 'WhatsApp · Front desk', 'DHA Phase 2'),
+];
 
 export const PREVIEW_STATE: UiState = {
   theme: 'system',
@@ -42,16 +60,15 @@ export const PREVIEW_STATE: UiState = {
     { label: 'First reply', value: '11', unit: 'min median', note: '453 replies measured', tone: 'ok' },
   ],
   split: { needsReply: 19, backlog: 115, closedAutomatically: 270, unreadable: 17 },
-  queue: [
-    row('Sara M.', 'Can I move my 5pm appointment to tomorrow?', 38, 'WhatsApp · Bookings', 'F-11 Markaz'),
-    row('Bilal R.', 'Price for keratin treatment?', 17, 'WhatsApp · Bookings', 'F-11 Markaz'),
-    row('Hina A.', 'Do you have slots on Saturday', 13, 'Instagram', 'DHA Phase 2', 'instagram'),
-    row('Omar K.', 'Voice message · 0:42', 11, 'WhatsApp · Front desk', 'DHA Phase 2'),
-    row('Zara T.', 'Thanks! Also, is parking available?', 6, 'WhatsApp · Bookings', 'F-11 Markaz'),
-    row('Ali H.', 'Photo', 3, 'WhatsApp · Front desk', 'DHA Phase 2'),
-  ],
+  queue: PREVIEW_ROWS,
   queueTotal: 19,
   queueByLocation: { 'F-11 Markaz': 12, 'DHA Phase 2': 7 },
+  lines: {
+    All: line(PREVIEW_ROWS, 19, 5),
+    'F-11 Markaz': line(PREVIEW_ROWS.filter((r) => r.location === 'F-11 Markaz'), 12, 2),
+    'DHA Phase 2': line(PREVIEW_ROWS.filter((r) => r.location === 'DHA Phase 2'), 7, 3),
+  },
+  accountReads: {},
   setAside: [
     aside('Snoozed', 'Maryam D.', 'DHA-2 WhatsApp', 'Running 10 min late, sorry', 'Returns when the snooze ends', 1, 1),
     aside('Handled', 'Tariq S.', 'Men DHA-2 WhatsApp', 'Thank you bhai', 'Returns if they write again', 2),
@@ -73,12 +90,12 @@ export const PREVIEW_STATE: UiState = {
     { name: 'Gulberg', waiting: 0, onTimePercent: 96, tone: 'ok', accounts: 2 },
   ],
   accounts: [
-    { id: 'a1', name: 'WhatsApp · Bookings', channel: 'whatsapp', location: 'F-11 Markaz', waiting: 12, signedOut: false, asleep: false, reads: true, counted: true },
-    { id: 'a2', name: 'Google reviews', channel: 'googlebusiness', location: 'F-11 Markaz', waiting: null, signedOut: false, asleep: false, reads: true, counted: true },
-    { id: 'a3', name: 'WhatsApp · Front desk', channel: 'whatsapp', location: 'DHA Phase 2', waiting: 5, signedOut: false, asleep: false, reads: true, counted: true },
-    { id: 'a4', name: 'Instagram', channel: 'instagram', location: 'DHA Phase 2', waiting: 2, signedOut: false, asleep: false, reads: true, counted: true },
-    { id: 'a5', name: 'WhatsApp · Front desk', channel: 'whatsapp', location: 'Gulberg', waiting: 0, signedOut: false, asleep: true, reads: true, counted: true },
-    { id: 'a6', name: 'Instagram', channel: 'instagram', location: 'Gulberg', waiting: null, signedOut: true, asleep: false, reads: true, counted: true },
+    { id: 'a1', name: 'WhatsApp · Bookings', channel: 'whatsapp', location: 'F-11 Markaz', waiting: 12, asOfWaiting: null, signedOut: false, asleep: false, reads: true, counted: true },
+    { id: 'a2', name: 'Google reviews', channel: 'googlebusiness', location: 'F-11 Markaz', waiting: null, asOfWaiting: null, signedOut: false, asleep: false, reads: true, counted: true },
+    { id: 'a3', name: 'WhatsApp · Front desk', channel: 'whatsapp', location: 'DHA Phase 2', waiting: 5, asOfWaiting: null, signedOut: false, asleep: false, reads: true, counted: true },
+    { id: 'a4', name: 'Instagram', channel: 'instagram', location: 'DHA Phase 2', waiting: 2, asOfWaiting: null, signedOut: false, asleep: false, reads: true, counted: true },
+    { id: 'a5', name: 'WhatsApp · Front desk', channel: 'whatsapp', location: 'Gulberg', waiting: 0, asOfWaiting: null, signedOut: false, asleep: true, reads: true, counted: true },
+    { id: 'a6', name: 'Instagram', channel: 'instagram', location: 'Gulberg', waiting: null, asOfWaiting: null, signedOut: true, asleep: false, reads: true, counted: true },
   ].map((a) => ({ ...a, capNote: null })),
   readCaps: [],
   reads: true,
@@ -86,6 +103,7 @@ export const PREVIEW_STATE: UiState = {
     id: 'a1', name: 'WhatsApp · Bookings', location: 'F-11 Markaz', channel: 'whatsapp',
     reads: true, signedOut: false, asleep: false,
     capturedAt: Date.now() - 20_000,
+    read: null,
     freshness: { text: 'Updated just now', isStale: false, hasData: true },
     figures: [
       { label: 'Waiting now', value: '12', unit: 'customers', note: '5 past the 15-minute target', tone: 'late' },
@@ -106,7 +124,7 @@ export const PREVIEW_STATE: UiState = {
     ],
     queue: [
       row('Sara M.', 'Can I move my 5pm appointment to tomorrow?', 38, 'WhatsApp · Bookings', 'F-11 Markaz'),
-      row('Bilal R.', 'Price for keratin treatment?', 17, 'WhatsApp · Bookings', 'F-11 Markaz'),
+      row('Bilal R.', 'Do you have a slot on Friday?', 17, 'WhatsApp · Bookings', 'F-11 Markaz'),
       row('Zara T.', 'Thanks! Also, is parking available?', 6, 'WhatsApp · Bookings', 'F-11 Markaz'),
     ],
   },

@@ -4,7 +4,8 @@
 import { durationText } from './duration.ts';
 import { capReadWords, type ReadCap } from './read-cap.ts';
 
-export type Outcome = 'read' | 'empty' | 'not-ready' | 'signed-out' | 'signed-in' | 'failed' | 'awake' | 'asleep' | 'reload' | 'page-gone';
+export type Outcome = 'read' | 'empty' | 'not-ready' | 'signed-out' | 'signed-in' | 'failed' | 'awake' | 'asleep' | 'reload' | 'page-gone'
+  | 'load-failed' | 'reloaded' | 'page-failure';
 
 export interface ReadEvent {
   account: string;
@@ -18,6 +19,16 @@ export interface ReadEvent {
   stage: string | null;
   /** Whether a good read stopped at the owner's limit (core/read-cap.ts). Absent when the page said nothing. */
   capped?: ReadCap | null;
+  /** For the page lines (core/page-health.ts, LC3 and LC4), numbers and names only: which reload this was, the wait
+   *  before the next (null when none is planned), how many minutes a failure had lasted, Electron's reason for a
+   *  stopped page, and what kind of episode it was. Never a URL or anything a page said. */
+  attempt?: number;
+  nextInMs?: number | null;
+  minutes?: number;
+  reason?: string | null;
+  kind?: 'load' | 'crash' | 'integrity';
+  /** For a declared load failure: the page had loaded by then and had not been read. "Page did not load" is true only while it has not. */
+  loaded?: boolean;
 }
 
 export type Events = Record<string, ReadEvent[]>;
@@ -67,6 +78,15 @@ function readDetail(e: ReadEvent): string {
 }
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** A wait the way a person says it: "15 seconds", "1 minute", "5 minutes". */
+function waitIn(ms: number): string {
+  if (ms < 60_000) { const s = Math.max(1, Math.round(ms / 1000)); return `${s} ${s === 1 ? 'second' : 'seconds'}`; }
+  const m = Math.round(ms / 60_000);
+  return `${m} ${m === 1 ? 'minute' : 'minutes'}`;
+}
+/** " The app will try again in 15 seconds." when a reload is planned, and nothing when it is not. */
+const retryIn = (e: ReadEvent, again: string) => (e.nextInMs ? ` The app will try ${again ? `${again} ` : ''}in ${waitIn(e.nextInMs)}.` : '');
+
 const STOPPED: Record<string, string> = {
   'no-store': 'The page was signed in, but its own data had not been built yet.',
   'bridge-absent': 'The page had not finished loading its own code.',
@@ -86,7 +106,23 @@ function line(e: ReadEvent, count: number): TimelineItem {
     case 'empty': return { at: e.at, tone: 'due', title: count > 1 ? `Nothing came back, ${count} times` : 'Nothing came back', detail: 'The page answered, but with no chats. Its figures are hidden rather than counted as zero.' };
     case 'failed': return { at: e.at, tone: 'late', title: count > 1 ? `${count} reads did not finish` : 'A read did not finish', detail: e.stage ?? 'The page did not answer in time. The other accounts were read as usual.' };
     case 'reload': return { at: e.at, tone: 'due', title: 'Page reloaded', detail: 'The page loaded itself again. The app did not ask it to.' };
-    case 'page-gone': return { at: e.at, tone: 'late', title: 'Page closed itself', detail: 'The page stopped running and was opened again.' };
+    // The page lines are Design's words (docs/design/v6-phase1-honesty). "Page reloaded" above is only ever a page that
+    // reloaded itself; what the app does is "Page reloaded by the app", so the two never say the same thing.
+    case 'load-failed': return {
+      at: e.at, tone: 'due', title: count > 1 ? `Page did not load, ${count} times` : 'Page did not load',
+      detail: `This PC could not reach the page.${retryIn(e, 'again')}`,
+    };
+    case 'reloaded': return {
+      at: e.at, tone: 'due', title: 'Page reloaded by the app',
+      detail: `The page had not loaded, or had stopped, so the app opened it again (try ${e.attempt ?? 1}${e.nextInMs ? `; the next is in ${waitIn(e.nextInMs)}` : ''}).`,
+    };
+    case 'page-failure': if (e.kind === 'load' && e.loaded) return { at: e.at, tone: 'late', title: 'Reader stopped', detail: `The page loaded but was not read for ${e.minutes ?? 5} minutes. Counted as a failure, and its customers are not being counted.` };
+      return e.kind === 'crash'
+      ? { at: e.at, tone: 'late', title: 'Page stopped', detail: 'The page stopped running and has not been opened again. Counted as a failure.' }
+      : { at: e.at, tone: 'late', title: `Page did not load for ${e.minutes ?? 5} minutes`, detail: 'Counted as a failure. The app keeps trying every 5 minutes, and its customers are not being counted.' };
+    case 'page-gone': return e.kind === 'integrity' || e.reason === 'integrity-failure'
+      ? { at: e.at, tone: 'late', title: 'Page failed its check', detail: 'The page’s content failed its check and was not reloaded. Open the page to see what it shows.' }
+      : { at: e.at, tone: 'late', title: 'Page stopped', detail: `The page stopped running and has not been opened again.${retryIn(e, '')}` };
     case 'awake': return { at: e.at, tone: 'neutral', title: 'Page opened', detail: 'The account’s page was opened so it could be read.' };
     default: return { at: e.at, tone: 'neutral', title: 'Page put to sleep', detail: 'Nobody had looked at it for a while, so it was closed to save memory.' };
   }
@@ -96,6 +132,14 @@ function line(e: ReadEvent, count: number): TimelineItem {
 function collapse(list: ReadEvent[]): TimelineItem[] {
   const items: TimelineItem[] = [];
   for (let i = 0; i < list.length;) {
+    // A page that stopped and was then reopened by the app is one line, and only this line says "and reopened": a page
+    // that stopped with no reopening after it says it has not been opened again (it used to claim it had been).
+    const gone = list[i];
+    if (gone.outcome === 'page-gone' && gone.kind !== 'integrity' && gone.reason !== 'integrity-failure' && list[i + 1]?.outcome === 'reloaded') {
+      items.push({ at: list[i + 1].at, tone: 'due', title: 'Page stopped and reopened', detail: 'The page stopped running, and the app opened it again.' });
+      i += 2;
+      continue;
+    }
     let n = 1;
     // Capped and uncapped reads never share a group, so "all stopped at the limit" is true by construction.
     while (i + n < list.length && list[i + n].outcome === list[i].outcome && list[i + n].stage === list[i].stage && !list[i + n].capped === !list[i].capped) n++;
@@ -129,12 +173,20 @@ export function lostLoginTimeline(events: Events, account: string, now: number, 
  * A warm-up ('not-ready') is not a failure, and an account with fewer than `runs` reads on record has not
  * failed often enough to say. Used for the alert, so it answers with ids and the caller names them.
  */
-export function readersStopped(events: Events, runs = 3): string[] {
+export function readersStopped(events: Events, runs = 3, since?: { now: number; minMs: number }): string[] {
   const stopped: string[] = [];
   for (const [account, list] of Object.entries(events)) {
     const reads = list.filter((e) => e.outcome === 'read' || e.outcome === 'empty' || e.outcome === 'failed');
     const last = reads.slice(-runs);
-    if (last.length === runs && last.every((e) => e.outcome === 'failed')) stopped.push(account);
+    if (last.length !== runs || !last.every((e) => e.outcome === 'failed')) continue;
+    // One clock for "told" (Design ruling 13): the run of failures must also have lasted N minutes, counted from the first failure
+    // after the last good read. Three failures a minute apart are three minutes, which is not yet a failure.
+    if (since) {
+      let first = reads.length - 1;
+      while (first > 0 && reads[first - 1].outcome === 'failed') first--;
+      if (since.now - reads[first].at < since.minMs) continue;
+    }
+    stopped.push(account);
   }
   return stopped;
 }
@@ -143,7 +195,7 @@ export function readerTimeline(events: Events, accounts: string[], now: number, 
   const all = accounts.flatMap((id) => eventsFor(events, id)).sort((a, b) => a.at - b.at);
   if (!all.length) return [];
   const items: TimelineItem[] = [];
-  const bad = all.filter((e) => e.outcome === 'not-ready' || e.outcome === 'empty' || e.outcome === 'failed');
+  const bad = all.filter((e) => e.outcome === 'not-ready' || e.outcome === 'empty' || e.outcome === 'failed' || e.outcome === 'page-failure');
   const firstBad = bad[0];
   if (firstBad && accounts.length > 1) {
     const alsoFailed = new Set(bad.filter((e) => e.at >= firstBad.at).map((e) => e.account));

@@ -55,6 +55,82 @@ const alertLines = (data: string) =>
 
 const heading = (win: Page, name: string | RegExp) => win.getByRole('heading', { level: 1, name, exact: typeof name === 'string' });
 
+// ---- a read that lands on this run (R20 Phase 1) ----------------------------------------------------------
+// A figure from before this launch is "as of" and counted nowhere until the account's first read lands on THIS run
+// (docs/design/v6-phase1-honesty). So a test that wants the line to count its seeded customers cannot park the account
+// on about:blank and rely on the snapshot: it points the account at an invented page the app's own bridge reads, and
+// waits for the reads, the way a real read lands. The legacy no-facts path (previews) is never what a test goes through.
+
+/** The seed's chat objects (the shape snapshot.json holds) as an address of the invented store page. */
+type SeedChat = { conversationKey: string; customerName: string; lastActivity: number; preview?: string; lastMessageFromMe?: boolean;
+  unread?: number; lastMessageType?: string; lastCallOutcome?: string };
+function storeQuery(chats: SeedChat[], pad = 0) {
+  const c = chats.map((x) => ({ k: x.conversationKey, n: x.customerName, t: Math.floor(x.lastActivity / 1000), b: x.preview ?? '',
+    me: x.lastMessageFromMe === true, ...(x.unread !== undefined ? { u: x.unread } : {}),
+    ...(x.lastMessageType && x.lastMessageType !== 'chat' ? { ty: x.lastMessageType } : {}), ...(x.lastCallOutcome ? { co: x.lastCallOutcome } : {}) }));
+  return `c=${encodeURIComponent(JSON.stringify(c))}${pad ? `&pad=${pad}` : ''}`;
+}
+function seededStore(chats: SeedChat[], pad = 0, _now = Date.now()) {
+  return `${pathToFileURL(join(V6, 'tests', 'fixtures', 'whatsapp-seeded-store.html')).href}?${storeQuery(chats, pad)}`;
+}
+
+/** Reads of an account since the app last started: a restart in the same data folder begins again at none. */
+/** The Instagram counterpart: an invented Direct list the real Instagram reader reads (a stub Relay store). */
+function seededInstagram(chats: SeedChat[]) {
+  const c = chats.map((x) => ({ k: x.conversationKey, n: x.customerName, t: x.lastActivity, u: true }));
+  return `${pathToFileURL(join(V6, 'tests', 'fixtures', 'direct', 'inbox', 'seeded.html')).href}?c=${encodeURIComponent(JSON.stringify(c))}`;
+}
+
+const readLines = (data: string, account: string) => {
+  try {
+    const lines = readFileSync(join(data, 'app.log'), 'utf8').split('\n');
+    const started = lines.map((l, i) => (l.includes('"event":"startup"') ? i : -1)).filter((i) => i >= 0).pop() ?? 0;
+    return lines.slice(started).filter((l) => l.includes('"event":"read"') && l.includes(`"account":"${account}"`)).length;
+  } catch { return 0; }
+};
+
+/** Points every WhatsApp account the test seeded a snapshot for at an invented store holding those same chats, so the
+ *  account's first read on this run lands them (the bridge reads the store, as it reads the real one). Returns the ids. */
+function pointAtSnapshots(data: string, pads: Record<string, number> = {}): string[] {
+  const configFile = join(data, 'config.json'), snapshotFile = join(data, 'snapshot.json');
+  const config = JSON.parse(readFileSync(configFile, 'utf8')) as { accounts: { id: string; channel: string; url?: string }[]; settings?: Record<string, unknown> };
+  // The shortest read interval the app allows, so two reads of the store land in about half a minute, not two.
+  config.settings = { ...config.settings, readEverySeconds: 15 };
+  const snapshot = JSON.parse(readFileSync(snapshotFile, 'utf8')) as Record<string, { chats: SeedChat[] }>;
+  const ids: string[] = [];
+  for (const a of config.accounts) {
+    const chats = snapshot[a.id]?.chats;
+    if ((a.channel !== 'whatsapp' && a.channel !== 'instagram') || !chats?.length) continue;
+    // The chat-list page of the Open chat test keeps its own address (it is the page the focus script drives) and gains the store.
+    a.url = a.channel === 'instagram' ? seededInstagram(chats)
+      : (a.url?.includes('whatsapp-web.html') || a.url?.includes('whatsapp-chat.html')) ? `${a.url.split('?')[0]}?${storeQuery(chats)}` : seededStore(chats, pads[a.id] ?? 0);
+    ids.push(a.id);
+  }
+  writeFileSync(configFile, JSON.stringify(config));
+  return ids;
+}
+
+/** Like open(), for a test whose seeded chats must count: each WhatsApp account with a snapshot reads its chats from an
+ *  invented store on this run, and the call returns once every one of them has read twice (a complete read). */
+async function openReading(data: string, env: Record<string, string> = {}, pads: Record<string, number> = {}) {
+  const ids = pointAtSnapshots(data, pads);
+  const opened = await open(data, env);
+  await landReads(opened.win, data, ids);
+  return opened;
+}
+
+/** Waits until each account has had `times` reads on this run, asking for them with Read now. Two reads of the same
+ *  store is what turns "first figures" into a complete read (core/read-state.ts, loadStep), so the default is two. */
+async function landReads(win: Page, data: string, accounts: string[], times = 2, within = 90_000) {
+  const until = Date.now() + within;
+  while (Date.now() < until) {
+    if (accounts.every((a) => readLines(data, a) >= times)) { if (process.env.UM_QA_TIMING) console.log('landReads ms', Date.now() - (until - within)); return; }
+    await win.getByRole('button', { name: 'Read now', exact: true }).first().click().catch(() => {});
+    await win.waitForTimeout(2_500);
+  }
+  throw new Error(`reads did not land: ${accounts.map((a) => `${a}=${readLines(data, a)}`).join(' ')}`);
+}
+
 test('the window renders, navigates and quits', async () => {
   const data = dataFolder();
   const { app, win } = await open(data);
@@ -87,7 +163,7 @@ test('handled and snoozed chats leave the line, stay off it after a restart, and
     ] },
   }));
 
-  let { app, win } = await open(data);
+  let { app, win } = await openReading(data);
   try {
     await expect(heading(win, '3 customers are waiting')).toBeVisible();
     // The longest wait is selected first, so its actions are showing; handling it selects the next.
@@ -113,7 +189,7 @@ test('handled and snoozed chats leave the line, stay off it after a restart, and
     expect(saved['test-wa']['b@c.us'].kind).toBe('handled');
     expect(saved['test-wa']['c@c.us'].kind).toBe('snoozed');
 
-    ({ app, win } = await open(data));
+    ({ app, win } = await openReading(data));
     await expect(heading(win, 'Nobody is waiting')).toBeVisible();
 
     // Set aside lists all four with why; only the owner's marks can be put back.
@@ -150,7 +226,7 @@ test('a chat near its target alerts exactly once, across passes and a restart, a
     }] },
   }));
 
-  let { app, win } = await open(data);
+  let { app, win } = await openReading(data);
   let failed = false;
   try {
     await expect(heading(win, '1 customer is waiting')).toBeVisible();
@@ -164,7 +240,7 @@ test('a chat near its target alerts exactly once, across passes and a restart, a
     await expect(win.locator('.dock-bar .who b')).toHaveText('Sample Customer E');
     await quit(app, win);
 
-    ({ app, win } = await open(data));
+    ({ app, win } = await openReading(data));
     await expect(heading(win, '1 customer is waiting')).toBeVisible();
     await win.waitForTimeout(6_000);
     expect(alertLines(data)).toHaveLength(1);
@@ -194,13 +270,13 @@ test('reports show the recorded days, measured replies and who is still owed a c
   const data = dataFolder({ accounts: [{ id: 'test-wa', name: 'Test front desk', channel: 'whatsapp', url: 'about:blank', professional: true }] });
   writeFileSync(join(data, 'history.json'), JSON.stringify({
     'test-wa': { watchStart: now - 3 * 24 * HOUR, seen: {}, days: [
-      day(now - 24 * HOUR, { customersWrote: 4, wroteByHour: byHour(11, 4), reopened: 1, waitingOverADayAtFirstRead: 2 }),
+      day(now - 24 * HOUR, { customersWrote: 4, wroteByHour: byHour(11, 4), reopened: 1, waitingOverADayAtFirstRead: 2, replies: 2, medianReplyMinutes: 10, repliesWithinTarget: 1 }),
       day(now, { customersWrote: 3, wroteByHour: byHour(14, 3), missedCalls: 1, waitingOverADayAtFirstRead: 1 }),
     ] },
   }));
   writeFileSync(join(data, 'response-times.json'), JSON.stringify({
     pending: {}, watchStart: { 'test-wa': now - 3 * 24 * HOUR },
-    samples: { 'test-wa': [{ answeredAt: now - 60_000, minutes: 10 }, { answeredAt: now - 2 * 60_000, minutes: 30 }] },
+    samples: { 'test-wa': [{ answeredAt: now - 24 * HOUR + 60_000, minutes: 10 }, { answeredAt: now - 24 * HOUR + 2 * 60_000, minutes: 30 }] },
   }));
   const chat = (k: string, name: string, minutesAgo: number, o: Record<string, unknown>) => ({
     conversationKey: k, customerName: name, unread: 1, lastActivity: now - minutesAgo * 60_000, preview: '', awaiting: true,
@@ -211,18 +287,19 @@ test('reports show the recorded days, measured replies and who is still owed a c
     chat('g@c.us', 'Sample Customer G', 2 * 24 * 60, { preview: 'Could you send the price list?' }),
     chat('h@c.us', 'Sample Caller H', 5, { awaiting: false, lastMessageFromMe: true, preview: 'Sorry we missed you' }),
   ] } }));
-  // One call not returned, one answered by message 12 minutes after it.
+  // One call answered by message 12 minutes after it. The one not returned (F's) is recorded by the read of the store itself.
   writeFileSync(join(data, 'calls.json'), JSON.stringify({
-    'test-wa|f@c.us|1': { account: 'test-wa', key: 'f@c.us', at: now - 20 * 60_000, returnedAt: null, returnedBy: null },
     'test-wa|h@c.us|1': { account: 'test-wa', key: 'h@c.us', at: now - 17 * 60_000, returnedAt: now - 5 * 60_000, returnedBy: 'message' },
   }));
 
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   try {
     await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Reports', exact: true }).click();
     await expect(heading(win, 'Last 7 days: 50% answered on time')).toBeVisible();
-    await expect(win.getByText('Customers, backlog and calls are recorded from')).toBeVisible();
-    await expect(win.locator('.fact').filter({ hasText: 'Customers who wrote' })).toContainText('7');
+    // Yesterday was recorded in full; today only in part, so it counts toward nothing and the page says so.
+    // The day's short name is whatever yesterday was, so the test does not only pass on a Sunday.
+    await expect(win.getByText(`Recorded 1 of 7 days on this PC: ${new Date(now - 24 * HOUR).toLocaleDateString('en-US', { weekday: 'short' })}.`)).toBeVisible();
+    await expect(win.locator('.fact').filter({ hasText: 'Customers who wrote' })).toContainText('4');
     if (process.env.UM_SHOTS) await win.screenshot({ path: join(process.env.UM_SHOTS, 'reports-overview.png') });
 
     await win.getByRole('group', { name: 'Report' }).getByRole('button', { name: 'Reply times' }).click();
@@ -247,7 +324,8 @@ test('reports show the recorded days, measured replies and who is still owed a c
     await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Reports', exact: true }).click();
     await win.getByRole('group', { name: 'Range' }).getByRole('button', { name: 'Today' }).click();
     await win.getByRole('group', { name: 'Report' }).getByRole('button', { name: 'Overview' }).click();
-    await expect(heading(win, 'Today: 50% answered on time')).toBeVisible();
+    // Today is only partly recorded, so no reply of today is measured and no percentage is given.
+    await expect(win.getByRole('heading', { level: 1, name: /^Today: \d+ customers wrote, no replies measured yet$/ })).toBeVisible();
     await quit(app, win);
   } finally {
     await app.close().catch(() => {});
@@ -279,7 +357,7 @@ test('Open chat goes to the conversation: WhatsApp opens it, Instagram filters t
     webContents.getAllWebContents().find((w) => w.getURL().includes(p))?.executeJavaScript(e), [part, expression] as const);
   const focusLines = () => readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter((l) => l.includes('"event":"focus"')).map((l) => JSON.parse(l));
 
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   try {
     await expect(heading(win, '4 customers are waiting')).toBeVisible();
     const arrived = () => focusLines().filter((l) => l.result === 'arrived').length;
@@ -370,7 +448,7 @@ test('the weekly report is computed from the figures, and saves as PDF, CSV and 
     expect(png.readUInt32BE(16)).toBeGreaterThanOrEqual(800);
     expect(png.readUInt32BE(20)).toBeGreaterThan(400);
     const csv = readFileSync(join(exportsDir, files.find((f) => f.endsWith('.csv'))!), 'utf8');
-    expect(csv.split('\r\n')[1]).toMatch(/^\d{4}-\d{2}-\d{2},Test front desk,Main branch,6,2,1,10,0,1,1$/);
+    expect(csv.split('\r\n')[1]).toMatch(/^\d{4}-\d{2}-\d{2},Test front desk,Main branch,6,2,1,10,0,1,1,Recorded,$/);
     expect(csv).not.toContain('Sample Customer');
 
     // Names only when switched on, and the choice is kept.
@@ -403,7 +481,7 @@ test('opening hours and holidays stop a wait from growing, and are kept', async 
   const config = () => JSON.parse(readFileSync(join(data, 'config.json'), 'utf8'));
   const token = (minutes: number) => win.getByRole('button', { name: `Sample Customer H, waiting ${minutes} min on` });
 
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   try {
     // No hours yet: the wait counts around the clock.
     await expect(token(30)).toBeVisible();
@@ -464,7 +542,7 @@ test('the morning digest opens once a day, with who is still owed and how many w
     chat('new@c.us', 'Sample Customer New', now - 60_000, 'Hello'),
   ] } }));
 
-  let { app, win } = await open(data);
+  let { app, win } = await openReading(data);
   try {
     await expect(heading(win, /^Good (morning|afternoon|evening)\. 1 customer wrote since midnight\.$/)).toBeVisible();
     await expect(win.getByText('Answer the 1 still owed from yesterday first.')).toBeVisible();
@@ -478,7 +556,7 @@ test('the morning digest opens once a day, with who is still owed and how many w
     expect(JSON.parse(readFileSync(join(data, 'digest.json'), 'utf8')).lastShownDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     // A second opening the same day goes straight to the line.
-    ({ app, win } = await open(data));
+    ({ app, win } = await openReading(data));
     await expect(heading(win, '2 customers are waiting')).toBeVisible();
     await quit(app, win);
   } finally {
@@ -507,14 +585,23 @@ test('reports and their exports follow the location chosen in the title bar', as
     'wa-main': { capturedAt: now, chats: [chat('m1@c.us', 'Sample Main One'), chat('m2@c.us', 'Sample Main Two')] },
     'wa-north': { capturedAt: now, chats: [chat('n1@c.us', 'Sample North One')] },
   }));
-  // Main answers everyone on time; North answers nobody on time.
+  // Main answers everyone on time; North answers nobody on time. Yesterday is the recorded day the replies belong to.
+  const yesterday = now - 24 * HOUR;
+  const key = (at: number) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const day = (o: Record<string, unknown>) => ({
+    day: key(yesterday), customersWrote: 2, wroteByHour: Array(24).fill(0), replies: 0, medianReplyMinutes: null, repliesWithinTarget: 0,
+    targetMinutes: 15, waitingOverADayAtFirstRead: null, reopened: 0, missedCalls: 0, ...o,
+  });
+  writeFileSync(join(data, 'history.json'), JSON.stringify({
+    'wa-main': { watchStart: now - 3 * 24 * HOUR, seen: {}, days: [day({ replies: 2, medianReplyMinutes: 5, repliesWithinTarget: 2 })] },
+    'wa-north': { watchStart: now - 3 * 24 * HOUR, seen: {}, days: [day({ replies: 1, medianReplyMinutes: 50, repliesWithinTarget: 0 })] },
+  }));
   writeFileSync(join(data, 'response-times.json'), JSON.stringify({
-    pending: {}, watchStart: { 'wa-main': now - 2 * HOUR, 'wa-north': now - 2 * HOUR },
-    samples: { 'wa-main': [{ answeredAt: now - 60_000, minutes: 5 }, { answeredAt: now - 120_000, minutes: 6 }], 'wa-north': [{ answeredAt: now - 60_000, minutes: 50 }] },
+    pending: {}, watchStart: { 'wa-main': now - 3 * 24 * HOUR, 'wa-north': now - 3 * 24 * HOUR },
+    samples: { 'wa-main': [{ answeredAt: yesterday + 60_000, minutes: 5 }, { answeredAt: yesterday + 120_000, minutes: 6 }], 'wa-north': [{ answeredAt: yesterday + 60_000, minutes: 50 }] },
   }));
 
-  const app = await electron.launch({ args: ['app/main.ts'], cwd: V6, env: { ...process.env, UM_DATA: data, UM_V5: join(data, 'no-v5'), UM_EXPORT_DIR: exportsDir } });
-  const win = await app.firstWindow();
+  const { app, win } = await openReading(data, { UM_EXPORT_DIR: exportsDir });
   try {
     const locations = win.getByRole('group', { name: 'Locations' });
     // The counts come from the whole queue.
@@ -560,7 +647,7 @@ test('accounts can be added, edited and removed, and removing one forgets its da
   const config = () => JSON.parse(readFileSync(join(data, 'config.json'), 'utf8'));
   const rail = (name: string | RegExp) => win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: typeof name === 'string' });
 
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   try {
     await expect(heading(win, '1 customer is waiting')).toBeVisible();
 
@@ -691,7 +778,7 @@ test('the line shows every channel, sums up the long waits, and a click in it op
     'test-ig': { capturedAt: now, chats: [chat('ig-1', 'Sample Customer E', 40)] },
   }));
 
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   try {
     await expect(heading(win, '5 customers are waiting')).toBeVisible();
 
@@ -737,7 +824,7 @@ test('the customer panel keeps a note and tags across a restart, and a saved rep
     }] },
   }));
 
-  let { app, win } = await open(data);
+  let { app, win } = await openReading(data);
   try {
     await expect(heading(win, '1 customer is waiting')).toBeVisible();
     await win.getByRole('button', { name: 'Open chat' }).first().click();
@@ -768,7 +855,7 @@ test('the customer panel keeps a note and tags across a restart, and a saved rep
     await quit(app, win);
 
     // After a restart the note, the tag and the reply are all still there.
-    ({ app, win } = await open(data));
+    ({ app, win } = await openReading(data));
     await expect(heading(win, '1 customer is waiting')).toBeVisible();
     await win.getByRole('button', { name: 'Open chat' }).first().click();
     await expect(win.locator('.dock-bar .who b')).toHaveText('Sample Customer A');
@@ -822,7 +909,7 @@ test('every main screen and a dialog pass the WCAG 2.1 AA checks, in light and i
     'test-ig': { capturedAt: now, chats: [chat('d', 'Sample Customer D', 30)] },
   }));
 
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   const problems: string[] = [];
   const rail = (name: string | RegExp) => win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: typeof name === 'string' });
   try {
@@ -886,6 +973,125 @@ test('every main screen and a dialog pass the WCAG 2.1 AA checks, in light and i
   }
 });
 
+test('an Instagram thread opened on the phone is listed apart, counted nowhere, and still there after a restart (B8, B22)', async () => {
+  test.setTimeout(240_000);
+  const now = Date.now(), MIN = 60_000, HOUR = 60 * MIN;
+  const data = dataFolder({ accounts: [{ id: 'test-ig', name: 'Test Instagram', channel: 'instagram', url: 'about:blank', professional: true, location: 'Main branch' }], locations: [{ name: 'Main branch' }] });
+  const chat = (key: string, name: string, minutesAgo: number, extra: Record<string, unknown> = {}) => ({
+    conversationKey: key, customerName: name, unread: 1, lastActivity: now - minutesAgo * MIN, preview: '', awaiting: true, lastMessageFromMe: false,
+    contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '', ...extra,
+  });
+  // Read 30 hours ago, when both were waiting. Today's page shows the first still unread (waiting) and the second opened (read since):
+  // Instagram does not say who wrote last, so the second is carried, and a day on it is "Answered on the phone? Not known".
+  const before = now - 30 * HOUR;
+  writeFileSync(join(data, 'snapshot.json'), JSON.stringify({ 'test-ig': { capturedAt: before, chats: [
+    chat('t-unread', 'Sample Customer U', 30 * 60 + 40), chat('t-opened', 'Sample Customer O', 30 * 60 + 90, { carriedFrom: before }),
+  ] } }));
+  const config = JSON.parse(readFileSync(join(data, 'config.json'), 'utf8'));
+  config.accounts[0].url = `${pathToFileURL(join(V6, 'tests', 'fixtures', 'direct', 'inbox', 'seeded.html')).href}?c=${encodeURIComponent(JSON.stringify([
+    { k: 't-unread', n: 'Sample Customer U', t: now - (30 * 60 + 40) * MIN, u: true }, { k: 't-opened', n: 'Sample Customer O', t: now - (30 * 60 + 90) * MIN, u: false },
+  ]))}`;
+  config.settings = { ...config.settings, readEverySeconds: 15 };
+  writeFileSync(join(data, 'config.json'), JSON.stringify(config));
+
+  const check = async (win: Page, counted: boolean) => {
+    // Counted only once this run's reads have landed; the opened thread is listed from the saved verdict, before any read.
+    if (counted) await expect(heading(win, '1 customer is waiting')).toBeVisible({ timeout: 30_000 });
+    await expect(win.getByText('Opened on the phone. Answered? Not known')).toBeVisible();
+    const row = win.locator('.row.opened').filter({ hasText: 'Sample Customer O' });
+    await expect(row).toContainText('Opened');
+    await expect(row).toContainText('Answered on the phone? Not known since');
+    // Counted nowhere and coloured never: not in the waiting queue, and its row carries the neutral status.
+    await expect(win.locator('.queue .row:not(.opened)').filter({ hasText: 'Sample Customer O' })).toHaveCount(0);
+    await expect(row.locator('.status.neutral')).toHaveCount(1);
+  };
+  let { app, win } = await open(data);
+  try {
+    await landReads(win, data, ['test-ig'], 2);
+    await check(win, true);
+    await quit(app, win);
+    // The same folder again: the marks and the carried verdict are on disk, so the same words show before any new read lands.
+    ({ app, win } = await open(data));
+    await check(win, false);
+    await landReads(win, data, ['test-ig'], 2);
+    await check(win, true);
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
+test('after a gap: the stale line, the accounts, the reports with a hatched day and the digest pass the WCAG 2.1 AA checks, in light and in dark (B23)', async () => {
+  test.setTimeout(240_000);
+  const now = Date.now();
+  const MIN = 60_000, DAY = 24 * 60 * MIN;
+  const data = dataFolder({
+    accounts: [
+      { id: 'test-wa', name: 'Front desk WhatsApp', channel: 'whatsapp', url: 'about:blank', professional: true, location: 'Main branch' },
+      { id: 'test-ig', name: 'Front desk Instagram', channel: 'instagram', url: 'about:blank', professional: true, location: 'Main branch' },
+    ],
+    locations: [{ name: 'Main branch' }],
+  });
+  const chat = (key: string, customer: string, minutesAgo: number) => ({
+    conversationKey: key, customerName: customer, unread: 1, lastActivity: now - 3 * DAY - minutesAgo * MIN, preview: 'Hello there',
+    awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '',
+  });
+  // Both accounts were last read three days ago and the pages are blank, so nothing lands: the whole app stays "as of", dimmed, not counted.
+  writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
+    'test-wa': { capturedAt: now - 3 * DAY, chats: [chat('a', 'Sample Customer A', 4), chat('b', 'Sample Customer B', 90), chat('c', 'Sample Customer C', 26 * 60)] },
+    'test-ig': { capturedAt: now - 3 * DAY, chats: [chat('d', 'Sample Customer D', 30)] },
+  }));
+  const dayKey = (t: number) => { const a = new Date(t); return `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}`; };
+  // Recorded 9 to 5 days back, partly 4 days back, nothing since: a hatched day, a dimmed one, and breaks in the lines.
+  const days = [9, 8, 7, 6, 5, 4].map((back, i) => ({
+    day: dayKey(now - back * DAY), customersWrote: 12 + i, wroteByHour: Array.from({ length: 24 }, (_, h) => (h >= 10 && h <= 18 ? 1 + (h % 2) : 0)),
+    replies: 10 + i, medianReplyMinutes: 9 + i, repliesWithinTarget: 8 + i, targetMinutes: 15, waitingOverADayAtFirstRead: 1, reopened: i % 2, missedCalls: i % 2,
+    watchedMinutes: back === 4 ? 25 : 480,
+  }));
+  writeFileSync(join(data, 'history.json'), JSON.stringify(Object.fromEntries(['test-wa', 'test-ig'].map((id) => [id, { watchStart: now - 12 * DAY, days, seen: {} }]))));
+  const { app, win } = await open(data);
+  const problems: string[] = [];
+  const rail = (name: string | RegExp) => win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: typeof name === 'string' });
+  try {
+    for (const theme of ['Light', 'Dark'] as const) {
+      await win.getByRole('button', { name: theme, exact: true }).click();
+      await rail(/^The line/).click();
+      await expect(heading(win, /At least \d+ customers|Nothing is being read|Reading now|customers were waiting/)).toBeVisible();
+      problems.push(...await axe(win, `${theme} · the line after a gap`));
+      await win.getByRole('button', { name: /Needs you/ }).first().click();
+      problems.push(...await axe(win, `${theme} · needs you after a gap`));
+      await win.keyboard.press('Escape');
+      await rail('Accounts').click();
+      await expect(heading(win, 'Accounts')).toBeVisible();
+      problems.push(...await axe(win, `${theme} · accounts after a gap`));
+      await rail('Reports').click();
+      await expect(win.getByRole('group', { name: 'Report' })).toBeVisible();
+      await expect(win.getByText(/Recorded \d of 7 days/).first()).toBeVisible();
+      problems.push(...await axe(win, `${theme} · reports after a gap`));
+      // The coverage panel holds the not-recorded days (.days7 > .none), dimmed by their own rule (Design ruling 22).
+      await win.getByRole('button', { name: /What this covers/ }).first().click();
+      await expect(win.locator('.days7 .none').first()).toBeVisible();
+      problems.push(...await axe(win, `${theme} · reports, what this covers, after a gap`));
+      await win.keyboard.press('Escape');
+      for (const tab of ['Reply times', 'Backlog and reopened', 'Missed calls', 'Weekly report']) {
+        await win.getByRole('button', { name: tab, exact: true }).click();
+        problems.push(...await axe(win, `${theme} · reports › ${tab} after a gap`));
+      }
+      await win.keyboard.press('Control+k');
+      await win.getByRole('textbox', { name: 'Search' }).fill('Morning digest');
+      await win.keyboard.press('Enter');
+      await expect(win.getByText('The last recorded days')).toBeVisible();
+      problems.push(...await axe(win, `${theme} · the digest after a gap`));
+    }
+    expect(problems, problems.join('\n')).toEqual([]);
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
 test('staff and team chats are left out by a rule or a mark, listed in Set aside, and a mark can be put back', async () => {
   const now = Date.now();
   const data = dataFolder({
@@ -902,7 +1108,7 @@ test('staff and team chats are left out by a rule or a mark, listed in Set aside
     chat('923007778899@c.us', 'Sample Supplier', 10),
   ] } }));
 
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   const config = () => JSON.parse(readFileSync(join(data, 'config.json'), 'utf8'));
   try {
     // The rule leaves the staff chat out from the start.
@@ -964,18 +1170,23 @@ test('help opens for the screen you are on, the Help screen holds every page, an
     conversationKey: 'a@c.us', customerName: 'Sample Customer A', unread: 1, lastActivity: now - 5 * 60_000, preview: 'Hello',
     awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '',
   }] } }));
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   const loaded = (where: ReturnType<Page['locator']>) => where.locator('img').evaluateAll((imgs) =>
-    Promise.all(imgs.map((i) => (i as HTMLImageElement).decode().then(() => (i as HTMLImageElement).naturalWidth > 0, () => false))));
+    // The pictures are lazy: one below the fold of a long page never loads, and decode() then never settles. Ask for them now.
+    Promise.all(imgs.map((i) => { (i as HTMLImageElement).loading = 'eager'; return (i as HTMLImageElement).decode().then(() => (i as HTMLImageElement).naturalWidth > 0, () => false); })));
   try {
+    const step = (s: string) => { if (process.env.UM_QA_TIMING) console.log(`help step: ${s}`); };
     await expect(heading(win, '1 customer is waiting')).toBeVisible();
+    step('line');
 
     // F1 opens this screen's page beside it, and closes it again.
     await win.keyboard.press('F1');
     const drawer = win.getByRole('complementary', { name: 'Help: The line' });
     await expect(drawer).toBeVisible();
     await expect(drawer).toContainText('Longest wait first');
+    step('drawer');
     expect(await loaded(drawer)).not.toContain(false);
+    step('drawer images');
     if (process.env.UM_SHOTS) await win.screenshot({ path: join(process.env.UM_SHOTS, 'help-drawer.png') });
     await win.keyboard.press('F1');
     await expect(drawer).toHaveCount(0);
@@ -996,6 +1207,7 @@ test('help opens for the screen you are on, the Help screen holds every page, an
     expect(count).toBeGreaterThan(15);
     for (let i = 0; i < count; i++) {
       const title = (await pages.nth(i).textContent()) ?? '';
+      step(`page ${i}: ${title}`);
       await pages.nth(i).click();
       const article = win.getByRole('article', { name: title });
       await expect(article.getByRole('heading', { level: 2, name: title })).toBeVisible();
@@ -1059,7 +1271,8 @@ test('when the WhatsApp store bridge finds nothing, the saved chat list still yi
     // A waits, B was answered, the group and the account's own number are not customers, and C's number came
     // from the contact list because the chat itself is keyed by a privacy id.
     expect(log()).toMatch(/"event":"read","account":"test-wa"[^\n]*"chats":3,"awaiting":2/);
-    await expect(heading(win, '2 customers are waiting')).toBeVisible();
+    // A saved list is only ever first figures, so the count says "at least".
+    await expect(heading(win, 'At least 2 customers are waiting')).toBeVisible();
     await expect(win.locator('.queue .row').filter({ hasText: 'Sample Customer A' })).toContainText('Is the order ready?');
     await expect(win.locator('.queue .row').filter({ hasText: 'Sample Customer C' })).toBeVisible();
     await expect(win.locator('.queue')).not.toContainText('Sample Team Group');
@@ -1084,7 +1297,8 @@ test('break test: one channel whose reader throws costs only its own figures, an
     settings: { readEverySeconds: 30 },
   });
   const reports = mkdtempSync(join(tmpdir(), 'um-support-'));
-  const { app, win } = await open(data, { UM_EXPORT_DIR: reports });
+  // The five-minute clock for being told, made twenty seconds so the declared failure can be seen (UM_PAGE_FAIL_MS).
+  const { app, win } = await open(data, { UM_EXPORT_DIR: reports, UM_PAGE_FAIL_MS: '20000' });
   const events = () => readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { event: string; account?: string });
   const rail = (name: string) => win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: true });
   try {
@@ -1094,20 +1308,29 @@ test('break test: one channel whose reader throws costs only its own figures, an
     const firstFailure = log.findIndex((e) => e.event === 'read-failed' && e.account === 'test-ig');
     expect(log.slice(firstFailure).some((e) => e.event === 'read' && e.account === 'test-wa'), 'WhatsApp is read after Instagram fails').toBe(true);
 
-    // The line carries on with WhatsApp's customers.
-    await expect(heading(win, '2 customers are waiting')).toBeVisible();
+    // The line carries on with WhatsApp's customers, as first figures from the saved list.
+    await expect(heading(win, 'At least 2 customers are waiting')).toBeVisible();
 
     // Accounts names the reader, not the account, and shows no zero for the broken channel.
     await rail('Accounts').click();
-    await expect(win.getByRole('main')).toContainText('1 reading, 1 not being read');
-    const igCell = win.locator('.cell').filter({ hasText: 'Reader not working' });
-    await expect(igCell).toBeVisible();
+    // The summary counts by what each account has read this run (a broken reader has read nothing), and the cell below says why.
+    await expect(win.getByRole('main')).toContainText('0 read just now, 1 on first figures, 1 not reading');
+    // Design's ruling 7: "Not read yet" first, and "Reader stopped" once the clock has run out.
+    const igCell = win.locator('.cell').filter({ hasText: 'Reader stopped' });
+    await expect(igCell).toBeVisible({ timeout: 60_000 });
+    await expect(igCell).toContainText('its customers are not being counted. This is not zero.');
     await expect(igCell).not.toContainText('0waiting');
     await expect(win.getByRole('button', { name: /Instagram reader/ })).toContainText('Not reading');
     await expect(win.getByRole('button', { name: /WhatsApp reader/ })).toContainText('Healthy');
 
     // Needs you and the reader screen say the same.
     await win.getByRole('button', { name: /^Needs you/ }).click();
+    await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Test Instagram: Reader stopped');
+    const alertsOf = () => { try { return readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter((l) => l.includes('"event":"alert"') && l.includes('reader-stopped')); } catch { return []; } };
+    // One alert, once N has run out and the failures span it (events.ts readersStopped): not one per read.
+    await expect.poll(() => alertsOf().length, { timeout: 60_000 }).toBe(1);
+    await win.waitForTimeout(20_000);
+    expect(alertsOf(), 'once, until it reads again').toHaveLength(1);
     await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Instagram reader: Not reading');
     await win.keyboard.press('Escape');
     await win.getByRole('button', { name: /Instagram reader/ }).click();
@@ -1126,6 +1349,39 @@ test('break test: one channel whose reader throws costs only its own figures, an
     expect(saved).toContain('report for support');
     // The fixture's own customers are in the snapshot and the line; none of them is the report's business.
     for (const secret of ['Sample Customer', 'Hello?', '@c.us']) expect(saved, secret).not.toContain(secret);
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
+test('break test, before the clock: a page that cannot be read yet says so, and nobody is told until five minutes have passed', async () => {
+  const fixtures = join(V6, 'tests', 'fixtures');
+  const data = dataFolder({
+    accounts: [
+      { id: 'test-ig', name: 'Test Instagram', channel: 'instagram', professional: true, location: 'Main branch', url: pathToFileURL(join(fixtures, 'broken-instagram.html')).href },
+      { id: 'test-wa', name: 'Test front desk', channel: 'whatsapp', professional: true, location: 'Main branch', url: pathToFileURL(join(fixtures, 'whatsapp-saved-list.html')).href },
+    ],
+    locations: [{ name: 'Main branch' }],
+    settings: { readEverySeconds: 30 },
+  });
+  const { app, win } = await open(data);
+  const events = () => readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { event: string; account?: string });
+  try {
+    await expect.poll(() => events().filter((e) => e.event === 'read-failed' && e.account === 'test-ig').length, { timeout: 90_000 }).toBeGreaterThanOrEqual(2);
+    await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Accounts', exact: true }).click();
+    await expect(win.getByRole('main')).toContainText('0 read just now, 1 on first figures, 1 not reading');
+    const igCell = win.locator('.cell').filter({ hasText: 'Its page cannot be read yet' });
+    await expect(igCell).toContainText('Not read yet');
+    await expect(igCell).toContainText('After 5 minutes this counts as a failure, and you are told.');
+    await expect(igCell).not.toContainText('0waiting');
+    await win.getByRole('button', { name: /^Needs you/ }).click();
+    await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Nothing needs you');
+    const alertsOf = () => { try { return readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter((l) => l.includes('"event":"alert"') && l.includes('reader-stopped')); } catch { return []; } };
+    // Three failed reads are well inside five minutes: nobody is told yet.
+    expect(alertsOf(), 'no alert before the clock').toHaveLength(0);
+    await win.keyboard.press('Escape');
     await quit(app, win);
   } finally {
     await app.close().catch(() => {});
@@ -1235,7 +1491,7 @@ test('the assistant answers from the app’s own figures, offers the chat it nam
     awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '',
   });
   writeFileSync(join(data, 'snapshot.json'), JSON.stringify({ 'test-wa': { capturedAt: now, chats: [chat('a@c.us', 'Sample Customer A', 40), chat('b@c.us', 'Sample Customer B', 5)] } }));
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   try {
     await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Assistant', exact: true }).click();
     await expect(win.getByRole('main')).not.toContainText('Sample figures');
@@ -1289,7 +1545,7 @@ test('Suggest a reply drafts from the open chat’s own messages, copies one, an
     conversationKey: 'a@c.us', customerName: 'Sample Customer A', unread: 1, lastActivity: now - 10 * 60_000, preview: 'Can I collect it today?',
     awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '',
   }] } }));
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   try {
     await expect(heading(win, '1 customer is waiting')).toBeVisible();
     await win.getByRole('button', { name: 'Open chat' }).first().click();
@@ -1343,15 +1599,39 @@ test('help screenshots', async () => {
   mkdirSync(out, { recursive: true });
   const now = Date.now();
   const H = 60, D = 24 * H;
+  const chat = (key: string, customer: string, minutesAgo: number, preview: string, o: Record<string, unknown> = {}) => ({
+    conversationKey: key, customerName: customer, unread: 1, lastActivity: now - minutesAgo * 60_000, preview,
+    awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '', ...o,
+  });
+  const mainChats = [
+    chat('a@c.us', 'Sample Customer A', 3, 'Do you have space on Friday afternoon?'),
+    chat('b@c.us', 'Sample Customer B', 12, 'What time do you open tomorrow?'),
+    chat('c@c.us', 'Sample Customer C', 26, 'Can I change my booking to next week?'),
+    chat('d@c.us', 'Sample Customer D', 2 * D + 5 * H, 'Is the offer still on?'),
+    chat('e@c.us', 'Sample Customer E', 40, '', { lastMessageType: 'call_log', lastCallOutcome: 'Missed' }),
+    chat('f@c.us', 'Sample Staff Member', 90, 'Can you check the stock list?'),
+    chat('g@c.us', 'Sample Customer G', 60, 'ok thanks'),
+  ];
+  const northChats = [
+    chat('j@c.us', 'Sample Customer J', 9, 'Price for the full package?'),
+    chat('k@c.us', 'Sample Customer K', 3 * H, 'Hello, anyone there?'),
+  ];
+  // The inbox holds 1,412 chats and one read may take 1,000 (Settings › Reading), so the read stops at its limit the way
+  // a real one does: the bridge counts what the inbox held before it cuts. The 1,405 others are answered and older.
+  const mainStore = seededStore(mainChats, 1412 - mainChats.length, now);
+  const northStore = seededStore(northChats, 0, now);
   const data = dataFolder({
     accounts: [
-      { id: 'main-wa', name: 'Main branch WhatsApp', channel: 'whatsapp', url: 'about:blank', professional: true, location: 'Main branch' },
+      { id: 'main-wa', name: 'Main branch WhatsApp', channel: 'whatsapp', url: mainStore, professional: true, location: 'Main branch' },
+      // Instagram is left as the gap: its page never reads on this run, so its customers stay "as of" the capture a week
+      // ago, dimmed and counted nowhere, which is the first screen after a gap the help pictures show.
       { id: 'main-ig', name: 'Main branch Instagram', channel: 'instagram', url: 'about:blank', professional: true, location: 'Main branch' },
-      { id: 'north-wa', name: 'North branch WhatsApp', channel: 'whatsapp', url: 'about:blank', professional: true, location: 'North branch' },
+      { id: 'north-wa', name: 'North branch WhatsApp', channel: 'whatsapp', url: northStore, professional: true, location: 'North branch' },
       { id: 'north-g', name: 'North branch Google', channel: 'googlebusiness', url: 'about:blank', professional: false, location: 'North branch' },
     ],
     locations: [{ name: 'Main branch' }, { name: 'North branch' }],
     settings: {
+      readEverySeconds: 15,
       notCustomers: { words: ['Staff'], numbers: [] },
       // The read limit the capped account below is measured against, so Settings › Reading shows the same 1,000.
       readLimits: { whatsappChats: 1000 },
@@ -1361,29 +1641,17 @@ test('help screenshots', async () => {
       ],
     },
   });
-  const chat = (key: string, customer: string, minutesAgo: number, preview: string, o: Record<string, unknown> = {}) => ({
-    conversationKey: key, customerName: customer, unread: 1, lastActivity: now - minutesAgo * 60_000, preview,
-    awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '', ...o,
-  });
+  // The snapshots are the captures from a week ago, before this run: the gap. Each account's first read on this run
+  // replaces its own, and the ones that never read (Instagram) stay "as of" that week-old capture.
+  const WEEK_AGO = now - 7 * D * 60_000;
   writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
     // `capped`: this account's last read stopped at its limit (1,000 of 1,412), so the Accounts grid, the account's
     // figures, Settings › Reading and Needs you pictures show the read-limit mark (docs/design/v6-read-cap). The
     // field is inert until the build that reads it is merged. The reading record's capped group is seeded in
     // events.json below.
-    'main-wa': { capturedAt: now, capped: { limit: 1000, held: 1412 }, chats: [
-      chat('a@c.us', 'Sample Customer A', 3, 'Do you have space on Friday afternoon?'),
-      chat('b@c.us', 'Sample Customer B', 12, 'What time do you open tomorrow?'),
-      chat('c@c.us', 'Sample Customer C', 26, 'Can I change my booking to next week?'),
-      chat('d@c.us', 'Sample Customer D', 2 * D + 5 * H, 'Is the offer still on?'),
-      chat('e@c.us', 'Sample Customer E', 40, '', { lastMessageType: 'call_log', lastCallOutcome: 'Missed' }),
-      chat('f@c.us', 'Sample Staff Member', 90, 'Can you check the stock list?'),
-      chat('g@c.us', 'Sample Customer G', 60, 'ok thanks'),
-    ] },
-    'main-ig': { capturedAt: now, chats: [chat('ig-1', 'Sample Customer H', 18, ''), chat('ig-2', 'Sample Customer I', 7, '')] },
-    'north-wa': { capturedAt: now, chats: [
-      chat('j@c.us', 'Sample Customer J', 9, 'Price for the full package?'),
-      chat('k@c.us', 'Sample Customer K', 3 * H, 'Hello, anyone there?'),
-    ] },
+    'main-wa': { capturedAt: WEEK_AGO, chats: mainChats },
+    'main-ig': { capturedAt: WEEK_AGO, chats: [chat('ig-1', 'Sample Customer H', 18 + 7 * D, ''), chat('ig-2', 'Sample Customer I', 7 + 7 * D, '')] },
+    'north-wa': { capturedAt: WEEK_AGO, chats: northChats.map((c) => ({ ...c, lastActivity: c.lastActivity - 7 * D * 60_000 })) },
   }));
   // The reading record the drawing shows (docs/design/v6-read-cap, the record board): a run of good reads that
   // reached the end, then a run that each stopped at the limit, which the record groups on its own and titles
@@ -1401,7 +1669,9 @@ test('help screenshots', async () => {
   }));
 
   // A fortnight of invented days and replies, so Reports has something to draw.
-  const days = Array.from({ length: 14 }, (_, i) => {
+  // A fortnight with a hole in it (days 10 and 11 of 14 back: the app was off, then running for a short while), so the Reports
+  // pictures show a week that is partly recorded and the panel behind "What this covers" has something to say.
+  const days = Array.from({ length: 14 }, (_, i) => i).filter((i) => i !== 10).map((i) => {
     const at = new Date(now - (13 - i) * D * 60_000);
     const day = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
     const wrote = 18 + ((i * 7) % 11);
@@ -1409,6 +1679,7 @@ test('help screenshots', async () => {
       day, customersWrote: wrote, wroteByHour: Array.from({ length: 24 }, (_, h) => (h >= 11 && h <= 20 ? Math.round(wrote / 10) + (h % 3) : 0)),
       replies: wrote - 3, medianReplyMinutes: 9 + (i % 5), repliesWithinTarget: wrote - 6, targetMinutes: 15,
       waitingOverADayAtFirstRead: 2 + (i % 3), reopened: i % 4, missedCalls: i % 3,
+      watchedMinutes: i === 11 ? 25 : 480,
     };
   });
   writeFileSync(join(data, 'history.json'), JSON.stringify(Object.fromEntries(['main-wa', 'main-ig', 'north-wa'].map((id) =>
@@ -1445,9 +1716,13 @@ test('help screenshots', async () => {
   };
   try {
     await win.getByRole('button', { name: 'Light', exact: true }).click();
+    // Both WhatsApp accounts read their invented store twice (first figures become a complete read); Instagram never reads.
+    await landReads(win, data, ['main-wa', 'north-wa']);
     await expect(heading(win, /customers are waiting/)).toBeVisible();
     await shot('line');
 
+    // Select the longest wait the way a person would, so the dock opens on a known row.
+    await win.locator('.queue .row').first().click();
     await win.getByRole('button', { name: 'Open chat' }).first().click();
     await expect(win.locator('.dock-bar .who b')).toBeVisible();
     await shot('dock');
@@ -1476,6 +1751,8 @@ test('help screenshots', async () => {
     await shot('add-account');
     await win.keyboard.press('Escape');
     await win.getByRole('button', { name: 'Figures' }).first().click();
+    // The page draws nothing until the account's data arrives from the main process: wait for its own heading, never the frame before it.
+    await expect(win.getByRole('button', { name: 'Reading record' })).toBeVisible();
     await shot('account-detail');
     await win.getByRole('button', { name: 'Reading record' }).click();
     await shot('lost-login');
@@ -1509,6 +1786,205 @@ test('help screenshots', async () => {
   }
 });
 
+test('the Median first reply tile says how its replies were timed: before 6.4, mixed, or in opening hours (QA-R20-12)', async () => {
+  test.setTimeout(180_000);
+  const now = Date.now(), HOUR = 60 * 60_000;
+  const dayKeyOf = (t: number) => { const a = new Date(t); return `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}`; };
+  const cases: [string, ({ inHours?: true })[], string][] = [
+    ['all before 6.4', [{}, {}], '2 replies measured before 6.4'],
+    ['mixed', [{}, { inHours: true }], '2 replies, 1 of them measured before 6.4'],
+    ['all in opening hours', [{ inHours: true }, { inHours: true }], '2 replies measured in opening hours'],
+  ];
+  for (const [label, marks, expected] of cases) {
+    const data = dataFolder({ accounts: [{ id: 'test-wa', name: 'Test front desk', channel: 'whatsapp', url: 'about:blank', professional: true }] });
+    writeFileSync(join(data, 'history.json'), JSON.stringify({
+      'test-wa': { watchStart: now - 3 * 24 * HOUR, seen: {}, days: [
+        { day: dayKeyOf(now - 24 * HOUR), customersWrote: 4, wroteByHour: Array.from({ length: 24 }, (_, h) => (h === 11 ? 4 : 0)), replies: 2, medianReplyMinutes: 10, repliesWithinTarget: 1, targetMinutes: 15, waitingOverADayAtFirstRead: 0, reopened: 0, missedCalls: 0 },
+      ] },
+    }));
+    writeFileSync(join(data, 'response-times.json'), JSON.stringify({
+      pending: {}, watchStart: { 'test-wa': now - 3 * 24 * HOUR },
+      samples: { 'test-wa': marks.map((m, i) => ({ answeredAt: now - 24 * HOUR + (i + 1) * 60_000, minutes: 10 + i, ...m })) },
+    }));
+    const { app, win } = await open(data);
+    try {
+      await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Reports', exact: true }).click();
+      await expect(win.locator('.fact').filter({ hasText: 'Median first reply' })).toContainText(expected, { timeout: 20_000 });
+      await quit(app, win);
+    } finally {
+      await app.close().catch(() => {});
+      rmSync(data, { recursive: true, force: true });
+    }
+  }
+});
+
+test('a page that comes back as a sign-in screen ends its failure episode and raises one alert, never "Reader stopped" as well; Settings says the failure rule in Design\'s words', async () => {
+  test.setTimeout(240_000);
+  // A server that drops the first connections and then serves WhatsApp's QR sign-in screen (the real reader's own probe finds the QR), so the
+  // account is in a load-failure episode when the page recovers to a sign-in screen.
+  const { createServer } = await import('node:http');
+  let hits = 0;
+  const server = createServer((req, res) => {
+    hits += 1;
+    if (hits <= 2) { req.socket.destroy(); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html><meta charset="utf-8"><title>WhatsApp</title><div data-testid="qrcode">Scan the code</div>');
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const port = (server.address() as { port: number }).port;
+  const data = dataFolder({
+    accounts: [{ id: 'qr-wa', name: 'Recovering WhatsApp', channel: 'whatsapp', url: `http://127.0.0.1:${port}/`, professional: true, location: 'Main branch' }],
+    locations: [{ name: 'Main branch' }], settings: { readEverySeconds: 15 },
+  });
+  // N is shortened to 30 s, so an episode that did NOT end would be declared a failure well inside this test.
+  const { app, win } = await open(data, { UM_PAGE_FAIL_MS: '30000' });
+  const events = (name: string) => { try { return readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter((l) => l.includes(`"event":"${name}"`)); } catch { return []; } };
+  try {
+    await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Accounts', exact: true }).click();
+    await expect(win.getByRole('main')).toContainText('Sign in needed', { timeout: 120_000 });
+    expect(events('page-load-failed').length, 'the first loads failed').toBeGreaterThan(0);
+    // Stay past N: an episode that had not ended would now be declared.
+    await win.waitForTimeout(45_000);
+    await expect(win.getByRole('main')).toContainText('Sign in needed');
+    await expect(win.getByRole('main')).not.toContainText('Reader stopped');
+    expect(events('page-failure'), 'no failure was declared for a page that works').toHaveLength(0);
+    expect(events('signed-out').length).toBeGreaterThan(0);
+    const alerts = events('alert');
+    console.log('QA alerts in app.log:', alerts.length, alerts.join(' '));
+    expect(alerts.length, 'one cause, at most one alert').toBeLessThanOrEqual(1);
+    // Settings › Notifications carries Design's ruling 13 words.
+    await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Settings', exact: true }).click();
+    await win.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Notifications' }).click();
+    await expect(win.getByText('After 5 minutes without a good read, once until it reads again')).toBeVisible();
+    await expect(win.getByText(/failed reads in a row/)).toHaveCount(0);
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    server.close();
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
+test('a page that cannot be reached says "Page did not load", never "The page has loaded" (QA-R20-14)', async () => {
+  // A real failed load, not a unit fixture: the server takes the connection and drops it, so Chromium reports ERR_EMPTY_RESPONSE. Chromium then
+  // shows its own error page, and main.ts must not take that for a page that loaded.
+  const { createServer: createTcp } = await import('node:net');
+  const held: import('node:net').Socket[] = [];
+  const holder = createTcp((sock) => { held.push(sock); sock.on('error', () => {}); setTimeout(() => sock.destroy(), 3_000); });
+  await new Promise<void>((done) => holder.listen(0, '127.0.0.1', done));
+  const data = dataFolder({
+    accounts: [{ id: 'gone-wa', name: 'Unreachable WhatsApp', channel: 'whatsapp', url: `http://127.0.0.1:${(holder.address() as { port: number }).port}/`, professional: true, location: 'Main branch' }],
+    locations: [{ name: 'Main branch' }],
+  });
+  const { app, win } = await open(data);
+  try {
+    await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Accounts', exact: true }).click();
+    const main = win.getByRole('main');
+    await expect(main).toContainText('Page did not load', { timeout: 30_000 });
+    await expect(main).toContainText('Is it online?');
+    await expect(main).not.toContainText('The page has loaded');
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    for (const sock of held) sock.destroy();
+    holder.close();
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
+test('help screenshots: after a gap, and the four states of an account', async () => {
+  test.skip(!process.env.UM_HELP_SHOTS, 'only when refreshing the help pictures: npm run help:shots');
+  // The four states need their clocks to run: two accounts start failing two minutes into the run, the third from its start,
+  // and the picture is taken when the first has been told (five minutes) and the others have been failing for about three.
+  test.setTimeout(540_000);
+  const out = join(V6, 'help', 'shots');
+  mkdirSync(out, { recursive: true });
+  const now = Date.now();
+  const H = 60, D = 24 * H;
+  const fixtures = join(V6, 'tests', 'fixtures');
+  const chat = (key: string, customer: string, minutesAgo: number, preview: string) => ({
+    conversationKey: key, customerName: customer, unread: 1, lastActivity: now - minutesAgo * 60_000, preview,
+    awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '',
+  });
+  const mainChats = [
+    chat('a@c.us', 'Sample Customer A', 3, 'Do you have space on Friday afternoon?'),
+    chat('b@c.us', 'Sample Customer B', 12, 'What time do you open tomorrow?'),
+    chat('c@c.us', 'Sample Customer C', 26, 'Can I change my booking to next week?'),
+  ];
+  const old = (chats: ReturnType<typeof chat>[], days: number) => chats.map((c) => ({ ...c, lastActivity: c.lastActivity - days * D * 60_000 }));
+  const { createServer: createTcp } = await import('node:net');
+  let holdPort = 0;
+  const held: import('node:net').Socket[] = [];
+  const holder = createTcp((sock) => { held.push(sock); sock.on('error', () => {}); setTimeout(() => sock.destroy(), 120_000); });
+  await new Promise<void>((done) => holder.listen(0, '127.0.0.1', done));
+  const data = dataFolder({
+    accounts: [
+      { id: 'main-wa', name: 'Main branch WhatsApp', channel: 'whatsapp', url: seededStore(mainChats, 0, now), professional: true, location: 'Main branch' },
+      // Reads throw from the start: told after five minutes.
+      { id: 'main-ig', name: 'Main branch Instagram', channel: 'instagram', url: pathToFileURL(join(fixtures, 'broken-instagram.html')).href, professional: true, location: 'Main branch' },
+      // The sign-in page.
+      { id: 'north-ig', name: 'North branch Instagram', channel: 'instagram', url: pathToFileURL(join(fixtures, 'direct', 'inbox', 'login.html')).href, professional: true, location: 'North branch' },
+      // Twelve chats, and for the first two minutes their last messages are known; then they are not (a store that has not synced):
+      // not ready, from two minutes in. Ten is the floor under which the rule does not apply.
+      { id: 'north-wa', name: 'North branch WhatsApp', channel: 'whatsapp', url: `${seededStore(Array.from({ length: 12 }, (_, i) => chat(`n${i}@c.us`, `Sample Customer N${i}`, 20 + i, 'Hello')), 0, now)}&blind=120000`, professional: true, location: 'North branch' },
+      // A page that never answers: the connection is held for two minutes and then dropped, so the load fails two minutes in.
+      { id: 'dha-wa', name: 'DHA-2 WhatsApp', channel: 'whatsapp', url: `http://127.0.0.1:${(holdPort = (holder.address() as { port: number }).port)}/`, professional: true, location: 'DHA-2' },
+    ],
+    locations: [{ name: 'Main branch' }, { name: 'North branch' }, { name: 'DHA-2' }],
+    settings: { readEverySeconds: 15 },
+  });
+  // Three days off: the snapshots are older than this run, and yesterday has no record at all.
+  const THREE = now - 3 * D * 60_000;
+  writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
+    'main-wa': { capturedAt: THREE, chats: old(mainChats, 3) },
+    'main-ig': { capturedAt: THREE, chats: [chat('ig-1', 'Sample Customer H', 18 + 3 * D, ''), chat('ig-2', 'Sample Customer I', 7 + 3 * D, '')] },
+    'north-wa': { capturedAt: THREE, chats: old(mainChats.slice(0, 1), 3) },
+  }));
+  const dayKey = (t: number) => { const a = new Date(t); return `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}`; };
+  const days = [9, 8, 7, 6, 5, 4, 3].map((back, i) => ({
+    day: dayKey(now - back * D * 60_000), customersWrote: 20 + i, wroteByHour: Array.from({ length: 24 }, (_, h) => (h >= 11 && h <= 20 ? 2 + (h % 3) : 0)),
+    replies: 17 + i, medianReplyMinutes: 8 + (i % 4), repliesWithinTarget: 14 + i, targetMinutes: 15, waitingOverADayAtFirstRead: 1 + (i % 2), reopened: i % 3, missedCalls: i % 2,
+    watchedMinutes: back === 3 ? 25 : 480,
+  }));
+  writeFileSync(join(data, 'history.json'), JSON.stringify(Object.fromEntries(['main-wa', 'main-ig', 'north-wa'].map((id) => [id, { watchStart: now - 12 * D * 60_000, days, seen: {} }]))));
+  writeFileSync(join(data, 'response-times.json'), JSON.stringify({ pending: {}, watchStart: { 'main-wa': now - 12 * D * 60_000, 'north-wa': now - 12 * D * 60_000 }, samples: { 'main-wa': [], 'north-wa': [] } }));
+
+  const { app, win } = await open(data, { UM_PAGE_FAIL_MS: '300000' });
+  const shot = (name: string) => win.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 82 });
+  const rail = (name: string | RegExp) => win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: typeof name === 'string' });
+  const palette = async (what: string) => { await win.keyboard.press('Control+k'); await win.getByRole('textbox', { name: 'Search' }).fill(what); await win.keyboard.press('Enter'); };
+  const started = Date.now();
+  try {
+    await win.getByRole('button', { name: 'Light', exact: true }).click();
+    // One read has landed on this run (first figures), the rest are still "as of" the capture three days ago.
+    await landReads(win, data, ['main-wa'], 1);
+    await expect(heading(win, /At least \d+ customers are waiting/)).toBeVisible();
+    await shot('line-after-gap');
+
+    await rail('Reports').click();
+    await expect(win.getByRole('group', { name: 'Report' })).toBeVisible();
+    await win.getByRole('button', { name: /What this covers/ }).first().click();
+    await shot('reports-covers');
+    await win.keyboard.press('Escape');
+
+    await palette('Morning digest');
+    await shot('digest-after-gap');
+
+    // The four states, side by side: wait until the first has been told and the others have been failing for about three minutes.
+    await rail('Accounts').click();
+    await expect(heading(win, 'Accounts')).toBeVisible();
+    const main = win.getByRole('main');
+    await expect.poll(async () => (await main.innerText()).includes('Reader stopped'), { timeout: 420_000, intervals: [5_000] }).toBe(true);
+    console.log('the picture is taken', Math.round((Date.now() - started) / 1000), 's into the run:', JSON.stringify((await main.innerText()).replace(/\n+/g, ' | ').slice(0, 900)));
+    await shot('accounts-states');
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    for (const sock of held) sock.destroy();
+    holder.close();
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
 // ---- the read cap says so (roadmap 5.10, docs/plans/r1-acceptance.md F5) -------------------------------------
 // Invented data only. about:blank never reaches a reader, so the cap comes from the snapshot, which is also what a
 // restart reads (B20). The live `limit`/`held` log line cannot be produced here (the fixtures have no chat store).
@@ -1530,6 +2006,7 @@ test('a read that stopped at its limit says so on every board, survives a restar
   const readEvent = (minutesAgo: number, chats: number, waiting: number, capped: { limit: number; held: number } | null) =>
     ({ account: 'f11-wa', channel: 'whatsapp', at: now - minutesAgo * 60_000, outcome: 'read', chats, waiting, stage: null, capped });
   writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
+    // The read itself caps: the store behind this account holds 1,412 chats, the newest 8 of them awaiting.
     'f11-wa': { capturedAt: now, capped: { limit: 1000, held: 1412 }, chats: chats(8, 'f') },
     'dha2-wa': { capturedAt: now, capped: null, chats: chats(3, 'd') },
   }));
@@ -1549,7 +2026,7 @@ test('a read that stopped at its limit says so on every board, survives a restar
     await expect(body(win)).toContainText('Read stopped at its limit');
     await expect(body(win)).toContainText('The inbox holds 1,412 chats; the read took the newest 1,000. The 412 oldest are not counted: not waiting, not backlog, not in reports.');
   };
-  let { app, win } = await open(data);
+  let { app, win } = await openReading(data, {}, { 'f11-wa': 1412 - 8 });
   try {
     // B1 and B2: the line says so, and follows the title bar's location filter.
     const scope = (name: string) => win.getByRole('group', { name: 'Locations' }).getByRole('button', { name: new RegExp(`^${name}`) });
@@ -1567,7 +2044,8 @@ test('a read that stopped at its limit says so on every board, survives a restar
     // B12: the record groups the run that stopped at its limit on its own.
     await win.getByRole('button', { name: 'Reading record' }).click();
     await expect(body(win)).toContainText('16 good reads');
-    await expect(body(win)).toContainText('32 good reads, all stopped at the limit');
+    // The 32 seeded reads and the reads this run made from the store, which stops at the limit too.
+    await expect(body(win)).toContainText(/\d+ good reads, all stopped at the limit/);
     await expect(body(win)).toContainText('The last saw 1,000 of 1,412 chats read, 8 waiting.');
     await expect(body(win)).not.toContainText('each stopped');
     // B13: Settings names the account and the step that would take its inbox in.
@@ -1577,8 +2055,10 @@ test('a read that stopped at its limit says so on every board, survives a restar
     // Settings has its own 'Quit' choice (what closing does), so leave it before the window's Quit is pressed.
     await rail(win, 'The line').click();
     await quit(app, win);
-    // B20: the same folder, relaunched, says the same before any read.
+    // B20: the same folder, relaunched, says the same once it has read again.
+    // (The config already points at the stores, and the snapshot now holds what was really read, so this is a plain launch.)
     ({ app, win } = await open(data));
+    await landReads(win, data, ['f11-wa', 'dha2-wa']);
     await accountsAndDetail(win);
     // C2: the log carries no customer's name or number.
     await quit(app, win);
@@ -1589,6 +2069,10 @@ test('a read that stopped at its limit says so on every board, survives a restar
     const old = JSON.parse(readFileSync(join(data, 'snapshot.json'), 'utf8'));
     for (const id of Object.keys(old)) delete old[id].capped;
     writeFileSync(join(data, 'snapshot.json'), JSON.stringify(old));
+    // No page to read from either, so nothing says the limit was reached on this run.
+    const cfg = JSON.parse(readFileSync(join(data, 'config.json'), 'utf8')) as { accounts: { url?: string }[] };
+    for (const a of cfg.accounts) a.url = 'about:blank';
+    writeFileSync(join(data, 'config.json'), JSON.stringify(cfg));
     ({ app, win } = await open(data));
     await rail(win, 'Accounts').click();
     await expect(win.getByRole('heading', { level: 1, name: 'Accounts', exact: true })).toBeVisible();
@@ -2353,7 +2837,7 @@ test('a docked page with no reader gets the window, and the line can be brought 
     conversationKey: 'a@c.us', customerName: 'Sample Customer A', unread: 1, lastActivity: now - 40 * 60_000, preview: 'Hello?',
     awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '',
   }] } }));
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
   // Where main actually put the account's page, which is the thing that has to move.
   const pageX = (id: string) => app.evaluate(({ BrowserWindow }, wanted) => {
     const w = BrowserWindow.getAllWindows()[0];
@@ -2407,7 +2891,7 @@ test('the docked page is laid on the slot the screen measures, wide or not, and 
     conversationKey: 'a@c.us', customerName: 'Sample Customer A', unread: 1, lastActivity: now - 40 * 60_000, preview: 'Hello?',
     awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '',
   }] } }));
-  const { app, win } = await open(data);
+  const { app, win } = await openReading(data);
 
   /** The slot and the bar as the screen has them, in CSS pixels. */
   const measured = () => win.evaluate(() => {

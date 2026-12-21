@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alertsDue, pruneNotified, type AlertInput, type Notified, type WaitingRow } from './alerts.ts';
+import { alertsDue, pruneNotified, readingIds, type AlertInput, type Notified, type WaitingRow } from './alerts.ts';
 import { defaultSettings, parseConfig } from './config.ts';
 
 const MIN = 60_000;
@@ -144,4 +144,27 @@ test('four accounts that stopped reading are one alert, not four', () => {
   const shown = alertsDue(input([], { stopped }), {});
   assert.equal(shown.length, 1);
   assert.match(shown[0].title, /4 accounts are not being read/);
+});
+
+// ---- LC3 and LC4 (Phase 1): a page that did not load, or kept stopping, is announced once
+
+test('a page failure says what it was, and is announced once per episode, never once per tick', () => {
+  const notified: Notified = {};
+  const stopped = [{ id: 'acct', name: 'F-11 WhatsApp', body: 'This PC could not reach the page for 5 minutes. Its customers are not being counted.' }];
+  const [alert] = alertsDue(input([], { stopped }), notified);
+  assert.equal(alert.kind, 'reader-stopped');
+  assert.match(alert.title, /F-11 WhatsApp is not being read/);
+  assert.equal(alert.body, stopped[0].body, 'its own words, not the three-failed-reads sentence');
+  // The next ticks, with the account that read earlier in the run filtered the way main must filter it.
+  const reading = readingIds(['acct'], new Set(), stopped);
+  assert.deepEqual(reading, [], 'a stopped account is not "reading again", or it would be re-armed every tick');
+  for (let tick = 0; tick < 5; tick++) assert.deepEqual(alertsDue(input([], { stopped, reading }), notified), [], 'not news');
+  // A good read ends the episode; the next failure is news again.
+  assert.deepEqual(readingIds(['acct'], new Set(), []), ['acct']);
+  assert.deepEqual(alertsDue(input([], { reading: ['acct'] }), notified), []);
+  assert.equal(alertsDue(input([], { stopped, reading }), notified).length, 1, 'a new episode alerts again');
+});
+
+test('the re-arming list leaves out accounts that are signed out as well as stopped', () => {
+  assert.deepEqual(readingIds(['a', 'b', 'c'], new Set(['b']), [{ id: 'c' }]), ['a']);
 });

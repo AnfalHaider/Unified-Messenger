@@ -99,8 +99,10 @@
           // A privacy id with no number and no name cannot be recognised or opened: not an actionable customer.
           if (lower.indexOf('@lid') >= 0 && !phoneOf[jid] && (!name || name.replace(/\D/g, '') === digitsOf(jid))) return;
 
-          // Who wrote last decides waiting. A message deleted for everyone is not a question still pending.
-          var fromMe = last ? !!last.fromMe : (ch.unreadCount || 0) === 0;
+          // Who wrote last decides waiting. A message deleted for everyone is not a question still pending. A saved chat
+          // with no last message does not say who wrote last: that is unknown (null), never "we replied" (RD6); unread
+          // above zero still says the customer wrote something not yet read.
+          var fromMe = last ? !!last.fromMe : null;
           var revoked = !!(last && (last.type === 'revoked' || last.subtype === 'revoke'));
           var body = last ? (last.body || last.caption || last.text || '') : '';
           var iso = new Date(t * 1000).toISOString();
@@ -113,7 +115,7 @@
             lastInboundTimestampUtc: iso,
             lastActivityTimestampUtc: iso,
             lastMessageFromMe: fromMe,
-            awaiting: !fromMe && !revoked,
+            awaiting: fromMe === null ? (ch.unreadCount || 0) > 0 : (!fromMe && !revoked),
             lastMessagePreview: window.__umTruncate(body, 280),
             unreadCount: ch.unreadCount || 0,
             inboundCount: ch.unreadCount || 0,
@@ -127,7 +129,10 @@
       if (!(out.length > 0 && diag.withLastMessage * 2 > out.length)) out.forEach(function (c) { c.hasLastMessage = null; });
       out.sort(function (a, b) { return a.lastActivityTimestampUtc < b.lastActivityTimestampUtc ? 1 : -1; });
       diag.stage = 'done';
-      return { ok: out.length > 0, conversations: out.slice(0, max), diag: diag };
+      var returned = out.slice(0, max);
+      // How many of the returned chats do not say who wrote last: a number (0 is "measured, none unknown").
+      diag.unknownDirection = returned.filter(function (c) { return c.lastMessageFromMe === null; }).length;
+      return { ok: out.length > 0, conversations: returned, diag: diag };
     } finally {
       try { db.close(); } catch (e) { /* already closed */ }
     }

@@ -2,9 +2,9 @@
 // All of it reads the real view model, the customer panel included; suggested replies come from the local
 // assistant (Phase 5), drafted on this PC and copied by hand.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { QueueRow, UiState } from '../../app/view-model.ts';
+import type { LineView, QueueRow, UiState } from '../../app/view-model.ts';
 import { CHANNELS, type ChannelId } from '../../core/config.ts';
-import { byChannel, Spark, TheLine, toneInk, waitLabel } from '../charts.tsx';
+import { Spark, TheLine, toneInk, waitLabel } from '../charts.tsx';
 import { channelIcon, Icon } from '../icons.tsx';
 import { bridge, Btn, Chip, Facts, Headline, isPreview, type Nav, Panel, plural, type ScreenProps, Wait, waitText, type Fact } from '../parts.tsx';
 
@@ -34,45 +34,82 @@ export const laneNames = (state: UiState) => {
   return names.length ? names : ['No location'];
 };
 
+/** The rows counted for a location, from the view model's own line for it: the filter has already run before the cut. */
 export function scoped(state: UiState, scope: string) {
-  return scope === 'All' ? state.queue : state.queue.filter((r) => (r.location || 'No location') === scope);
+  return (state.lines[scope] ?? state.lines.All).rows;
 }
 
 // ---- the line ----------------------------------------------------------------------------------------------
 
-/** The indicators above the line. Counted from the rows on screen, so switching location changes them too;
- *  today's two measured figures are the whole business either way, and say so when a location is chosen. */
-function lineFacts(state: UiState, rows: QueueRow[], scope: string, target: number): Fact[] {
-  const late = rows.filter((r) => r.tone === 'late').length;
-  const due = rows.filter((r) => r.tone === 'due').length;
-  const longest = rows[0];
+/** The indicators above the line. Every count is the view model's, of the whole filtered queue, never of the rows drawn;
+ *  today's measured figures are the whole business either way, and say so when a location is chosen. */
+function lineFacts(state: UiState, line: LineView, scope: string, target: number): Fact[] {
+  const longest = line.rows[0];
   const onTime = state.figures.find((f) => f.label === 'Answered on time');
   const firstReply = state.figures.find((f) => f.label === 'First reply');
   const caughtUp = state.figures.find((f) => f.label === 'Caught up');
   const everywhere = scope === 'All' ? '' : ', across every location';
   const [longestValue, longestUnit] = longest ? waitText(longest.waited) : ['—', ''];
+  const none = line.current === 0 && line.accounts > 0; // nothing here has a read from this run
+  const plus = line.atLeast ? '+' : '';
+  const soFar = line.atLeast ? 'so far' : '';
   return [
-    { label: 'Waiting now', value: String(rows.length), unit: rows.length === 1 ? 'customer' : 'customers',
-      note: byChannel(rows).map((c) => `${c.count} ${c.name}`).join(' · ') || 'Nobody is waiting',
-      tone: late ? 'late' : rows.length ? 'due' : 'ok' },
-    { label: 'Past target', value: String(late), unit: `over ${target} min`,
-      note: due ? `${due} more in the next 5 min` : 'None due in the next few minutes', tone: late ? 'late' : 'ok' },
-    { label: 'Longest wait', value: longestValue, unit: longestUnit,
-      note: longest ? `${longest.customer} · ${longest.accountName}` : 'Nobody is waiting',
-      tone: longest ? longest.tone : 'ok' },
-    { label: 'Caught up', value: caughtUp?.value ?? '—', unit: '%', note: `${caughtUp?.note ?? ''}${everywhere}`, tone: caughtUp?.tone ?? 'neutral' },
-    { label: 'Answered on time', value: onTime?.value ?? '—', unit: '%', note: `${onTime?.note ?? ''}${everywhere}`, tone: onTime?.tone ?? 'neutral' },
-    { label: 'First reply', value: firstReply?.value ?? '—', unit: 'min median', note: `${firstReply?.note ?? 'No replies measured yet'}${everywhere}`, tone: firstReply?.tone ?? 'neutral' },
+    { label: 'Waiting now', value: none ? '—' : `${line.total}${plus}`, unit: none ? '' : soFar || (line.total === 1 ? 'customer' : 'customers'),
+      note: none ? 'Not read yet on this run' : line.atLeast ? (line.floorNote || 'Some chats are not counted yet') : line.channelCounts.map((c) => `${c.count} ${c.name}`).join(' · ') || 'Nobody is waiting',
+      tone: none || line.atLeast ? 'neutral' : line.late ? 'late' : line.total ? 'due' : 'ok' },
+    { label: 'Past target', value: none ? '—' : `${line.late}${plus}`, unit: none ? '' : `over ${target} min`,
+      note: none ? '' : line.atLeast ? 'so far' : line.due ? `${line.due} more in the next 5 min` : 'None due in the next few minutes', tone: none ? 'neutral' : line.late ? 'late' : 'ok' },
+    { label: 'Longest wait', value: none ? '—' : longestValue, unit: none ? '' : longestUnit,
+      note: none ? '' : longest ? `${longest.customer} · ${longest.accountName}${line.atLeast ? ', so far' : ''}` : 'Nobody is waiting',
+      tone: none ? 'neutral' : longest ? longest.tone : 'ok' },
+    { label: 'Caught up', value: caughtUp?.value ?? '—', unit: caughtUp?.value === '—' ? '' : '%', note: `${caughtUp?.note ?? ''}${caughtUp?.value === '—' ? '' : everywhere}`, tone: caughtUp?.tone ?? 'neutral' },
+    { label: 'Answered on time', value: onTime?.value && onTime.value !== '—' ? onTime.value : 'None yet', unit: !onTime?.value || onTime.value === '—' ? '' : '%', note: `${!onTime?.value || onTime.value === '—' ? 'No reply measured today' : onTime.note}${everywhere}`, tone: onTime?.tone ?? 'neutral' },
+    { label: 'First reply', value: firstReply?.value && firstReply.value !== '—' ? firstReply.value : 'None yet', unit: !firstReply?.value || firstReply.value === '—' ? '' : 'min median', note: `${!firstReply?.value || firstReply.value === '—' ? 'No reply measured today' : firstReply.note}${everywhere}`, tone: firstReply?.tone ?? 'neutral' },
   ];
 }
 
+/** One cell per account in view: what its reader is doing, in the words every other screen uses (core/read-state.ts). */
+/** "9:11 pm": lower case, one plain space, like every other time on the screen (Design, ruling 11). */
+const clock12 = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/[\s\u202f\u00a0]*([AP])M$/i, (_m, x: string) => ` ${x.toLowerCase()}m`);
+
+function ReadStrip({ state, scope }: { state: UiState; scope: string }) {
+  const accounts = state.accounts.filter((a) => a.counted && a.reads && !a.signedOut && (scope === 'All' || (a.location || 'No location') === scope));
+  const shown = accounts.map((a) => ({ a, r: state.accountReads[a.id] })).filter((x) => x.r);
+  // Only worth the room when something is not simply current: a strip of "Read just now" says nothing the title bar does not.
+  if (!shown.length || shown.every((x) => x.r.current && !x.r.ring && !x.r.warn)) return null;
+  return (
+    <div className="readstrip" aria-label="What each account's reader is doing">
+      {shown.map(({ a, r }) => {
+        // The strip's chip is the freshness ("Read just now", "Read 20 s ago"); the Accounts cell keeps the steady "Reading" (Design, ruling 8).
+        const fresh = r.current && r.label === 'Reading' ? /^(Read [^.]*)\.\s*(.*)$/.exec(r.detail) : null;
+        return (
+        <div key={a.id} className={r.warn ? 'warn' : undefined}>
+          <b><Icon name={channelIcon(a.channel as ChannelId)} size={13} /> {a.name}</b>
+          <span className="st"><i className={r.current && !r.ring ? 'dot' : 'ring'} />{fresh ? fresh[1] : r.label}</span>
+          <span className="sub">{r.asOf && r.current === false ? `Last read ${r.asOf.replace(/^As of /, '')}` : fresh ? fresh[2] : r.detail}</span>
+        </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** "A reading that is not this run's is dated, dimmed and counts nowhere." */
+function asOfGroupHeader(line: LineView) {
+  return line.asOfWhen === 'earlier reads' ? 'As of earlier reads' : `As of ${line.asOfWhen}`;
+}
+
 export function LineScreen({ state, nav, scope }: ScreenProps & { scope: string }) {
-  const rows = scoped(state, scope);
+  const line = state.lines[scope] ?? state.lines.All;
+  const rows = line.rows;
   const target = state.settings.slaMinutes;
   const [selected, setSelected] = useState<string | null>(rows[0] ? rowKey(rows[0]) : null);
-  const late = rows.filter((r) => r.tone === 'late').length;
-  const due = rows.filter((r) => r.tone === 'due').length;
-  const total = scope === 'All' ? state.queueTotal : rows.length;
+  // The first row is selected whenever nothing is, or what was selected has left the list: after a gap there are no rows at first
+  // render, and rows that arrive later must not leave Open chat, Handled and Snooze with nothing selected (QA-R20-9).
+  useEffect(() => {
+    if (rows[0] && !rows.some((r) => rowKey(r) === selected)) setSelected(rowKey(rows[0]));
+  }, [rows, selected]);
+  const { total, late, due } = line;
   const lanes = scope === 'All' ? laneNames(state) : [scope];
   const onTime = state.figures.find((f) => f.label === 'Answered on time');
   const firstReply = state.figures.find((f) => f.label === 'First reply');
@@ -108,36 +145,68 @@ export function LineScreen({ state, nav, scope }: ScreenProps & { scope: string 
     );
   }
 
-  if (rows.length === 0) {
+  const where = scope === 'All' ? 'across your locations' : `at ${scope}`;
+  const asOfNote = line.asOfTotal > 0
+    ? <> {plural(line.asOfTotal, 'more customer')} {line.asOfTotal === 1 ? 'was' : 'were'} waiting at the last read, {line.asOfWhen === 'earlier reads' ? 'in earlier reads' : line.asOfWhen}; they are shown dimmed until each account's read lands.</>
+    : null;
+
+  const openedNote = line.openedTotal > 0
+    ? <> {plural(line.openedTotal, 'Instagram thread')} {line.openedTotal === 1 ? 'was' : 'were'} opened since {openedSince(line)} and may have been answered on the phone: {line.openedTotal === 1 ? 'it is' : 'they are'} listed apart, not counted.</>
+    : null;
+
+  // Nobody counted: say which of the honest states this is, and never "Nobody is waiting" about an account not read.
+  if (total === 0) {
+    const reading = line.current === 0 && line.accounts > 0;
     return (
       <main className="main">
-        <Headline title="Nobody is waiting" actions={<Btn icon="refresh" onClick={() => bridge.readNow()}>Read now</Btn>}>
-          {scope === 'All' ? 'Every customer across your locations has an answer.' : `Every customer at ${scope} has an answer.`} {state.freshness.text}.
-          {onTime && onTime.value !== '—' && <> Today <b>{onTime.value}%</b> of measured replies were within target.</>}
+        <Headline title={line.title} actions={<Btn icon="refresh" onClick={() => bridge.readNow()}>Read now</Btn>}>
+          {reading
+            ? <>{line.lastReadWhen ? <>This PC last read on {line.lastReadWhen}{line.asOfTotal === 0 && line.openedTotal === 0 ? ', when nobody was waiting' : ''}. </> : <>Nothing has been read yet on this PC. </>}Nothing is counted as current until each account’s first read lands{line.asOfTotal === 0 && line.openedTotal === 0 ? <>, so this screen does not say “caught up” yet.</> : <>.</>}{asOfNote}</>
+            : line.caught?.title === 'All caught up'
+              ? <>Every customer {where} has an answer. {line.fresh.text}.{onTime && onTime.value !== '—' && <> Today <b>{onTime.value}%</b> of measured replies were within target.</>}</>
+              : line.partial
+                ? <>Nobody is counted yet. {line.floorNote ? `${line.floorNote}.` : ''}{asOfNote}</>
+                : <>{line.openedTotal > 0 ? openedNote : line.caught?.note} {asOfNote}</>}
         </Headline>
-        <TheLine rows={[]} locations={lanes} target={target} />
-        <Panel style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 16, alignItems: 'center' }}>
-          <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--ok-w)', color: 'var(--ok)', display: 'grid', placeItems: 'center' }}><Icon name="check" size={22} stroke={2} /></span>
-          <span><b style={{ fontWeight: 600 }}>All caught up</b><br /><span className="sub">The line fills in as soon as someone writes. {state.split.closedAutomatically} chats were closed by the “ended the chat” rule; see Set aside.</span></span>
-        </Panel>
+        <ReadStrip state={state} scope={scope} />
+        {/* Nothing read on this run and nothing old to show: a sentence and why it takes a while, no chart (Design, ruling 9). */}
+        {reading && line.asOfTotal === 0 && line.openedTotal === 0
+          ? <Panel><b style={{ fontWeight: 600 }}>Why it takes a minute or two</b><br /><span className="sub">WhatsApp needs one to two minutes after the app starts to build its chats on this PC. Instagram is usually quicker. The first read of each account replaces this page.</span></Panel>
+          : <TheLine rows={[]} asOfRows={line.asOfRows} openedRows={line.openedRows} locations={lanes} target={target} laneStats={line.laneStats} channelCounts={line.channelCounts} />}
+        {line.caught && (
+          <Panel style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 16, alignItems: 'center' }}>
+            <span className={line.caught.title === 'All caught up' ? 'caught-mark ok' : 'caught-mark'}>
+              <Icon name={line.caught.title === 'All caught up' ? 'check' : 'more'} size={22} stroke={2} />
+            </span>
+            <span><b style={{ fontWeight: 600 }}>{line.caught.title}</b><br />
+              <span className="sub">{line.caught.note}{line.caught.title === 'All caught up' && <> {state.split.closedAutomatically} chats were closed by the “ended the chat” rule; see Set aside.</>}</span></span>
+          </Panel>
+        )}
+        {line.openedTotal > 0 && <div className="queue"><OpenedGroup line={line} nav={nav} /></div>}
+        {line.asOfTotal > 0 && <AsOfQueue line={line} nav={nav} />}
       </main>
     );
   }
 
   return (
     <main className="main">
-      <Headline title={`${plural(total, 'customer')} ${total === 1 ? 'is' : 'are'} waiting`} actions={<Btn icon="refresh" onClick={() => bridge.readNow()}>Read now</Btn>}>
-        {late > 0 ? <b className="late">{late} {late === 1 ? 'is' : 'are'} past your {target}-minute target</b> : <b>Nobody is past your {target}-minute target</b>}
+      <Headline title={line.title} actions={<Btn icon="refresh" onClick={() => bridge.readNow()}>Read now</Btn>}>
+        {late > 0 ? <b className="late">{late}{line.atLeast ? '' : ''} {late === 1 ? 'is' : 'are'} past your {target}-minute target{line.atLeast ? ' so far' : ''}</b> : <b>Nobody is past your {target}-minute target{line.atLeast ? ' so far' : ''}</b>}
         {due > 0 ? `, ${due} more pass it in the next five minutes.` : '.'}
-        {onTime && onTime.value !== '—' && firstReply && <> Today {onTime.value}% of measured replies were within target, with a median first reply of {firstReply.value} minutes.</>}
+        {line.atLeast && line.floorNote && <> {line.floorNote.replace(/^(.*?) (still loading|not read yet)$/, (_m, who, why) => (why === 'still loading' ? `${who} ${/ and /.test(who) ? 'are' : 'is'} still being read. Their counts will go up as ${/ and /.test(who) ? 'they settle' : 'it settles'}.` : `${who} ${/ and /.test(who) ? 'have' : 'has'} not been read yet on this run.`))}</>}
+        {asOfNote}
+        {openedNote}
+        {!line.atLeast && onTime && onTime.value !== '—' && firstReply && <> Today {onTime.value}% of measured replies were within target, with a median first reply of {firstReply.value} minutes.</>}
         {/* A read that stopped at its limit, said after the figures that are right. Follows the title bar's filter. */}
         {state.readCaps.filter((r) => r.inScope).map((r) => <span key={r.accountId}> <b style={{ whiteSpace: 'nowrap' }}>{r.accountName}</b>{r.headline}</span>)}
       </Headline>
-      <Facts facts={lineFacts(state, rows, scope, target)} />
-      <TheLine rows={rows} locations={lanes} target={target} selected={selected}
+      <ReadStrip state={state} scope={scope} />
+      <Facts facts={lineFacts(state, line, scope, target)} />
+      <TheLine rows={rows} asOfRows={line.asOfRows} openedRows={line.openedRows} locations={lanes} target={target} laneStats={line.laneStats} channelCounts={line.channelCounts} selected={selected}
         onSelect={(r) => setSelected(rowKey(r))} onOpen={(r) => { setSelected(rowKey(r)); nav.go('dock', r.accountId, r.key); }} />
       <div className="work">
-        <div className="qhead"><strong>Longest wait first</strong><span>{plural(total, 'customer')}</span>
+        <div className="qhead"><strong>Longest wait first</strong>
+          <span>{line.atLeast ? `${total.toLocaleString('en-GB')} so far${line.floorNote ? ` · ${line.floorNote}` : ''}` : plural(total, 'customer')}{line.openedTotal > 0 && ` · ${line.openedTotal} not known`}</span>
           <span className="keys"><kbd>J</kbd><kbd>K</kbd> move <kbd>Enter</kbd> open chat <kbd>H</kbd> handled <kbd>S</kbd> snooze 1 hour</span></div>
         <div className="queue">
           {rows.map((r) => {
@@ -158,12 +227,55 @@ export function LineScreen({ state, nav, scope }: ScreenProps & { scope: string 
               </div>
             );
           })}
-          {state.queueTotal > state.queue.length && scope === 'All' && (
-            <div className="empty-line" style={{ padding: '12px 18px' }}>{state.queueTotal - state.queue.length} more waiting, shown as the ones above are answered.</div>
-          )}
+          {line.cut && <div className="empty-line" style={{ padding: '12px 18px' }}>{line.cut}</div>}
+          {line.openedTotal > 0 && <OpenedGroup line={line} nav={nav} />}
         </div>
       </div>
+      {line.asOfTotal > 0 && <AsOfQueue line={line} nav={nav} />}
     </main>
+  );
+}
+
+/** "Tue 6:10 pm", or "earlier reads" when the threads were last seen waiting at different times. */
+function openedSince(line: LineView) {
+  return line.openedWhen || 'earlier reads';
+}
+
+/** Instagram does not show who wrote last. A thread that was waiting and has been opened since is listed here, with the time the app last knew. */
+function OpenedGroup({ line, nav }: { line: LineView; nav: Nav }) {
+  return (
+    <>
+      <div className="opened-head"><Icon name="more" size={14} /><b>Opened on the phone. Answered? Not known</b><span>Instagram does not show who wrote last. These were waiting at {openedSince(line)} and have been opened since.</span></div>
+      {line.openedRows.map((r) => (
+        <div key={rowKey(r)} className="row opened" onDoubleClick={() => nav.go('dock', r.accountId, r.key)}>
+          <span className="wait opened-wait">Opened</span>
+          <span className="who"><b>{r.customer}</b><span>{r.preview || 'No preview could be read'}</span></span>
+          <span className="acct"><Icon name={channelIcon(r.channel)} size={15} /><span>{r.accountName}</span></span>
+          <span className="status neutral" style={{ maxWidth: 230, textAlign: 'right' }}>{r.status}</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The readings this run has not replaced: dated, dimmed, never coloured, counted nowhere, and nothing here alerts. */
+function AsOfQueue({ line, nav }: { line: LineView; nav: Nav }) {
+  return (
+    <div className="work asof-group">
+      <div className="qhead"><strong>{asOfGroupHeader(line)}</strong>
+        <span>{plural(line.asOfTotal, 'customer')} · not counted until each account is read</span></div>
+      <div className="queue">
+        {line.asOfRows.map((r) => (
+          <div key={rowKey(r)} className="row asof" onDoubleClick={() => nav.go('dock', r.accountId, r.key)}>
+            <span className="wait asof-wait">{waitText(r.waited).join(' ')}</span>
+            <span className="who"><b>{r.customer}</b><span>{r.preview || 'No preview could be read'}</span></span>
+            <span className="acct"><Icon name={channelIcon(r.channel)} size={15} /><span>{r.accountName}</span></span>
+            <span className="status neutral">{r.status}</span>
+          </div>
+        ))}
+        {line.asOfTotal > line.asOfRows.length && <div className="empty-line" style={{ padding: '12px 18px' }}>Showing the longest {line.asOfRows.length} of {line.asOfTotal.toLocaleString('en-GB')}.</div>}
+      </div>
+    </div>
   );
 }
 
@@ -405,7 +517,7 @@ function ReplyPanel({ state, nav, accountId, chatKey, channel }: { state: UiStat
 /** A time said the way a person would: "4:12 pm" today, "Tue 4:12 pm" otherwise. */
 function when(ms: number) {
   const d = new Date(ms);
-  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const time = clock12(d);
   return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}, ${time}`;
 }
 
@@ -451,7 +563,7 @@ export function DigestScreen({ state, nav }: ScreenProps) {
   if (!d) return <main className="main"><Headline eyebrow={eyebrow} title="The morning digest">Gathering the figures…</Headline></main>;
   const since = (ms: number) => {
     const at = new Date(ms);
-    const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const time = clock12(at);
     return at.toDateString() === new Date().toDateString() ? `since ${time}` : `since ${at.toLocaleDateString(undefined, { weekday: 'short' })} ${time}`;
   };
   return (
@@ -461,33 +573,36 @@ export function DigestScreen({ state, nav }: ScreenProps) {
       </Headline>
       <div className="grid2" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)' }}>
         <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '14px 18px 6px' }}><h3 style={{ margin: 0 }}>Still owed a reply</h3><span className="sub">{d.owedLabel}</span></div>
+          <div style={{ padding: '14px 18px 6px' }}><h3 style={{ margin: 0 }}>{d.stale ? `Owed a reply, as of ${d.stale.asOf}` : 'Still owed a reply'}</h3><span className="sub">{d.stale ? `From this PC’s last read of ${d.stale.what}.${d.stale.reading ? ' Reading now.' : ''}` : d.owedLabel}</span></div>
           <table className="table"><tbody>
             {d.owed.map((o) => (
-              <tr key={`${o.accountId}:${o.key}`}>
+              <tr key={`${o.accountId}:${o.key}`} className={o.asOf ? 'asof-row' : undefined}>
                 <td><b style={{ fontWeight: 600 }}>{o.customer}</b><div className="sub">{o.accountName}{o.preview ? <> · “{o.preview}”</> : null}</div></td>
-                <td className="r late">{since(o.since)}</td>
+                <td className={o.asOf ? 'r dim' : 'r late'}>{since(o.since)}</td>
                 <td className="r"><Btn icon="open" onClick={() => nav.go('dock', o.accountId, o.key)}>Open chat</Btn></td>
               </tr>
             ))}
             {d.owed.length === 0 && <tr><td className="sub" style={{ padding: 18 }}>Nobody from before is still waiting.</td></tr>}
           </tbody></table>
-          {d.owedTotal > d.owed.length && <div className="sub" style={{ padding: '0 18px 10px' }}>And {d.owedTotal - d.owed.length} more on the line.</div>}
-          <div style={{ padding: '12px 18px', borderTop: '1px solid var(--line)' }}><b style={{ fontWeight: 600 }}>{plural(d.overnight, 'customer')} wrote since.</b> <span className="sub">{d.overnightNote}</span></div>
+          {d.owedTotal > d.owed.length && <div className="sub" style={{ padding: '0 18px 10px' }}>And {d.owedTotal - d.owed.length} more{d.stale ? ` as of ${d.stale.asOf}` : ' on the line'}.</div>}
+          <div style={{ padding: '12px 18px', borderTop: '1px solid var(--line)' }}>{d.sinceKnown
+            ? <><b style={{ fontWeight: 600 }}>{plural(d.overnight, 'customer')} wrote since.</b> <span className="sub">{d.overnightNote}</span></>
+            : <><b style={{ fontWeight: 600 }}>Who wrote since: not known yet.</b> <span className="sub">It is counted once {d.stale ? d.stale.what : 'WhatsApp'} {d.stale?.what === 'some accounts' ? 'have' : 'has'} been read{d.stale ? '' : ' and has settled'}.</span></>}</div>
         </div>
-        <Panel title="Yesterday, by location">
-          {d.yesterday.every((y) => y.replies === 0) ? <p className="sub" style={{ margin: 0 }}>No first replies were measured yesterday.</p> : <>
-            <table className="table"><thead><tr><th>Location</th><th className="r">On time</th><th>Last 14 days</th><th className="r">Median reply</th></tr></thead><tbody>
+        <Panel title={d.recentLabel}>
+          {d.recentNote && <p className="sub" style={{ margin: '0 0 8px' }}>{d.recentNote}</p>}
+          {d.yesterday.every((y) => y.replies === 0) ? <p className="sub" style={{ margin: 0 }}>{d.recentLabel === 'Yesterday, by location' ? 'No first replies were measured yesterday.' : 'No first replies were measured on the last recorded day.'}</p> : <>
+            <table className="table"><thead><tr><th>Location</th><th className="r">{d.recentLabel === 'Yesterday, by location' ? 'On time' : `${d.yesterday[0]?.dayName ?? ''}, on time`}</th><th>Last 14 days</th><th className="r">Median reply</th></tr></thead><tbody>
               {d.yesterday.map((y) => (
                 <tr key={y.name}>
                   <td><b style={{ fontWeight: 600 }}>{y.name}</b></td>
                   <td className="r" style={{ color: y.onTimePercent === null ? undefined : toneInk(y.onTimePercent >= 90 ? 'ok' : y.onTimePercent >= 80 ? 'due' : 'late'), fontWeight: 600 }}>{y.onTimePercent === null ? '—' : `${y.onTimePercent}%`}</td>
-                  <td>{y.trend.length > 1 ? <Spark values={y.trend} min={0} max={100} /> : <span className="sub">Not enough days yet</span>}</td>
+                  <td>{y.trend.filter((v) => v !== null).length > 1 ? <Spark values={y.trend} min={0} max={100} /> : <span className="sub">Not enough days yet</span>}</td>
                   <td className="r">{y.medianMinutes === null ? '—' : `${Math.round(y.medianMinutes)} min`}</td>
                 </tr>
               ))}
             </tbody></table>
-            <p className="sub" style={{ margin: '10px 0 0' }}>Aiming for 90%.</p>
+            <p className="sub" style={{ margin: '10px 0 0' }}>Aiming for 90%.{d.recentNote ? ' Breaks in a line are days that were not recorded.' : ''}</p>
           </>}
         </Panel>
       </div>

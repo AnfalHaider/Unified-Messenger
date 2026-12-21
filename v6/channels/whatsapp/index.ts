@@ -10,7 +10,11 @@ import { parseConversations } from '../../core/chat-entry.ts';
 import { readCap, type ReadCap } from '../../core/read-cap.ts';
 import { EMPTY, type ChannelModule } from '../types.ts';
 
-interface Diag { stage?: string; source?: string; limit?: number; held?: number; more?: boolean }
+interface Diag { stage?: string; source?: string; limit?: number; held?: number; more?: boolean; unknownDirection?: number }
+
+/** The page's count of chats that did not say who wrote last: a whole number from zero up, or absent (nothing guessed). */
+const unknownOf = (diag: Diag | undefined): number | undefined =>
+  typeof diag?.unknownDirection === 'number' && Number.isInteger(diag.unknownDirection) && diag.unknownDirection >= 0 ? diag.unknownDirection : undefined;
 
 /**
  * Whether the read stopped at the limit, from what the page said (core/read-cap.ts). The store bridge counts the
@@ -61,7 +65,8 @@ export const whatsapp: ChannelModule = {
         return { ...result, notReady: true, stage };
       }
       const capped = capOf(diag);
-      return { ...result, stage, ...(capped === undefined ? {} : { capped }) };
+      const unknownDirection = unknownOf(diag);
+      return { ...result, stage, ...(capped === undefined ? {} : { capped }), ...(unknownDirection === undefined ? {} : { unknownDirection }) };
     } catch {
       // The page returned something that is not the scan's shape. That is one bad read, not a broken app.
       return { entries: [], skipped: 1, awaitingInferred: 0 };

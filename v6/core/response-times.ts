@@ -2,6 +2,7 @@
 // First response time, measured going forward. A web client keeps only current state, so when a chat is seen
 // waiting its inbound time is remembered, and when it is next seen answered by us the gap is one sample.
 // Early data is sparse, which is honest. All times are epoch milliseconds.
+import { elapsedBusinessMinutes, type BusinessHours } from './business-hours.ts';
 import { startOfDay } from './days.ts';
 import { honestPercent } from './percent.ts';
 
@@ -10,7 +11,16 @@ const MAX_CREDIBLE_MS = 7 * DAY; // longer is an abandoned chat answered out of 
 const MAX_SAMPLES_PER_ACCOUNT = 1000;
 const RETENTION_MS = 120 * DAY;
 
-export interface Sample { answeredAt: number; minutes: number }
+export interface Sample {
+  answeredAt: number;
+  minutes: number;
+  /**
+   * True from 6.4: the minutes were counted inside the location's opening hours, and a customer's closing message ("ok thanks")
+   * never started the clock. Absent on a sample measured before, by the old rule (wall-clock minutes, closers counted): kept,
+   * labelled in the reports, left out of Today, never recomputed.
+   */
+  inHours?: true;
+}
 
 export interface ResponseTimes {
   /** account → chat → inbound time of the oldest unanswered customer message */
@@ -22,14 +32,18 @@ export interface ResponseTimes {
 
 export const emptyResponseTimes = (): ResponseTimes => ({ pending: {}, watchStart: {}, samples: {} });
 
-/** Call for every chat on every read. `lastActivity` is the inbound time while waiting and the reply time once answered. */
-export function observe(state: ResponseTimes, account: string, chat: string, awaiting: boolean, fromMe: boolean, lastActivity: number, now = Date.now()) {
+/** Call for every chat on every read. `lastActivity` is the inbound time while waiting and the reply time once answered.
+ *  `fromMe` null is "who wrote last is not known yet" (a store that has not filled its messages): it changes nothing,
+ *  neither writing a sample nor creating or clearing `pending`, so the first read after a launch cannot pass for a reply. */
+export function observe(state: ResponseTimes, account: string, chat: string, awaiting: boolean, fromMe: boolean | null, lastActivity: number, now = Date.now(),
+  { hours = null, closer = false }: { hours?: BusinessHours | null; closer?: boolean } = {}) {
   const id = account.trim();
   if (!id || !chat.trim()) return;
   const pending = (state.pending[id] ??= {});
   // Backlog from before we watched may already have been handled on the phone; counting it would make the
   // first read report a huge response time.
   const watchStart = (state.watchStart[id] ??= now);
+  if (fromMe === null) return;
 
   if (fromMe) {
     const inbound = pending[chat];
@@ -38,13 +52,14 @@ export function observe(state: ResponseTimes, account: string, chat: string, awa
     const gap = lastActivity - inbound;
     if (inbound >= watchStart && gap > 0 && gap <= MAX_CREDIBLE_MS) {
       const list = (state.samples[id] ??= []);
-      list.push({ answeredAt: lastActivity, minutes: gap / MINUTE });
+      list.push({ answeredAt: lastActivity, minutes: elapsedBusinessMinutes(new Date(inbound), new Date(lastActivity), hours), inHours: true });
       if (list.length > MAX_SAMPLES_PER_ACCOUNT) list.splice(0, list.length - MAX_SAMPLES_PER_ACCOUNT);
     }
     return;
   }
   // Keep the earliest unanswered inbound. Not waiting and not confirmed answered is an ambiguous read: leave it.
-  if (awaiting && lastActivity >= watchStart && pending[chat] === undefined) pending[chat] = lastActivity;
+  // A closing message ("ok thanks") is not a question: it never starts the clock.
+  if (awaiting && !closer && lastActivity >= watchStart && pending[chat] === undefined) pending[chat] = lastActivity;
 }
 
 export interface ResponseStats {

@@ -20,6 +20,8 @@ export interface SupportInput {
   modules: { id: string; name: string; ok: number; failed: number; lastError: string | null }[];
   /** The tail of app.log, newest last. Already counts-only by its own rule; passed through untouched. */
   log: string[];
+  /** What this PC covers, in the same words and figures the Reports sentence uses (app/view-model.ts supportCoverage). Counts only. */
+  coverage?: string[];
 }
 
 export interface SupportAccount {
@@ -39,10 +41,19 @@ export interface SupportAccount {
   capped?: ReadCap | null;
   /** The outcomes on record, newest last: 'read read failed failed'. Outcomes only, no figures. */
   recent: string[];
+  /** The capture on disk when this run started: what "last read" means until a read lands on this run. */
+  previousReadAt?: number | null;
+  /** 'first figures' while a WhatsApp store is still filling, 'from the saved list' for a fallback read. */
+  loading?: 'first figures' | 'from the saved list' | null;
+  /** Chats the last read handed over that did not say who wrote last. Counts only. */
+  unknownDirection?: number | null;
 }
 
-const when = (at: number | null, now: number) => {
-  if (at === null) return 'not yet this run';
+/** "Tue 18:10": this PC's clock, 24 hours, as the log reads. */
+const clock = (at: number) => `${new Date(at).toLocaleDateString('en-GB', { weekday: 'short' })} ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+
+const when = (at: number | null, now: number, before?: number | null) => {
+  if (at === null) return before ? `${clock(before)} (not yet read this run)` : 'not yet this run';
   const minutes = Math.round((now - at) / 60_000);
   return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : `${Math.round(minutes / 60)} h ago`;
 };
@@ -57,12 +68,18 @@ export function supportReport(input: SupportInput): string {
   const line = (s = '') => out.push(s);
 
   line('Unified Messenger — report for support');
-  line(`Saved ${new Date(now).toISOString()}`);
+  line(`Saved ${new Date(now).toISOString()}${input.coverage?.length ? ' · this PC’s observations only' : ''}`);
   line();
   line(`App ${version} · Electron ${electron} · Node ${node} · ${platform}`);
   line(`Reading every ${settings.readEverySeconds}s · reply target ${settings.slaMinutes} min · ${settings.readLimits.whatsappChats} chats per WhatsApp read`);
   line(`Closing ${settings.closeToBackground ? 'keeps reading' : 'quits'} · sleeping idle accounts ${settings.sleepUnusedAccounts ? 'on' : 'off'} · assistant ${settings.assistant.enabled ? `on (${settings.assistant.model})` : 'off'}`);
   line();
+
+  if (input.coverage?.length) {
+    line('Coverage (this PC only, last 7 days)');
+    for (const c of input.coverage) line(`  ${c}`);
+    line();
+  }
 
   line(`Accounts (${accounts.length})`);
   if (!accounts.length) line('  none');
@@ -72,7 +89,8 @@ export function supportReport(input: SupportInput): string {
     // Bare numbers, like app.log: the report is machine-readable text, and the screen alone carries separators.
     const figure = a.capped ? (a.capped.held === null ? `at least ${a.capped.limit}` : `${a.capped.limit} of ${a.capped.held}`) : null;
     const seen = a.chats === null ? '' : figure ? ` · ${figure} chats, ${a.waiting} waiting · stopped at the limit` : ` · ${a.chats} chats, ${a.waiting} waiting`;
-    line(`    id ${a.id} · last read ${when(a.lastReadAt, now)}${seen}`);
+    const state2 = [a.loading, typeof a.unknownDirection === 'number' && a.unknownDirection > 0 ? `${a.unknownDirection} chats direction unknown` : null].filter(Boolean).join(' · ');
+    line(`    id ${a.id} · last read ${when(a.lastReadAt, now, a.previousReadAt)}${seen}${state2 ? ` · ${state2}` : ''}`);
     if (a.recent.length) line(`    recent: ${a.recent.join(' ')}`);
   }
   line();

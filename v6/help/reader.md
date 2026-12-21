@@ -14,3 +14,4 @@ Each channel, WhatsApp or Instagram, has one reader that every account on it sha
 - **Try again now** reads every account straight away.
 - A reader that is not working usually recovers by itself when the page loads properly, or needs an update to the app. The other channels keep being read either way.
 - While a reader is not working, that channel's figures are hidden rather than shown as zero.
+- A reader that shows **Not reading** may have an account whose page did not load or has not been ready for five minutes: the account's own state on [Accounts](help:accounts) says which. A page that failed its check is not reloaded by the app: open the page to see what it shows.

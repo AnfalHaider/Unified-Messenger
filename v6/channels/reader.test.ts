@@ -189,3 +189,29 @@ test('whatsapp: the fallback page script reads one row past the setting, so it c
   assert.doesNotMatch(idb, /getAll\(null, 1000\)/, 'the hard 1000 ignores the setting');
   assert.match(idb, /max \+ 1/);
 });
+
+// ---- RD6 (Phase 1): who wrote last is unknown until the store says, and the reader carries how many
+
+const waParse = (diag: Record<string, unknown>) =>
+  moduleFor('whatsapp')!.parse(JSON.stringify({ conversations: JSON.parse(GOOD).conversations, diag: { stage: 'done', source: 'store-bridge', ...diag } }));
+
+test('whatsapp: the page’s unknownDirection is carried as a number (0 is measured), and anything else is absent', () => {
+  assert.equal(waParse({ unknownDirection: 12 }).unknownDirection, 12);
+  assert.equal(waParse({ unknownDirection: 0 }).unknownDirection, 0, '0 is "measured, none unknown"');
+  for (const bad of [-1, 1.5, '3', null, NaN]) assert.equal(waParse({ unknownDirection: bad }).unknownDirection, undefined, `nothing guessed from ${String(bad)}`);
+  assert.equal(waParse({}).unknownDirection, undefined, 'a page script older than this build says nothing');
+  assert.equal(moduleFor('whatsapp')!.parse(GOOD).unknownDirection, undefined);
+});
+
+test('whatsapp: a row that says null for who wrote last stays unknown through parse', () => {
+  const row = { conversationKey: '923001112233@c.us', customerName: 'Sample', unreadCount: 0, lastActivityTimestampUtc: '2026-12-09T11:00:00Z', lastMessagePreview: '', awaiting: false, lastMessageFromMe: null, hasLastMessage: null };
+  const r = moduleFor('whatsapp')!.parse(JSON.stringify({ conversations: [row], diag: { stage: 'done', source: 'store-bridge', unknownDirection: 1 } }));
+  assert.equal(r.entries[0].lastMessageFromMe, null);
+  assert.equal(r.unknownDirection, 1);
+});
+
+test('Instagram keeps its direction model in Phase 1: a literal false and no unknownDirection', () => {
+  const r = moduleFor('instagram')!.parse(GOOD_IG);
+  assert.deepEqual(r.entries.map((e) => e.lastMessageFromMe), [false, false]);
+  assert.equal(r.unknownDirection, undefined, 'Instagram has no direction to measure; that is RD2, Phase 5');
+});

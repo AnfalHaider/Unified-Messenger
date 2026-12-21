@@ -5,6 +5,7 @@
 // Only what the app saw happen after it began watching an account is counted: the chats already on screen at the
 // first read are backlog, not that day's traffic. Days are local calendar days, keyed "YYYY-MM-DD".
 import type { ChatEntry } from './chat-entry.ts';
+import { elapsedBusinessMinutes, type BusinessHours } from './business-hours.ts';
 import { dayKey, startOfDay } from './days.ts';
 import { classify } from './reply-need.ts';
 import type { Sample } from './response-times.ts';
@@ -27,11 +28,24 @@ export interface DayRecord {
   /** Customers who wrote again after being answered. */
   reopened: number;
   missedCalls: number;
+  /**
+   * Minutes of this location's opening hours the app was running and reading this account that day (no opening
+   * hours set: every minute). Absent on a record written before 6.4, which the report then counts as recorded
+   * because it cannot say otherwise. A day is "recorded" at RECORDED_DAY_MINUTES or more, "partly recorded" below.
+   */
+  watchedMinutes?: number;
 }
+
+/** A day the app watched at least this long in opening hours is recorded (Phase 1 drawing, decision 1). */
+export const RECORDED_DAY_MINUTES = 60;
+/** Two reads further apart than this are not one stretch of watching: the time between them was nobody's. */
+export const WATCH_GAP_MS = 10 * 60_000;
 
 export interface AccountHistory {
   /** When recording began for this account. Earlier activity is never counted. */
   watchStart: number;
+  /** The previous read, so the stretch to the next one can be counted as watched. */
+  lastReadAt?: number;
   /** Oldest first. */
   days: DayRecord[];
   /** day → who was already counted, so a chat seen on every read counts once. Kept for today and yesterday only. */
@@ -48,6 +62,8 @@ export interface RecordContext {
   targetMinutes: number;
   /** Customers waiting more than a day right now, by the same rule as the line. Used at the day's first read. */
   waitingOverADay: number;
+  /** The account's location's opening hours; null = no hours, every minute counts as open. */
+  hours?: BusinessHours | null;
 }
 
 export { dayKey };
@@ -81,12 +97,26 @@ export function recordHistory(history: History, account: string, prior: ChatEntr
     return dayOf(key);
   };
 
+  // Watching: the stretch since the previous read, when it was short enough to be one, split over the days it spans.
+  const previousRead = h.lastReadAt;
+  h.lastReadAt = now;
+  if (previousRead !== undefined && now > previousRead && now - previousRead <= WATCH_GAP_MS) {
+    for (let dayStart = startOfDay(previousRead); dayStart < now; dayStart = startOfDay(dayStart, -1)) {
+      const from = Math.max(previousRead, dayStart), to = Math.min(now, startOfDay(dayStart, -1));
+      const minutes = elapsedBusinessMinutes(new Date(from), new Date(to), ctx.hours);
+      if (minutes > 0) { const d = dayOf(dayKey(from)); d.watchedMinutes = (d.watchedMinutes ?? 0) + minutes; }
+    }
+  }
+
   const todayRecord = dayOf(dayKey(now));
+  todayRecord.watchedMinutes ??= 0;
   if (todayRecord.waitingOverADayAtFirstRead === null) todayRecord.waitingOverADayAtFirstRead = ctx.waitingOverADay;
 
   const before = new Map(prior?.map((c) => [c.conversationKey, c]));
   for (const c of chats) {
-    if (c.lastMessageFromMe) continue;
+    // Only a chat the customer wrote last (false) is a customer who wrote. Ours (true) is not, and unknown (null) is
+    // neither: a chat whose direction the store has not said yet must not count as someone who wrote today.
+    if (c.lastMessageFromMe !== false) continue;
     const call = classify({ preview: c.preview, type: c.lastMessageType, fromMe: false, callOutcome: c.lastCallOutcome }).reason;
     if (call === 'missedCall') { const d = firstTime(c.lastActivity, 'calls', `${c.conversationKey}:${c.lastActivity}`); if (d) d.missedCalls++; }
     const d = firstTime(c.lastActivity, 'wrote', c.conversationKey);
