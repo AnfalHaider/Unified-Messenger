@@ -4,6 +4,14 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20, Phase 1) - QA-R20-15: dimming by ink, never by opacity (Design ruling 22)
+
+Design's block (docs/design/v6-phase1-honesty/dimming-tokens.css, ba8590f) is in v6/ui/tokens.css as written, appended after the Phase 1 rules. The five opacity declarations it replaces are deleted from their rules (.tok.asof .85, .row.asof .62, .row.opened .85, .days7 > div.none .55, .asof-row td .62), so the block is not the only thing holding them at 1. --asof-ink = --ink-2 (name at weight 500, the dashed token's initials), --asof-ink-2 = --ink-3 (everything else in the row); .tok.asof and .tok.opened are filled with the surface; the Open chat button in a dimmed row is untouched (full strength). No colour was chosen by me.
+
+Also merged QA's rebased um-qa-accept2 (06782b6, c04bf06): the account-detail help shot waits for the account page.
+
+Proof: typecheck exit 0; npm test 555/555; help:shots 2 passed; looked at line-after-gap, digest-after-gap, reports-covers (dimmed rows and the Sat/Sun days are readable at full opacity). QA's B23 (axe on the built app) NOT run: smoke is QA's.
+
 ## 2026-12-21 (R20, Phase 1) - D10, two nits, four pictures placed
 
 D10 (honesty): the digest's recentNote treated every day that was not "recorded" as "not recorded: the app did not run", so a partly watched Friday (25 min in the covers) read as not recorded. Now days with state none read "Saturday and Sunday were not recorded: the app did not run."; days with state partly read "Friday was recorded only in part."; both can follow one another. "Yesterday was not recorded" in the summary likewise says "recorded only in part" when yesterday was partly watched. Tests in app/view-model-reads.test.ts.
