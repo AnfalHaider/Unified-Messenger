@@ -4,6 +4,18 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (night, later) — R4 sign-off carries from 2695d3c to the fix tip 24e9222
+
+- Read `git diff 2695d3c 24e9222` (three commits: QA's tests, the fixes for QA-R4-1/-3/-4/-5/-8 and N3, QA's three budget asserts restated). The app change is
+  in `workspace.ts` only, plus one help line. Against the lessons: logs: the only log changes are the heartbeat from half-hourly to hourly and the quiet
+  `marks-synced` line no longer written for a round that only read (counts, no new field, no key or name); the refusal wording (screen text) now says
+  "told this PC to slow down" for a 429 and not "could not be reached", and a refusal no longer counts as contact; `Retry-After` is read as a number of
+  seconds, capped at an hour; a stamp from the future counts as a full read due. "Could be wrong says so": the status keeps `syncedAt` as the last round
+  that completed without error; the strictly-newer query with a short look-back after each cursor move leaves a write that becomes visible late to the
+  6-hour full read. `cloud/` untouched, so the rules and the privacy line are as signed. The new smoke test and fakes use `UM_FIRESTORE` pointed at a
+  local fake and invented keys. Applied; carried. I did not run typecheck, node or rules:test; the figures (436 node, 41 rules) are Chief of Staff's relay of Builder's.
+- Register updated on the R4 row.
+
 ## 2026-12-21 (night) — Lesson: a test writes the day it expects from the clock it seeded
 
 - Chief of Staff relayed QA's rerun on ab00772 (37 passed, 1 skipped, 1 failed): QA's own Reports test expected "Sat." as yesterday's weekday and
