@@ -540,6 +540,13 @@ button:disabled { cursor: default; opacity: .55; }
 .tb-right > * { flex-shrink: 0; }
 .tb-right .fresh { flex-shrink: 1; min-width: 0; overflow: hidden; }
 .fresh-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Design S1: the counts are what the owner acts on, so they are never the cut part. The date gives way first (ellipsis), and in a
+   narrow window it goes altogether and the counts stand alone (the tooltip keeps the whole sentence). */
+.fresh-lead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.fresh-split { display: flex; min-width: 0; }
+.fresh-tail { flex-shrink: 0; }
+.tb-right .fresh:has(.fresh-tail) { flex-shrink: 0; }
+@media (max-width: 1279px) { .fresh-lead { display: none; } }
 @media (max-width: 1279px) {
   .tb { gap: 8px; }
   .tb-name { display: none; }

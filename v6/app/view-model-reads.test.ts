@@ -351,7 +351,7 @@ test('a page that has loaded but has not been read is "Not read yet", never "Pag
   };
   const counting = at(3);
   assert.equal(counting.label, 'Not read yet, 3 min');
-  assert.match(counting.detail, /^The page has loaded, and the app has not had a read from it yet\. It reads again at every read, once a minute at the default\. After 5 minutes without one this counts as a failure, and you are told\.$/);
+  assert.match(counting.detail, /^The page has loaded, and the app has not had a read from it yet\. The app asks again at every read, once a minute at the default\. After 5 minutes without one this counts as a failure, and you are told\.$/);
   assert.equal(counting.warn, false);
   const failed = at(6);
   assert.equal(failed.label, 'Reader stopped');
@@ -417,4 +417,14 @@ test('a lane counts its older readings and its dates from the whole list, not th
   const signedOut = build(s, ctx({ f11: facts({ firstReadAt: NOW - 20_000 }), dha: facts() }, { signedOut: new Set(['dha']) }));
   assert.equal(signedOut.accounts.find((a) => a.id === 'dha')!.asOfWaiting, null, 'a signed-out account carries no old figure');
   assert.equal(signedOut.lines.All.asOfTotal, 0);
+});
+
+test('one clock: a reader that has only just started failing is "Not reading" in ink and not in Needs you; after N minutes it is told (Design ruling 13)', () => {
+  const mod = { id: 'whatsapp', name: 'WhatsApp', ok: 0, failed: 2, lastOkAt: null, lastError: 'scan returned nothing usable' };
+  const snaps: Snapshots = { f11: { capturedAt: TUE, chats: [] }, dha: { capturedAt: TUE, chats: [] } };
+  const at = (minutes: number) => build(snaps, ctx({
+    f11: facts({ notReadySince: NOW - minutes * MIN, notReadyKind: 'page' }), dha: facts({ notReadySince: NOW - minutes * MIN, notReadyKind: 'page' }),
+  }, { modules: [mod] })).modules[0];
+  assert.deepEqual([at(2).status, at(2).tone], ['Not reading', 'neutral'], 'a fact, not an alarm: Needs you lists only late and due');
+  assert.deepEqual([at(6).status, at(6).tone], ['Not reading', 'late'], 'after N minutes it is told');
 });

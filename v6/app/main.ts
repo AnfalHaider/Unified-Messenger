@@ -1072,10 +1072,10 @@ function notifyDue() {
   if (quitting || !Notification.isSupported()) return;
   const now = Date.now();
   const before = JSON.stringify(notified);
-  // An account that is not being read: three failed reads in a row, from the record the reader screens draw, or a page
+  // An account that is not being read: three failed reads in a row that also span N minutes, from the record the reader screens draw, or a page
   // that did not load or kept stopping for N minutes. An account reading again clears either, so one bad afternoon is
   // announced once.
-  const failedReads = readersStopped(events).flatMap((id) => { const a = account(id); return a ? [{ id, name: a.name }] : []; });
+  const failedReads = readersStopped(events, 3, { now, minMs: pageCfg.failAfterMs }).flatMap((id) => { const a = account(id); return a ? [{ id, name: a.name }] : []; });
   const pageFailed = config.accounts.flatMap((a) => {
     if (!views.has(a.id) || signedOut.has(a.id) || failedReads.some((f) => f.id === a.id)) return [];
     const s = pageStatusOf(a.id);
@@ -1100,7 +1100,7 @@ function notifyDue() {
       if (chat && notCustomerWhy(c.account, chat, judgeFor(config, overrides, now))) return [];
       return [{ accountId: c.account, accountName: account(c.account)?.name ?? c.account, key: c.key, customer: chat?.customerName || chat?.contactPhone || 'A customer', at: c.at }];
     }),
-    // A reader that has stopped: three failed reads in a row on the same account, from the record the reader
+    // A reader that has stopped: three failed reads in a row on the same account, lasting N minutes, from the record the reader
     // screens already draw. An account reading again clears it, so one bad afternoon is announced once.
     stopped,
     // Only accounts reading well NOW re-arm their alert: one that read earlier this run and is stopped is not "reading

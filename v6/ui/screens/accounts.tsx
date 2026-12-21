@@ -27,8 +27,11 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
   // What each counted account's reader is doing, in the words the cells use: read on this run, working on it, or stopped.
   const read = counted.filter((a) => readOf(a.id)?.current && !readOf(a.id)?.ring && !readOf(a.id)?.warn && !brokenReader(a.channel)).length;
   // A page that cannot be read is never "reading now": it is a failure episode, counted as not reading (Design, ruling 7).
-  const readingNow = counted.filter((a) => readOf(a.id) && !readOf(a.id).current && !readOf(a.id).warn && !readOf(a.id).unreadable).length;
-  const stopped = counted.filter((a) => readOf(a.id)?.warn || readOf(a.id)?.unreadable || (readOf(a.id)?.current && brokenReader(a.channel))).length;
+  // One counting rule (Design ruling 12): "reading now" is only a first read in flight with no failure. An account in a failure episode
+  // counts as not reading from its first minute, a fact in ink; it turns red only once the app has declared it a failure.
+  const readingNow = counted.filter((a) => readOf(a.id) && !readOf(a.id).current && !readOf(a.id).notReading).length;
+  const stopped = counted.filter((a) => readOf(a.id)?.notReading || (readOf(a.id)?.current && brokenReader(a.channel))).length;
+  const stoppedFailed = counted.some((a) => readOf(a.id)?.warn || (readOf(a.id)?.current && brokenReader(a.channel)));
   const firstFigures = counted.filter((a) => readOf(a.id)?.current && readOf(a.id)?.ring).length;
   const signIn = state.accounts.filter((a) => a.signedOut).length;
   const noReader = state.accounts.filter((a) => !a.reads && !a.signedOut).length;
@@ -39,7 +42,7 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
       <Headline title="Accounts" actions={<><Btn icon="refresh" onClick={() => bridge.readNow()}>Read all now</Btn><Btn icon="users" kind="primary" onClick={() => nav.open('add-account')}>Add an account</Btn></>}>
         {plural(state.accounts.length, 'account')} at {plural(locations.length, 'location')}. <b>{read} read just now</b>
         {readingNow > 0 && <>, <b>{readingNow} reading now</b></>}{firstFigures > 0 && <>, {firstFigures} on first figures</>}
-        {signIn > 0 && <>, <b className="late">{signIn} {signIn === 1 ? 'needs' : 'need'} signing in</b></>}{stopped > 0 && <>, <b className="late">{stopped} not reading</b></>}{noReader > 0 && <>, {noReader} with no reader yet</>}{personal > 0 && <>, {personal} not counted</>}.
+        {signIn > 0 && <>, <b className="late">{signIn} {signIn === 1 ? 'needs' : 'need'} signing in</b></>}{stopped > 0 && <>, <b className={stoppedFailed ? 'late' : undefined}>{stopped} not reading</b></>}{noReader > 0 && <>, {noReader} with no reader yet</>}{personal > 0 && <>, {personal} not counted</>}.
       </Headline>
       <div className="board-grid" style={{ gridTemplateColumns: `170px repeat(${columns.length}, minmax(0, 1fr))` }}>
         <div className="bg-h" />
@@ -143,7 +146,7 @@ export function AccountDetailScreen({ state, nav }: ScreenProps) {
         <Btn kind="quiet" onClick={() => nav.go('lost-login', d.id)}>Reading record</Btn>
         <Btn kind="quiet" onClick={() => nav.open('edit-account')}>Edit</Btn>
       </>}>
-        {d.location || 'No location'} · {d.signedOut ? 'signed out' : 'signed in on this PC'} · {d.freshness.text.toLowerCase()}
+        {d.location || 'No location'} · {d.signedOut ? 'signed out' : 'signed in on this PC'} · {d.freshness.text.replace(/^./, (c) => c.toLowerCase())}
       </Headline>
       {d.reads ? <Facts facts={d.figures} /> : <Panel><p className="sub" style={{ margin: 0 }}>{d.health[0]?.detail}</p></Panel>}
       {d.reads && (

@@ -25,7 +25,7 @@ import { buildReport, weekEnding, type Report } from '../core/report.ts';
 import { explain } from '../core/reply-need.ts';
 import { awaitingChats, awaitingSplit, isOpenedOnPhone, lastCaptured, notCustomerWhy, openedOnPhone, setAside, type Judge, type Snapshots } from '../core/snapshot.ts';
 import { CAP_HEALTH_TITLE, capCell, capFact, capHeadline, capHealthDetail, capNeedsDetail, capNeedsTitle, capSentence, capState, type ReadCap } from '../core/read-cap.ts';
-import { accountRead, BEHIND_MINUTES, directionNote, readWords, scopeFreshness, whenText, type AccountRead, type AccountReadInput, type ReadPhase, type ReadWords } from '../core/read-state.ts';
+import { accountRead, BEHIND_MINUTES, directionNote, needsOwner, notReading, readWords, scopeFreshness, whenText, type AccountRead, type AccountReadInput, type ReadPhase, type ReadWords } from '../core/read-state.ts';
 import type { PageStatus } from '../core/page-health.ts';
 import type { Overrides } from '../core/awaiting-overrides.ts';
 import type { CloudState } from '../core/cloud-auth.ts';
@@ -176,6 +176,8 @@ export interface ReadView extends ReadWords {
   phase: ReadPhase;
   /** The page cannot be read: a failure episode, counted as "not reading" (Design, ruling 7). */
   unreadable: boolean;
+  /** Counted as "not reading" in the title bar and the Accounts summary: any failure episode, from its first minute (Design ruling 12). */
+  notReading: boolean;
   current: boolean;
   lastRead: number | null;
   partial: boolean;
@@ -239,7 +241,7 @@ export interface LineView {
   /** Counted accounts here that are waiting for a first read, as opposed to failed or signed out. */
   reading: number;
   /** The title bar's words: the oldest read in scope, or first figures. `ring` while anything is not current or partial. */
-  fresh: { text: string; ring: boolean; allCurrent: boolean };
+  fresh: { text: string; /** The date and the counts apart: a bar too narrow for both keeps the counts. */ lead: string; tail: string; ring: boolean; allCurrent: boolean };
   /** The headline and the sentence under a caught-up line, in the drawing's words. */
   title: string;
   caught: { title: string; note: string } | null;
@@ -527,7 +529,7 @@ export function readViews(config: Config, snapshots: Snapshots, ctx: Pick<Contex
       notReady: f?.notReadyKind ? { kind: f.notReadyKind, unknown, handedOver } : null,
     });
     out[a.id] = {
-      ...words, phase: r.phase, unreadable: r.unreadable, current: r.current, lastRead: r.lastRead, partial: loading !== null, handedOver, unknown,
+      ...words, phase: r.phase, unreadable: r.unreadable, notReading: notReading(r), current: r.current, lastRead: r.lastRead, partial: loading !== null, handedOver, unknown,
       // A working reader that was not told who wrote last in some chats says how many are not counted (never a state).
       note: (r.phase === 'current' || r.phase === 'behind') && !f?.notReadyKind ? directionNote(unknown, handedOver, channel) : null,
     };
@@ -560,8 +562,8 @@ function lineView(scopeName: string, ids: string[], reads: Record<string, ReadVi
   const countText = accounts === 0 ? String(total) : current === 0 ? '—' : `${total.toLocaleString('en-GB')}${atLeast ? '+' : ''}`;
   const f = scopeFreshness(views, now);
   const fresh = f.allCurrent && loading.length
-    ? { text: `First figures · ${loading.join(' and ')} still loading`, ring: true, allCurrent: false }
-    : { text: f.text, ring: !f.allCurrent, allCurrent: f.allCurrent };
+    ? { text: `First figures · ${loading.join(' and ')} still loading`, lead: 'First figures', tail: `${loading.join(' and ')} still loading`, ring: true, allCurrent: false }
+    : { text: f.text, lead: f.lead, tail: f.tail, ring: !f.allCurrent, allCurrent: f.allCurrent };
   const asOf = asOfRows.filter((q) => here.has(q.accountId));
   const opened = openedAll.filter((q) => here.has(q.accountId));
   const readAt = f.oldest === null ? '' : whenText(f.oldest, now);
@@ -763,7 +765,11 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
     detail: ctx.visible ? detailFor(config, snapshots, times, judge, ctx) : null,
     reports: ctx.route === 'reports' ? reportsFor(config, snapshots, times, judge, ctx, live) : null,
     digest: ctx.route === 'digest' ? digestFor(config, snapshots, times, judge, ctx, live) : null,
-    modules: ctx.modules.map(readerHealth),
+    // A reader is "told" once an account on its channel has failed after N minutes; a channel with no account reads has no clock to wait for.
+    modules: ctx.modules.map((m) => {
+      const mine = config.accounts.filter((a) => (a.channel === m.id || (a.channel === 'whatsappbusiness' && m.id === 'whatsapp')) && CHANNELS[a.channel].reads && a.professional);
+      return readerHealth(m, mine.length === 0 || mine.some((a) => reads[a.id] && needsOwner(reads[a.id]) && reads[a.id].phase !== 'signed-out'));
+    }),
     customer: ctx.route === 'dock' && ctx.visible ? customerView(config, snapshots, ctx) : null,
     reviews: ctx.route === 'reviews' ? reviewsView(config, ctx) : null,
     // The screen shows what it is given: the rows, each size already in words, and the total.
@@ -868,9 +874,11 @@ function timelineRows(items: TimelineItem[], now: number): TimelineRow[] {
 }
 
 /** A reader that fails sometimes is not the same as one that never works, and neither is one never used. */
-function readerHealth(m: ModuleHealth): ReaderHealth {
+function readerHealth(m: ModuleHealth, told: boolean): ReaderHealth {
   if (m.lastError && m.ok === 0) {
-    return { id: m.id, name: m.name, tone: 'late', status: 'Not reading', detail: `Nothing has been read. Last problem: ${m.lastError.replace(/\.$/, '')}.` };
+    // The fact ("Not reading") is said from the first failed read; the alarm is not. Until the app has declared a failure (one clock, N
+    // minutes: Design ruling 13) the tone is ink, so Needs you does not list it.
+    return { id: m.id, name: m.name, tone: told ? 'late' : 'neutral', status: 'Not reading', detail: `Nothing has been read. Last problem: ${m.lastError.replace(/\.$/, '')}.` };
   }
   if (m.lastError) {
     return { id: m.id, name: m.name, tone: 'due', status: 'Intermittent', detail: `${m.ok} good read${m.ok === 1 ? '' : 's'}, ${m.failed} failed. Last problem: ${m.lastError?.replace(/\.$/, '')}.` };

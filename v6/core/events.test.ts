@@ -208,3 +208,14 @@ test('a declared failure whose page had loaded says Reader stopped, not Page did
   assert.equal(item.tone, 'late');
   assert.match(item.detail, /^The page loaded but was not read for 5 minutes\./);
 });
+
+test('three quick failures are not "told" before N minutes: one clock (Design ruling 13)', () => {
+  const events: Events = {};
+  const at = (n: number) => NOW + n * 60_000;
+  for (const n of [2, 3, 4]) recordEvent(events, { account: 'a', channel: 'instagram', at: at(n), outcome: 'failed', chats: null, waiting: null, stage: null });
+  const FIVE = 5 * 60_000;
+  assert.deepEqual(readersStopped(events), ['a'], 'the bare count still says three');
+  assert.deepEqual(readersStopped(events, 3, { now: at(4), minMs: FIVE }), [], 'three minutes in: not told');
+  assert.deepEqual(readersStopped(events, 3, { now: at(6), minMs: FIVE }), [], 'four minutes in: not told');
+  assert.deepEqual(readersStopped(events, 3, { now: at(7), minMs: FIVE }), ['a'], 'five minutes after the first failure: told');
+});

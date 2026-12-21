@@ -69,6 +69,14 @@ export interface AccountRead {
 /** Whether a state is a failure (the owner is told) as opposed to the app still working on it. */
 export const needsOwner = (r: Pick<AccountRead, 'phase'>) => r.phase === 'signed-out' || r.phase === 'page-failed' || r.phase === 'reader-stopped';
 
+/**
+ * "Reading now" is only a first read in flight with no failure (Design ruling 12). From the first minute an account that is Not read
+ * yet, Not ready, did not load or stopped counts as not reading: a fact in the title bar and the Accounts summary, not an alarm (no
+ * colour, nothing in Needs you until N minutes). A signed-out account is counted apart, as needing a sign-in.
+ */
+export const notReading = (r: Pick<AccountRead, 'phase' | 'current'>) =>
+  !r.current && (needsOwner(r) || r.phase === 'behind' || r.phase === 'not-ready' || r.phase === 'page-counting');
+
 export function accountRead(i: AccountReadInput): AccountRead {
   const base = { lastRead: i.capturedAt, beforeThat: null as number | null, minutes: 0, pageKind: null as AccountRead['pageKind'], pageLoaded: false, unreadable: false };
   const readThisRun = i.capturedAt !== null && i.capturedAt >= i.startedAt;
@@ -152,6 +160,9 @@ export function agoText(at: number, now: number): string {
 export interface ScopeFreshness {
   /** What the title bar says. */
   text: string;
+  /** The same, in two parts: the date, and the counts. A narrow bar drops the date and keeps the counts, never the other way. */
+  lead: string;
+  tail: string;
   /** Whether every account in scope has a current read: the dot is green. */
   allCurrent: boolean;
   /** How many accounts in scope are current, and how many are in scope at all. */
@@ -171,21 +182,19 @@ export function scopeFreshness(reads: (Pick<AccountRead, 'phase' | 'current' | '
   const current = reads.filter((r) => r.current).length;
   const captures = reads.map((r) => r.lastRead).filter((t): t is number => t !== null);
   const oldest = captures.length ? Math.min(...captures) : null;
-  if (total === 0) return { text: 'Nothing is being read', allCurrent: false, current: 0, total: 0, oldest: null };
-  if (current === total) return { text: `Read ${agoText(oldest as number, now)}`, allCurrent: true, current, total, oldest };
+  if (total === 0) return { text: 'Nothing is being read', lead: 'Nothing is being read', tail: '', allCurrent: false, current: 0, total: 0, oldest: null };
+  if (current === total) return { text: `Read ${agoText(oldest as number, now)}`, lead: `Read ${agoText(oldest as number, now)}`, tail: '', allCurrent: true, current, total, oldest };
   const pending = total - current;
-  const notReading = reads.filter((r) => !r.current && (needsOwner(r) || r.phase === 'behind' || r.unreadable)).length;
-  const readingNow = pending - notReading;
+  const notReadingCount = reads.filter((r) => notReading(r)).length;
+  const readingNow = pending - notReadingCount;
   // "3 reading now", "2 not reading", or both when the accounts differ: never one word for accounts in different states.
   // Design S1: one clause says "reading now" or "not reading"; a mix is the one form that must fit beside three location buttons
   // without cutting the owner-needs count, so it drops "read" and "now": "Oldest Tue 6:10 pm · 3 reading · 1 not reading".
-  const mix = readingNow > 0 && notReading > 0;
-  const tail = mix ? `${readingNow} reading · ${notReading} not reading`
-    : readingNow ? `${readingNow} reading now` : `${notReading} not reading`;
-  return {
-    text: oldest === null ? `Nothing read yet · ${tail}` : `${mix ? 'Oldest' : 'Oldest read'} ${whenText(oldest, now)} · ${tail}`,
-    allCurrent: false, current, total, oldest,
-  };
+  const mix = readingNow > 0 && notReadingCount > 0;
+  const tail = mix ? `${readingNow} reading · ${notReadingCount} not reading`
+    : readingNow ? `${readingNow} reading now` : `${notReadingCount} not reading`;
+  const lead = oldest === null ? 'Nothing read yet' : `${mix ? 'Oldest' : 'Oldest read'} ${whenText(oldest, now)}`;
+  return { text: `${lead} · ${tail}`, lead, tail, allCurrent: false, current, total, oldest };
 }
 
 // ---- the words ------------------------------------------------------------------------------------------------
@@ -229,6 +238,8 @@ export function readWords(r: AccountRead, o: ReadWordsOptions): ReadWords {
   const last = r.lastRead !== null ? `Last read ${whenText(r.lastRead, o.now)}.` : '';
   const asOf = !r.current && r.lastRead !== null ? `As of ${whenText(r.lastRead, o.now)}` : null;
   const N = o.failMinutes;
+  /** Under a minute an episode carries no number ("Not read yet"); from the first full minute, "Not read yet, 1 min" (Design ruling 15). */
+  const episode = (word: string, minutes: number) => (minutes < 1 ? word : `${word}, ${minutesText(minutes)}`);
   const ladder = 'The app tries again after 15 seconds, then a minute, then every five minutes.';
   const out = (label: string, detail: string, ring: boolean, warn: boolean): ReadWords => ({ label, detail, ring, warn, asOf });
   switch (r.phase) {
@@ -236,11 +247,11 @@ export function readWords(r: AccountRead, o: ReadWordsOptions): ReadWords {
       return out('Sign in needed', 'The page is asking for a login, so its customers are not being counted.', false, true);
     case 'page-counting':
       if (r.pageKind === 'load' && r.pageLoaded) {
-        return out(`Not read yet, ${minutesText(r.minutes)}`, `The page has loaded, and the app has not had a read from it yet. It reads again at every read, ${readEveryText(o.readEverySeconds)}. After ${N} minutes without one this counts as a failure, and you are told.`, true, false);
+        return out(episode('Not read yet', r.minutes), `The page has loaded, and the app has not had a read from it yet. The app asks again at every read, ${readEveryText(o.readEverySeconds)}. After ${N} minutes without one this counts as a failure, and you are told.`, true, false);
       }
       return r.pageKind === 'crash'
-        ? out(`Page stopped, ${minutesText(r.minutes)}`, `The page stopped running and the app is opening it again. ${ladder} After ${N} minutes it counts as a failure.`, true, false)
-        : out(`Page did not load, ${minutesText(r.minutes)}`, `This PC could not reach ${o.channel}. Is it online? ${ladder} After ${N} minutes it counts as a failure.`, true, false);
+        ? out(episode('Page stopped', r.minutes), `The page stopped running and the app is opening it again. ${ladder} After ${N} minutes it counts as a failure.`, true, false)
+        : out(episode('Page did not load', r.minutes), `This PC could not reach ${o.channel}. Is it online? ${ladder} After ${N} minutes it counts as a failure.`, true, false);
     case 'page-failed':
       if (r.pageKind === 'load' && r.pageLoaded) return out('Reader stopped', `Its page loaded but has not been read for ${r.minutes} minutes, so its customers are not being counted. ${last}`.trim(), false, true);
       if (r.pageKind === 'integrity') return out('Page failed its check', 'The page’s content failed its check and was not reloaded. Open the page to see what it shows.', false, true);
@@ -249,12 +260,12 @@ export function readWords(r: AccountRead, o: ReadWordsOptions): ReadWords {
         : out(`Page did not load, ${minutesText(r.minutes)}`, `This PC could not reach ${o.channel} for ${r.minutes} minutes, so its customers are not being counted. The app keeps trying every ${N} minutes. ${last}`.trim(), false, true);
     case 'not-ready': {
       if (o.notReady?.kind === 'page') {
-        return out(`Not read yet, ${minutesText(r.minutes)}`, `Its page cannot be read yet. The app asks again at every read, ${readEveryText(o.readEverySeconds)}. After ${N} minutes this counts as a failure, and you are told. ${last}`.trim(), true, false);
+        return out(episode('Not read yet', r.minutes), `Its page cannot be read yet. The app asks again at every read, ${readEveryText(o.readEverySeconds)}. After ${N} minutes this counts as a failure, and you are told. ${last}`.trim(), true, false);
       }
       const why = o.notReady?.kind === 'direction'
         ? `${o.channel} has not said who wrote last in ${o.notReady.unknown} of ${o.notReady.handedOver} chats, so they are not counted as waiting or as answered.`
         : `${o.channel} is signed in but has not built its chats yet.`;
-      return out(`Not ready, ${minutesText(r.minutes)}`,
+      return out(episode('Not ready', r.minutes),
         `${o.notReady?.kind === 'direction' ? 'Not ready: who wrote last is not known yet. ' : ''}${why} The app asks again at every read, ${readEveryText(o.readEverySeconds)}. After ${N} minutes this counts as a failure, and you are told. ${last}`.trim(), true, false);
     }
     case 'reader-stopped': {

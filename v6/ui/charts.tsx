@@ -102,10 +102,16 @@ export function TheLine({ rows, asOfRows = [], openedRows = [], locations, targe
           // Not read yet is the location's own answer: none of its accounts has a read from this run. Never "nobody waiting".
           const unread = st ? st.accounts > 0 && st.current === 0 : beforeAll > 0 && here.length === 0;
           const asOfSaid = beforeAll ? `${beforeAll} as of ${beforeWhen.length === 1 ? beforeWhen[0] : 'earlier reads'}` : '';
-          const hereSaid = unread ? 'not read yet' : total ? `${total} waiting${asOfRows.length ? ' now' : ''}${lateAll ? `, ${lateAll} late` : ''}` : asOfRows.length ? 'nobody waiting now' : 'nobody waiting';
+          // Design ruling 16: when only some of a location's accounts were read this run, the lane never says "nobody waiting" about the
+          // whole location. It says what was read and, on its own line, what was not (and the old figure that account carries, if any).
+          const partialRead = !!st && st.accounts > 0 && st.current > 0 && st.current < st.accounts;
+          const partialSaid = partialRead ? (total ? `${total} waiting now, ${st!.current} of ${st!.accounts} read` : `nobody waiting in ${st!.current} of ${st!.accounts} read`) : '';
+          const hereSaid = partialRead ? partialSaid : unread ? 'not read yet' : total ? `${total} waiting${asOfRows.length ? ' now' : ''}${lateAll ? `, ${lateAll} late` : ''}` : asOfRows.length ? 'nobody waiting now' : 'nobody waiting';
+          const rest = [partialRead ? `${st!.accounts - st!.current} not read yet` : '', asOfSaid, notKnownAll ? `${notKnownAll} not known` : ''].filter(Boolean).join(' · ');
+          const noteLines = partialRead ? [hereSaid, rest].filter(Boolean) : [[hereSaid, rest].filter(Boolean).join(' · ')];
           return (
             <Lane key={location} label={location} target={target} channels={st ? st.channels : byChannel(here)}
-              note={[hereSaid, asOfSaid, notKnownAll ? `${notKnownAll} not known` : ''].filter(Boolean).join(' · ')}>
+              note={noteLines}>
               {shown.map((r) => {
                 const x = trackX(r.waited);
                 let slot = last.findIndex((prev) => x - prev >= 3.4);
@@ -156,7 +162,7 @@ export function TheLine({ rows, asOfRows = [], openedRows = [], locations, targe
 }
 
 function Lane({ label, note, target, channels, children }: {
-  label: string; note: string; target: number;
+  label: string; note: string[]; target: number;
   channels: { channel: string; name: string; count: number }[];
   children: React.ReactNode;
 }) {
@@ -164,7 +170,7 @@ function Lane({ label, note, target, channels, children }: {
   return (
     <>
       <div className="lane-label">
-        <b>{label}</b><span>{note}</span>
+        <b>{label}</b><span>{note.map((line, i) => <span key={i} style={{ display: 'block' }}>{line}</span>)}</span>
         {channels.length > 0 && (
           <span className="lane-ch">
             {channels.map((c) => <span key={c.channel} title={channelTitle(c)}><Icon name={channelIcon(c.channel)} size={11} />{c.count}</span>)}
@@ -321,7 +327,8 @@ const barPath = (x: number, y: number, w: number, base: number) => `M${x},${base
 export function Histogram({ buckets, targetIndex, targetLabel, max, width = 640, height = 230 }: {
   buckets: readonly (readonly [string, number])[]; targetIndex: number; targetLabel: string; max: number; width?: number; height?: number;
 }) {
-  const pl = 36, pb = 30, pt = 18;
+  // The target's name sits in the gutter above the plot (R10, Design ruling 14): no label on data, whatever the tallest bar is.
+  const pl = 36, pb = 30, pt = 34;
   const bw = (width - pl) / buckets.length;
   const y = (v: number) => pt + (height - pt - pb) * (1 - v / max);
   const gridTicks = [0, max / 3, (2 * max) / 3, max].map(Math.round);
@@ -339,8 +346,8 @@ export function Histogram({ buckets, targetIndex, targetLabel, max, width = 640,
           </g>
         );
       })}
-      <line x1={pl + targetIndex * bw} x2={pl + targetIndex * bw} y1={pt - 6} y2={y(0)} stroke="var(--ink)" strokeWidth={2} />
-      <text x={pl + targetIndex * bw + 6} y={pt + 4} fontSize={11.5} fontWeight={600} fill="var(--ink)">{targetLabel}</text>
+      <line x1={pl + targetIndex * bw} x2={pl + targetIndex * bw} y1={16} y2={y(0)} stroke="var(--ink)" strokeWidth={2} />
+      <text x={pl + targetIndex * bw + 6} y={14} fontSize={11.5} fontWeight={600} fill="var(--ink)">{targetLabel}</text>
     </svg>
   );
 }

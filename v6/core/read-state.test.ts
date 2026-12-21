@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  accountRead, agoText, BEHIND_MINUTES, directionNote, directionNotReady, loadStep, needsOwner, readWords, scopeFreshness, whenText,
+  accountRead, agoText, BEHIND_MINUTES, directionNote, directionNotReady, loadStep, needsOwner, notReading, readWords, scopeFreshness, whenText,
   type AccountReadInput, type LoadState, type ReadWordsOptions,
 } from './read-state.ts';
 import { newPageHealth, onLoadFailed, onRenderGone, pageHealthConfig, pageStatus } from './page-health.ts';
@@ -297,4 +297,20 @@ test('a page that cannot be read is a failure episode: "Not read yet, N min", th
   // A store that is not ready yet is still "not ready", not "not read yet".
   const store = accountRead(input({ notReadySince: NOW - 3 * 60_000, notReadyKind: 'store' }));
   assert.equal(store.unreadable, false);
+});
+
+test('every failure episode counts as not reading from its first minute, and under a minute it carries no number (Design rulings 12, 15)', () => {
+  const store = accountRead(input({ notReadySince: NOW - 20_000, notReadyKind: 'store' }));
+  assert.equal(store.phase, 'not-ready');
+  assert.equal(notReading(store), true, 'Not ready counts as not reading at once');
+  const page = accountRead(input({ page: { state: 'counting', kind: 'load', minutes: 0, loaded: false, reloadAt: null } as never }));
+  assert.equal(page.phase, 'page-counting');
+  assert.equal(notReading(page), true, 'Page did not load counts as not reading at once');
+  const starting = accountRead(input({ capturedAt: null, beforeStart: null }));
+  assert.equal(notReading(starting), false, 'a first read in flight with no failure is reading now');
+  assert.equal(scopeFreshness([store, starting], NOW).tail, '1 reading · 1 not reading');
+  const wordsAt = (r: ReturnType<typeof accountRead>, notReadyKind: 'store' | 'page') => readWords(r, { now: NOW, channel: 'Instagram', asleep: false, readEverySeconds: 60, failMinutes: 5, notReady: { kind: notReadyKind, unknown: 0, handedOver: 0 } });
+  assert.equal(wordsAt(store, 'store').label, 'Not ready', 'no "0 min"');
+  assert.equal(wordsAt(accountRead(input({ notReadySince: NOW - 20_000, notReadyKind: 'page' })), 'page').label, 'Not read yet');
+  assert.equal(wordsAt(accountRead(input({ notReadySince: NOW - 60_000, notReadyKind: 'page' })), 'page').label, 'Not read yet, 1 min');
 });

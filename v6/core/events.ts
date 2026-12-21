@@ -173,12 +173,20 @@ export function lostLoginTimeline(events: Events, account: string, now: number, 
  * A warm-up ('not-ready') is not a failure, and an account with fewer than `runs` reads on record has not
  * failed often enough to say. Used for the alert, so it answers with ids and the caller names them.
  */
-export function readersStopped(events: Events, runs = 3): string[] {
+export function readersStopped(events: Events, runs = 3, since?: { now: number; minMs: number }): string[] {
   const stopped: string[] = [];
   for (const [account, list] of Object.entries(events)) {
     const reads = list.filter((e) => e.outcome === 'read' || e.outcome === 'empty' || e.outcome === 'failed');
     const last = reads.slice(-runs);
-    if (last.length === runs && last.every((e) => e.outcome === 'failed')) stopped.push(account);
+    if (last.length !== runs || !last.every((e) => e.outcome === 'failed')) continue;
+    // One clock for "told" (Design ruling 13): the run of failures must also have lasted N minutes, counted from the first failure
+    // after the last good read. Three failures a minute apart are three minutes, which is not yet a failure.
+    if (since) {
+      let first = reads.length - 1;
+      while (first > 0 && reads[first - 1].outcome === 'failed') first--;
+      if (since.now - reads[first].at < since.minMs) continue;
+    }
+    stopped.push(account);
   }
   return stopped;
 }
