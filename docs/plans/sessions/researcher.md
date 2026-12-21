@@ -4,6 +4,16 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Phase 3 notes: addenda A (index, clock skew) and B (full-read cadence)
+
+- Chief of Staff, on QA's list 220068a and on `um-phase3-sync` `3d15ba9`. Both are appended to `docs/research/phase3-sync-build-notes-2026-12-20.md`.
+  A (`057503d`, `9d94446`): the composite index `(accountId, writtenAt)` on `marks`, a separate index-only deploy on the owner's go;
+  the cursor is a server `writtenAt`, not `at`. B: the owner's `app.log` read through Win32_Process, counts only (115 launches,
+  34 in steady use 27 Sep-10 Dec, 1.17 per launch-day, median 83 min); the three full-read rules replayed on that list and
+  priced for 4 PCs at 300 marks (2,152 / 2,086 / 1,900 reads a day, steady); recommendation (b), the 6-hour rule alone, with
+  the future-stamp condition (`marksFullAt > clock` is due). Only the owner's PC was measured; no manager log read (Q20).
+  Nothing written under the owner's data folder; nothing run against Firestore.
+
 ## 2026-12-20 — Phase 3 build notes (3a SY10/SY11, 3b R4) and the later window of the 9 Dec launch
 
 - On Chief of Staff's message after the owner's HIGH go (Q19, "Yes, go", 2026-12-20). Code and rules read at `dev`

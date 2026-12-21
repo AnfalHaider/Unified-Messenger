@@ -457,3 +457,119 @@ and cannot replace it.**
 presses a mark; PC `b`, clock correct, runs a changed-since round with a cursor taken after `a`'s `at` and gets it
 (a naive `at > cursor` returns nothing, which is the red case); and an offline press made three days before it is
 written is still delivered.
+
+---
+
+## Addendum B (2026-12-21) — how often the marks read is a full one, under intermittent use
+
+Chief of Staff's question on `um-phase3-sync` at `3d15ba9`: the marks round reads **everything** when
+`fullNext || !k.remoteMarks || !k.marksCursor || clock − marksFullAt > FULL_READ_EVERY_MS` (`workspace.ts:277`;
+`fullNext = true` at construction, `:128`, and after an access change, `:206`; `FULL_READ_EVERY_MS` = 6 h, `:79`), otherwise
+`writtenAt > cursor`. Three cadences, put in numbers for four PCs and 300 marks. Read-only; nothing run against
+Firestore; the owner's log was read through Win32_Process, counts only (`launches.ps1`, scratchpad).
+
+### B.1 The launch pattern that is real, and what is not
+
+Only the **owner's PC** has a log I may read (a manager's needs Q20). `app.log` there runs 12 Sep – 10 Dec 2026
+(11.7 MB, 115 `startup` lines; the last line is 10 Dec 14:44Z, so no launch since):
+
+| Window (local date) | Span | Launches | Days with a launch | Launches per launch-day | Median session | ≥ 6 h | < 1 h | Longest gap between launch-days |
+|---|---|---|---|---|---|---|---|---|
+| Build, 12–27 Sep | 15 d | 81 | 12 | **6.75** | 18 min | 3 | 62 | 3 d |
+| **Steady use, 27 Sep – 10 Dec** | 75 d | **34** | **29** | **1.17** | **83 min** | 3 (longest 468 min) | 12 | 18 d |
+| &nbsp;&nbsp;of it 1 Nov – 10 Dec | 40 d | 9 | 8 | 1.13 | 49 min | 0 | 5 | 18 d |
+
+(A session is the time from `startup` to the last line before the next `startup`; 18 of the 34 steady launches have no `quit` line — a
+killed or crashed run — so a few lengths are lower bounds.) So on the one PC measured: **about one launch on a day it is
+used, a session around 75–85 minutes, a launch on 29 of 75 days, and four launches in 34 within 6 hours of the previous
+run's last line.** The first row is the build period (restarts after every change) and is the **relaunch-heavy stress
+case**, not a customer's day. **Not known:** any manager's PC (no log read), the real workspace's `workspace-found`
+counts, and whether managers leave the app open (the 9 Dec quota inference needed three PCs open, §3b.6). The
+table's pattern is the owner's, applied to all four PCs as a plug.
+
+### B.2 The three rules on that real launch list (replayed, not modelled)
+
+Replaying the 34 steady launches (and the 81 build ones) through each rule — the last full read is kept across restarts
+as `marksFullAt` is; a long session adds a full read every N hours from its last one:
+
+| Rule | Full reads over the 34 steady launches | Per launch-day | Of the 81 build-period launches | Per launch-day |
+|---|---|---|---|---|
+| **(a)** as built: every launch **+** every 6 h in a session | 37 (34 at launch + 3) | **1.28** | 84 | 7.0 |
+| **(b)** 6-hour rule alone, the kept copy carries a relaunch | 34 (30 at launch + 4 in session; 4 launches skipped) | **1.17** | 20 | 1.67 |
+| **(c)** once a day (24 h) alone | 25 (23 at launch + 2 in session; 11 launches skipped) | **0.86** | 10 | 0.83 |
+
+(b) skips a full read only for a relaunch within 6 h of the last full one; the owner's median gap between launch-days is 1 day,
+so **(a) and (b) are the same on a normal day**.
+
+### B.3 The daily read budget, four PCs, M = 300 marks, C = 100 changes a day
+
+Same model as §3b.6, with the replayed F (full reads per launch-day) in place of the guessed 1/5: a PC per day costs
+`rounds + 1.2 × C + 150 + F × (marks it sees)`; owner sees M = 300, each manager M/3 = 100 (so a full read of all four
+PCs' views costs **600** reads); rounds are 37 per 75-minute session (Q14) per launch, **doubled for the managers' PCs**
+(the worst case of §3b.6 — `IN` billed per value, UNVERIFIED). Constant part: **1,384** reads for four PCs with 1.17
+launches each; **1,521** with 7 short launches each; **6,120** with all four left open (720 rounds).
+
+| Pattern of the four PCs | (a) launch + 6 h | (b) 6 h alone | (c) once a day |
+|---|---|---|---|
+| **Steady: ~1.2 launches a day, ~80 min** (the owner's real pattern, as the plug) | 1,384 + 1.28×600 = **2,152** | 1,384 + 1.17×600 = **2,086** | 1,384 + 0.86×600 = **1,900** |
+| **Relaunch-heavy day** (the build period: 7 short launches per PC) | 1,521 + 7.0×600 = **5,721** | 1,521 + 1.67×600 = **2,523** | 1,521 + 0.83×600 = **2,019** |
+| **All four left open all day** (720 rounds each) | 6,120 + 5×600 = **9,120** | 6,120 + 4×600 = **8,520** | 6,120 + 1×600 = **6,720** |
+
+(The largest cell of each row against the 50,000 free reads: 4.3 % steady, 11.4 % relaunch-heavy, 18.2 % all open.) Writes
+are unchanged (about 300 of 20,000), and a full read **also deletes** up to 100 stale put-backs (§3b.6), so (a) deletes a little
+more often. **On a normal day (a) and (c) differ by about 250 reads (0.5 % of the quota) and (a) and (b) by about 66**; on a
+relaunch-heavy day (a) costs 3,200 more than (b) (6 %) and 3,700 more than (c); with PCs left open (a) costs 600 more than
+(b) and 2,400 more than (c) (5 %). Per mark, a full read of every PC's view costs 2 × M reads, so
+at 1,000 marks the steady-use difference between (a) and (c) is about 850 a day. **The budget does not decide this; what each rule loses does.**
+
+### B.4 What each rule loses
+
+A full read is the only thing that does the following; a changed-since read does not.
+
+1. **Marks without `writtenAt`.** A query filtered on `writtenAt` never returns a document that lacks the field (documented
+   Firestore behaviour; **not run here**, so test it, B.6). Two sources: every mark written before 3b ships, and every mark written by a
+   copy that is still 6.3.x after it ships — the rule allows the field to be absent (§3b.2), and an old client's write has no
+   `updateMask` (`workspace.ts` commit of `{ update: { name, fields } }`), so it **replaces** the document and strips `writtenAt`
+   from one that had it. The first kind every PC has already by its first full read; the cost is the **second kind**: a press
+   made on an old copy reaches a new copy only at its next full read — **at most 6 h under (a) and (b), at most 24 h under (c)**,
+   and only while an old copy is in the workspace (the rollout, as long as the update takes to reach each PC; unknown).
+2. **A deletion by another PC.** Marks are deleted in one place only: `staleCleared` after a full read (`workspace.ts:321-324`,
+   put-backs older than 30 days, `mark-sync.ts:165`). A changed-since read has no tombstone, so a PC keeps the deleted put-back in
+   its kept copy until its next full read replaces the copy (`copy = {}` on a full, `:289`). That **costs nothing visible**: a retained put-back is
+   a `cleared` mark, which `mergeMarks` already treats as "this was undone" (`mark-sync.ts:113-118`, `:139-145`); nothing is pushed
+   for it. The copy is a few dozen documents larger for up to a cadence. If anything it is the safer error (the put-back keeps
+   beating an old press from a PC that has been away). The same reading says pruning (the only delete) happens on **whichever PC
+   full-reads first**, so every rule keeps the collection from growing; (c) prunes once a day, (a) up to every launch.
+3. **A missed document.** The 2-minute overlap and the server-time cursor make a miss unlikely (§A.2), but the cursor logic cannot be checked from outside; the full read
+   is its repair. The longer the interval, the longer a miss lasts: 6 h under (a)/(b), 24 h under (c).
+4. **Rule-specific: (b) and (c) trust a wall-clock difference that (a) does not.** `clock − marksFullAt > N` is false while
+   `marksFullAt` is **in the future**, and `marksFullAt` is kept across restarts: a PC whose clock jumped back (a dead clock battery gives a date
+   years early; a corrected clock) would not do the due full read until the clock catches up. (a) is saved by `fullNext` at launch; (b) and
+   (c) are not unless the test is written as `marksFullAt > clock || clock − marksFullAt > N` (a future stamp counts as due).
+
+### B.5 Recommendation: (b), with one added condition
+
+**(b): the 6-hour rule alone, the kept copy carrying a relaunch.** Reasons: it costs the same as (a) on the pattern that is real
+(2,086 against 2,152 a day) and less than half as much on a relaunch-heavy day (2,523 against 5,721, which is what an update restart or a
+crash-loop looks like); it bounds the one real loss (a press made on a still-old copy) at 6 hours, the same bound a PC left open
+already has under (a); and it is the cadence the build already has for a session, so the change is one expression
+(`this.fullNext ||` removed from `:277`, keep it for a new run with no copy and for `accessChanged`). **(c)** saves
+another 190 reads a day and is not worth a 24-hour worst case. **(a)** is also acceptable; choose it only to avoid trusting the kept copy
+across a restart (it is the same `workspace.json` the app already trusts for `appliedKey`, the pushed record and the marks themselves).
+
+**The condition for (b):** the test must be `!k.marksFullAt || k.marksFullAt > this.clock || this.clock − k.marksFullAt >
+FULL_READ_EVERY_MS` (B.4, point 4). Two things a **dial** can do if the owner wants the rollout window shorter: lower
+`FULL_READ_EVERY_MS` to 2 hours for the release that introduces 3b (all four left open: 6,120 + 12×600 = **13,320**, 27 % of the quota) and back to 6 hours
+once every PC is on it; this is a constant, not a design.
+
+### B.6 Tests that pin it, and what is unverified
+
+- (a) `sync.spec.ts`: a mark written **without** `writtenAt` (hand-placed on the emulator, as an old copy would write it); a
+  changed-since round does **not** return it, a full round does (this also pins "documented Firestore behaviour" on the emulator, which
+  does honour a range filter for a missing field — **to be seen red/green, not assumed**).
+- (b) A relaunch inside 6 h (kept `workspace.json`, fresh process) does a **changed** read and a relaunch after 6 h a **full** one; with
+  `marksFullAt` set to tomorrow it does a **full** read (the condition).
+- (c) A deleted put-back: PC `a` full-reads and prunes it; PC `b` keeps its copy, pushes nothing, and its next full read drops it.
+- **Unverified:** the in-session replay assumes the last full read is the launch's own or the previous 6-hourly one, and assumes a launch
+  with no `quit` line ran until its last log line; the owner's pattern is one PC's and a development PC's; the per-`IN` billing; and
+  that a full list page costs one read per document (M = 300 fits one page of `pageSize=300`; at M > 300 the paging of §3b.4 applies, reads unchanged).
