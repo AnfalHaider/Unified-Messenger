@@ -4,6 +4,11 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20 gate) — two green gate runs on dev 5976d65
+
+- Run 1 and run 2, each `npm run typecheck && npm test && npm run smoke`: typecheck clean, node 555/555, smoke `2 skipped, 43 passed (12.7m)`, exit 0, 767 s each. Own worktree detached at 5976d65; machine held. No failing test, no :142 pattern. Details in r20-qa-results Group 5.
+- **Next:** Phase 3 gate runs wait on Q24 and Design's sign-off; R17 live-tier harness waits on Chief's word. Cleanup of worktrees um-qa-p1/um-qa-r4 when Chief releases the machine.
+
 ## 2026-12-21 (R20 sign-off) — b746ba3: typecheck 0, node 555/555, full run 43 passed + 2 skipped; QA signs Phase 1
 
 - **Tip:** `um-phase1-honesty` b746ba3 (QA-R20-14, -15 as ruling 22, -16/D10, the nits, four pictures placed). QA's `um-qa-accept2` = b746ba3 + 7b9985a (the four UNKNOWN tests: sign-in recovery one alert, Notifications wording, reader-stopped alerts 0 before and 1 after the clock, the median-reply tile's three notes).
