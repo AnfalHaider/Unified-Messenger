@@ -166,3 +166,30 @@ Fix is:   the release note / rollout: update the workspace's PCs together; or (B
 - The two `npm run smoke` runs: after the fixes, Design's sign-off on the screen (after Q24) and Chief of Staff's diff read.
 - C1 gaps in the app, C3, C4, C8: when the screen exists. D: the release and the index deploy (separate go).
 - Re-run `tests/r4-sync-test.ts` on the fix tip; the six red checks go green or are agreed as notes. The branch `um-qa-r4` (7bad28f, tests only) holds them and is not to be merged into `dev` while they are red; its smoke test and the fake are ready to merge now.
+
+---
+
+## Rerun on the fix tip 24e9222 (2026-12-21, later)
+
+**Tip:** `um-phase3-sync` at `24e9222` (e5c9d1b my 7bad28f unchanged, 83141ba the fixes, 24e9222 Chief of Staff's restated budget asserts). QA's branch `um-qa-r4b` = 24e9222 + `2fe0706` + `922e31f`, tests only (worktree `.claude/worktrees/um-qa-r4`). The machine was not held: durations, not timings.
+
+**Gate legs:** `npm run typecheck` exit 0. `npm test` **438 of 438** (includes my 21 R4 tests). `npm run rules:test` **not run**: the diff 2695d3c..24e9222 touches no file under `cloud/` (`git diff --stat`), and Chief of Staff's 41/41 stands for that reason. R4 smoke test: failed once on **my own** assertion (it counted `marks-synced` lines to see recovery, and a quiet round now rightly logs none, QA-R4-3); it now reads recovery from the service's record (a 200 answer to a marks read after the fault clears) and passes.
+
+**Chief of Staff's restated budget (24e9222): accepted, with one tightening of mine.** The bound is floor (one billed read per round per PC) + the day's own full reads + three reads of each pressed mark per PC. As written, a regression that did a full read on every round would raise its own allowance (the full reads are inside the bound), so I added an independent cap: each PC may do five full reads a day (a start and four six-hourly), each at most every mark. Spread: 4,429 billed ≤ bound 4,797; full reads 1,401 ≤ cap 2,900. Batches: 5,521 ≤ 5,769; full reads 1,701 ≤ cap 4,020.
+
+| Finding | Now | Evidence |
+|---|---|---|
+| QA-R4-1 BLOCKS the overlap re-reads the newest cluster every round | **PASS.** Batch day 17,086 → **5,521** billed. One batch of 30 read by another PC per round: **[30, 30, 30, 1, 1, 1]** (the 1 is the service's minimum charge for a query). *Broken on purpose:* with the look-back set to 1,000 rounds, A11b and the new A17 go red (30 on every round); restored, git clean | A11b, A17 (2fe0706) |
+| QA-R4-2 reads vs the plan | **Ruled** by Chief of Staff (floor, not 4,000); spread day **4,429**; 46× under the old 209,000 | A11 |
+| QA-R4-3 log lines on a quiet day | **PASS.** 29 lines (23 heartbeats, 3 `marks-synced`, 3 `workspace-found`) against 32 | A10 |
+| QA-R4-4 a 429 on the membership check | **PASS.** The 429 says "…told this PC to slow down…", the reconnect clock and `lastContactAt` unmoved; a **503 still says "could not be reached"** (new A15b: only a 429 is worded as a refusal) | A15, A15b |
+| QA-R4-5 the client SY10 guard had no test | **PASS.** `R4-B2` runs in `npm test` (writes to `config/main` after a local edit: 0); red without the guard (shown earlier) | npm test |
+| QA-R4-6 a press during a pause | unchanged (NOTE) | |
+| QA-R4-7 `Retry-After` ignored | **PASS.** A 900 s `Retry-After` gives a 900 s wait | A8b |
+| QA-R4-8 suspended workspace polls 300 reads an hour | **PASS.** 0 requests and 0 billed reads in the hour after the check (hourly re-check) | A16 |
+| QA-R4-9 a 6.3.0 copy's marks reach new copies up to 6 h late | **Not taken** (release note), as Chief of Staff said; A2b still documents the 357-minute figure | A2b |
+| N3 full reads only for no copy/cursor, access change, future stamp, over 6 h | read in the diff (`needFull` at app/workspace.ts) and exercised by Builder's `r4-sync-fixes-test.ts`; QA's A5 (a deleted mark leaves at the next full read) passes | A5 |
+
+**A8 (the back-off) is unchanged and green:** gaps `[125,195,385,770,1440…]`, `[125,240,480,960,1800…]`, `[145,290,580,1155,2160…]` s at jitter 0, 0.5, 0.9999.
+
+**Verdict:** the Phase 3 build clears every R4 finding I raised that was in scope: nothing BLOCKS, nothing FIX BEFORE MERGE open. Still not run: C3, C4, C8 (no sync screen yet; Design's sign-off waits on Q24), the live tier D (designed only), and the two gate runs, which follow Design's screen sign-off. Merge guidance for my tests: `tests/fake-firestore.ts`, `tests/r4-sync-test.ts` (now green and in `npm test`) and the smoke test can all go to `dev` with the build; they are on `um-qa-r4b`.

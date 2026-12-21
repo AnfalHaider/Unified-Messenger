@@ -4,6 +4,13 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R4 rerun) — 24e9222: every R4 finding in scope closed; typecheck 0, node 438/438
+
+- **Tip:** `um-phase3-sync` 24e9222. QA's `um-qa-r4b` = 24e9222 + 2fe0706 (A17: a batch of 30 read 3 times then nothing; A15b: only a 429 is worded as a refusal; a full-read cap of its own) + 922e31f (the R4 smoke reads recovery from the service's record). Tests only. Look-back broken on purpose: A11b and A17 red (30 reads every round), restored.
+- **Figures:** batch day 17,086 → 5,521; spread day 4,429 (bound 4,797); quiet day 29 lines (limit 32); a batch of 30 read [30,30,30,1,1,1]; suspended workspace 0 requests in an hour; Retry-After 900 s honoured. Chief of Staff's restated asserts (24e9222) accepted with one tightening: the full reads are capped on their own (5 per PC per day).
+- **My own failure:** the R4 smoke counted `marks-synced` lines to see recovery; a quiet round rightly logs none now. Fixed.
+- **Not run:** rules:test (nothing under cloud/ changed), C3/C4/C8 (no screen), live tier, the two gate runs. Results: `docs/plans/r4-qa-results-2026-12-21.md`, "Rerun on the fix tip".
+
 ## 2026-12-21 (R20 rerun, group 3) — ab00772: typecheck 0, node 552/552, one BLOCKS (a failed load is never said), one FIX (dimmed rows fail AA)
 
 - **Tip and branch:** `um-phase1-honesty` at ab00772. QA's `um-qa-accept2` = ab00772 + 5a3537d (break tests re-pinned to Design's rulings 7 and the neutral phase) + 4d21789 (four help-picture seeds, failed-load test) + 166025e (B8/B22, B23 gap, Relay-seed fix). Tests only.
