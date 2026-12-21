@@ -4,6 +4,10 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Phase 3: words for the Workspace panel when the membership check is refused (P3-7)
+
+- Chief of Staff (QA-R4-4): a 429 shows as "could not be reached". Ruled four exact sentences in docs/design/v6-phase3-sync/README.md (refused with a workspace kept / not kept; unreachable unchanged). A refused check must not advance lastContactAt; the week rule and its reconnect message are unchanged. Help sentence follows the build. Docs only.
+
 ## 2026-12-21 — 1280 check on 1c8b3a2: title bar overflows (T1)
 
 - Chief of Staff asked for the mix form at 1280 with four pills and the badge. Counts stay whole, but from 1280 to about 1410 the bar content (1389 px at 1280) is wider than the window and Minimise, Maximise and Close are off screen; pills squeezed. 1279 and 1440 fit. Ruling 18 amended: the bar must fit at every width from 1100; the date truncates first. Details in signoff-1c8b3a2.md addendum. Docs only.

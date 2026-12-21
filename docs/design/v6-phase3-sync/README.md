@@ -82,3 +82,26 @@ The Needs you frame is a fourth state (a fault older than fifteen minutes) to se
 
 `index.html`, `sync.css` (three small rules), `boards-sync.js` (the two boards, built on the Phase 1 shell in
 `../v6-phase1-honesty/boards-core.js`), `shots/`.
+
+## Ruling P3-7 — the Workspace panel when the membership check is REFUSED (2026-12-21, Chief of Staff's request, QA-R4-4)
+
+Today the panel says "The workspace could not be reached. The setup on this PC is used until it can." for a quota refusal (HTTP 429 /
+RESOURCE_EXHAUSTED) as for a dead connection (`workspace.ts:258`, `:265`). Same distinction as the sync line (rule 2): a refusal never reads as a
+connection fault, and a connection fault never says "slow down". Independent of Q24.
+
+| Case | Words (exact) |
+|---|---|
+| Refused, a workspace is kept here (the member panel's line, replaces `:265`) | **The workspace's service told this PC to slow down, so it could not check your membership just now. The setup on this PC is used, and the app asks again at its next check.** |
+| Refused, no workspace kept (the panel's error, replaces `:258`) | **The workspace's service told this PC to slow down. Try again in a few minutes.** |
+| Cannot reach, kept (unchanged) | The workspace could not be reached. The setup on this PC is used until it can. |
+| Cannot reach, not kept (unchanged) | The workspace could not be reached. Check the connection and try again. |
+
+Notes for Builder:
+- Only a 429 / RESOURCE_EXHAUSTED takes the refused words. Any other failure keeps today's words; a 403 or a "not a member" answer is a different
+  state (membership), not this one.
+- "Asks again at its next check" is true only of the 6-hourly check and the app's own retry; if the build adds a fixed retry time, say "asks again at 2:14 pm"
+  as the sync line does, never a guess.
+- **A refused check is not contact.** It must not advance `lastContactAt`, or a removed person could stay on the setup by being refused. The
+  week-without-contact rule (`RECONNECT_AFTER_MS`) is unchanged, and its reconnect message wins over these words once the week has passed.
+- Tone: amber text weight as the other panel notices, no colour beyond; no number, name or key appears. Both themes, no layout change (one line, wraps).
+- Help text (`help/` workspace page) gets the same distinction in one sentence when this is built.
