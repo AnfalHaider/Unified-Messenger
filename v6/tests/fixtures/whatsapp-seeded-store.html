@@ -5,6 +5,8 @@
        ?c=<url-encoded JSON array of { k: jid, n: name, t: seconds since the epoch of the last message (or m: minutes ago), b: last message text, me: true when the business
            wrote last, u: unread count, ty: message type, co: call outcome }>
        &pad=<how many more answered chats, older than every chat in c, so the inbox can hold more than a read limit>
+       &blind=<ms>: from this long after the page opens, no chat has a last message in the store (who wrote last is not known), the way a store that has not synced looks, and it stays so
+       &gone=<ms>: the store disappears this long after the page opens, so a reader that was working stops finding it part-way into a run
      The chats are all known (nothing is "who wrote last: unknown"); tests/fixtures/whatsapp-stub-store.html is the one
      for the cold store. Added for the smoke seeds that used to rely on a saved snapshot counting as current. -->
 <meta charset="utf-8"><title>Seeded store</title><div id="app">Chats</div>
@@ -15,12 +17,14 @@
   var given = []; try { given = JSON.parse(q.get('c') || '[]'); } catch (e) { given = []; }
   var pad = Math.max(0, Number(q.get('pad')) || 0);
   var chatList = [], contactList = [];
+  var blind = false;
+  if (Number(q.get('blind'))) setTimeout(function () { blind = true; }, Number(q.get('blind')));
   function add(jid, name, when, body, fromMe, unread, type, outcome) {
     // An absolute time when the test gives one: a restart then reads the very same second, so a "handled" mark does not see
     // a customer who wrote again. Minutes ago otherwise.
     var t = when.at !== undefined ? when.at : now - Math.round(when.minutes * 60);
     var last = { t: t, id: { fromMe: !!fromMe }, body: body || '', type: type || 'chat', callOutcome: outcome || undefined };
-    chatList.push({ id: { _serialized: jid }, t: t, unreadCount: unread, formattedTitle: name, msgs: { last: function () { return last; } } });
+    chatList.push({ id: { _serialized: jid }, t: t, unreadCount: unread, formattedTitle: name, msgs: { last: function () { return blind ? null : last; } } });
     contactList.push({ id: { _serialized: jid }, pushname: name });
   }
   for (var i = 0; i < given.length; i++) {
@@ -37,4 +41,5 @@
     if (name === 'WAWebContactCollection') return { ContactCollection: contacts };
     return null;
   };
+  if (Number(q.get('gone'))) setTimeout(function () { delete window.require; }, Number(q.get('gone')));
 </script>
