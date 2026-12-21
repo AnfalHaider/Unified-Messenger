@@ -1069,6 +1069,11 @@ test('after a gap: the stale line, the accounts, the reports with a hatched day 
       await expect(win.getByRole('group', { name: 'Report' })).toBeVisible();
       await expect(win.getByText(/Recorded \d of 7 days/).first()).toBeVisible();
       problems.push(...await axe(win, `${theme} · reports after a gap`));
+      // The coverage panel holds the not-recorded days (.days7 > .none), dimmed by their own rule (Design ruling 22).
+      await win.getByRole('button', { name: /What this covers/ }).first().click();
+      await expect(win.locator('.days7 .none').first()).toBeVisible();
+      problems.push(...await axe(win, `${theme} · reports, what this covers, after a gap`));
+      await win.keyboard.press('Escape');
       for (const tab of ['Reply times', 'Backlog and reopened', 'Missed calls', 'Weekly report']) {
         await win.getByRole('button', { name: tab, exact: true }).click();
         problems.push(...await axe(win, `${theme} · reports › ${tab} after a gap`));
