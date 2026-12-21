@@ -5,7 +5,7 @@ All notable changes to Unified Messenger. Newest first.
 Release notes and installers for each version are on the
 [Releases page](https://github.com/AnfalHaider/Unified-Messenger/releases).
 
-## Next (6.4.0, not yet released)
+## v6.4.0
 
 - **After the app has been off, it no longer pretends.** Each account says when it was last read and whether it is **Reading now**.
   Customers from an earlier read are shown dimmed, under **As of Tue 6:10 pm**, and are not counted. The headline says "At least 3
