@@ -298,3 +298,26 @@ of board 1 (`line-gap-proposed-loading-*`).
 
 **Pictures:** `line-after-gap.jpg` shows this state if Builder's seed allows (board 1, third frame); otherwise only the
 words ship in the help.
+
+
+## The four new pictures: sentence and place for each (Design, 2026-12-21, tip ca4ae7b)
+
+Image lines use the help pages' own form, `![alt](shot:name)`. Builder puts each in as given; the sentence follows the picture.
+
+**1. `line-after-gap` → `line.md`, after the paragraph that ends "…usually within ten minutes of starting." (the partial WhatsApp read paragraph, lines 16 to 20).**
+`![The line after the app has been off](shot:line-after-gap)`
+> Here the app has been off since Friday morning and WhatsApp is still loading. The headline says **At least 15 customers are waiting**, each lane says how much of its location has been read ("12 waiting now, 1 of 2 read", "1 not read yet", "2 as of Fri 6:34 am"), and **DHA-2**, which has not been read at all, says **not read yet** and never "nobody waiting". Dashed circles are customers as of the earlier read.
+
+**2. `accounts-states` → `accounts.md`, after the paragraph that begins "Each location's label says how many are waiting now…" (line 28).**
+`![Accounts after a gap, with several states](shot:accounts-states)`
+> One location can be partly read: **Main branch** says "3 now, 1 of 2 read · 2 as of Fri 6:34 am" because its Instagram reader stopped, **North branch** is **Not ready, 3 min** beside an account that needs signing in, and **DHA-2** is **Not read yet, 3 min** with "— not read yet" where a count would be, never a 0. The summary counts the three accounts that are not being read; the title bar counts the account that needs signing in as well, so it says 4.
+
+**3. `reports-covers` → `reports.md`, at the end of the section "What this covers" (after the paragraph on line 31).**
+`![Reports after a gap: what the seven days cover](shot:reports-covers)`
+> Each of the seven days is in one state: **Recorded**, partly recorded (a hatch, with the minutes watched, shown but not counted) or **Not recorded**. Here three days were recorded, Friday and Monday only in part, and Saturday and Sunday not at all, so the headline says "no replies measured yet" and **Answered on time** shows "—", not 0%.
+
+**4. `digest-after-gap` → `digest.md`, after the bullet list under "What it shows" (after "Yesterday, by location", line 14) and before "Go to the line".**
+`![The digest after a gap](shot:digest-after-gap)`
+> After a gap the digest says so. The title names what was not read and since when, the customers owed a reply are dated and dimmed ("as of Fri 6:34 am"), **Who wrote since** says "not known yet" until those accounts are read, and **The last recorded days** says which days were not recorded and which only in part. An account that needs signing in is named, with **See what to do**.
+>
+> **Only with finding D10 fixed** (below): that last sentence is true only once the panel says "Saturday and Sunday were not recorded: the app did not run. Friday was recorded only in part." Until then the picture and this sentence say Friday was not recorded, which the Reports page contradicts (Friday has 25 minutes).

@@ -4,6 +4,13 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Help pictures on ca4ae7b: 25 of 26 pass, digest-after-gap held (D10); sentences and places for the four new ones
+
+- The 22 retaken at 1440: all bars checked, mark and no product name, date and counts whole, Close at the edge (ruling 21 holds). Line-after-gap, accounts-states, reports-covers pass against the drawing (rulings 16, 17, 6, 2).
+- **D10, digest-after-gap held:** it says "Friday, Saturday, Sunday were not recorded: the app did not run", but Friday is partly recorded (Reports shows Fri 25 min, and the last read was Fri 6:34 am). Cause: view-model.ts:1327 takes every day that is not "recorded" (so "partly" too) as "not recorded: the app did not run". Fix: none-days "Saturday and Sunday were not recorded: the app did not run." and partly days "Friday was recorded only in part." The panel also never names the last recorded day (Thursday); acceptable, not blocking.
+- Nits: (a) "Mon 0 min" on a partly recorded day: under a minute should say "under 1 min", not 0 (ruling 15 spirit), in the covers panel and the coverage line; (b) digest.jpg says "since Monday" on a Monday (the read was 14 Dec, seven days back): when the last read was a week or more ago or the weekday is today's, name the date ("since Mon 14 Dec").
+- **Sentences and places for the four new pictures:** docs/design/v6-phase1-honesty/help-wording.md, last section (line.md after the partial-WhatsApp paragraph; accounts.md after the location-label paragraph; reports.md at the end of "What this covers"; digest.md after the "What it shows" list, its last sentence only with D10 fixed). Docs only.
+
 ## 2026-12-21 — Phase 1 SIGNED on fdac6c5 (T2 and the nit), ruling 21
 
 - Title bar at 1100, 1279, 1280, 1366, 1376, 1399, 1400, 1440, 1519, 1520, both themes, three scenes: 60 renders, 0 failures; date and name whole or absent, one change as the window widens; "Tue 6:10 pm" held in the lane and Accounts labels. Ruling 21: the name yields between 1400 and 1520 (the date is the oversight fact); 1440 pictures retaken to match, I check the retake. N1 (the dot detached from the counts at 1280-1365) carried as a nit. Four pictures await QA seeds. Docs only.
