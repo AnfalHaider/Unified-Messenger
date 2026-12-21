@@ -4,6 +4,19 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (later) — R20 re-read at 2549fd0: not signed; second fix round
+
+- Core (read-state, page-health, snapshot, events, history, response-times, support-report) read myself: matches the
+  rulings; tri-state direction never counts as a reply; carried-verdict limit cannot fire for a WhatsApp chat whose
+  direction the store said (awaiting derives from direction, whatsapp-store-bridge.js:710). No blocking defect.
+- app/ui/tests/help read by a subagent with the project rules; I verified each FIX in the branch before passing it on:
+  C1 lane as-of/not-known counts from cut lists; C2 partial-read lane says nobody waiting; C3 signed-out as-of leak and
+  screen-side sums in Accounts; C4 sign-in page vs page episode (two alerts); C5 three help pages; C6 salon wording in
+  preview-state. Log hygiene, colour, truncation, read-only scripts, invented data: clean.
+- Design's rerun (c3d706a) arrived with it: six open (S1 at 1100, S4 lowercase, rulings 12-15). All to Builder as one
+  second round; Design rules the partial-lane words; QA re-pins its break test. Pictures: 17 pass, 5 held, 4 not taken.
+- QA interim on Phase 3: A and B done (rules:test 41/41), one read-budget finding coming (batches re-read every round);
+  C running on 3d15ba9, not 2695d3c; only the two changed cells to rerun there.
 ## 2026-12-21 — Phase 3a+3b built; my re-read; Q24 asked; Phase 1 fix round queued with Builder
 
 - Builder (after the owner cleared its worktree prompt): um-phase3-sync frozen at 3d15ba9 — b21d38a SY10/SY11, 98c2b95 R4;
