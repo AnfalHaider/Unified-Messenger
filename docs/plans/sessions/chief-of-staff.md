@@ -4,6 +4,16 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (evening) — R20 second round read: my sign-off at 1c8b3a2
+
+- Builder 636dfb0 + 1c8b3a2 (typecheck 0, node 552/552, 22 pictures retaken): C1 lane as-of/opened counts and dates on
+  laneStats from the uncut lists, Accounts label from line.asOfTotal; C3 asOfWaiting excludes signed-out; C4 a sign-in page
+  ends the page episode (onRead + armPage) and pageFailed skips signed-out; C5 help; C6 salon wording; ruling 12 as
+  notReading() in read-state.ts; ruling 13 readersStopped(events, 3, {now, minMs}) spans N from the first failure after the
+  last good read, channel "Not reading" neutral until declared, Settings wording; ruling 14 label in the gutter; ruling 15
+  no number under a minute; ruling 16 two-line lane; S1 as lead/tail with the date hidden under 1280 px. Read every line.
+- Signed by me at 1c8b3a2. One unprovable from code: the 1280 breakpoint — Design asked to render it once. Merge to dev
+  waits on Design's rerun and QA's rerun (incl. the C4 walk), then two green runs.
 ## 2026-12-21 (later) — R20 re-read at 2549fd0: not signed; second fix round
 
 - Core (read-state, page-health, snapshot, events, history, response-times, support-report) read myself: matches the
