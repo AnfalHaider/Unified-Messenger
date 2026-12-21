@@ -250,6 +250,8 @@ A WhatsApp account therefore has three states after a start: **Reading now** (no
 19. **The product name may hide below 1400 px (accepted, 2026-12-21).** The mark stays; the window title and taskbar carry the name. The name's threshold must sit where the whole date and the name fit together, so the date is never cut because the name came back.
 20. **A figure in the title bar is whole or absent (T2, 2026-12-21).** The date part ("Oldest Tue 6:10 pm") is never truncated through its time; if it does not fit it goes, with its "·", and the counts stand alone.
 
+21. **Between 1400 and 1520 px the product name yields, not the date (2026-12-21).** The date is an oversight fact; the name is carried by the window title, the taskbar and About. At the drawing's 1440 the bar shows the date and the counts, with the mark and no name; the name returns at 1520 where the date still fits. The 1440 pictures are retaken to match.
+
 ## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
 
 **N and the backoff.** N = 5 minutes, one constant, and a failure is declared when the episode has lasted *at least* N

@@ -4,6 +4,10 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Phase 1 SIGNED on fdac6c5 (T2 and the nit), ruling 21
+
+- Title bar at 1100, 1279, 1280, 1366, 1376, 1399, 1400, 1440, 1519, 1520, both themes, three scenes: 60 renders, 0 failures; date and name whole or absent, one change as the window widens; "Tue 6:10 pm" held in the lane and Accounts labels. Ruling 21: the name yields between 1400 and 1520 (the date is the oversight fact); 1440 pictures retaken to match, I check the retake. N1 (the dot detached from the counts at 1280-1365) carried as a nit. Four pictures await QA seeds. Docs only.
+
 ## 2026-12-21 — Phase 1 rerun on ab00772: L1, A1, ruling 17, T1 pass; not signed on T2 (cut time)
 
 - Title bar measured at 1100, 1279, 1280, 1366, 1399, 1400, 1440, light and dark, three scenes (breakpoint lesson): bar always fits, Close at the window edge, counts whole, pills clean. L1, A1, 17 fixed, 22 pictures good. Open: T2, the date ellipsises through its time ("Tue 6:1…") and loses its separator; the date must be whole or absent; name threshold must not cut the date. Rulings 19 (name hides below 1400, accepted) and 20 (whole or absent). Dark renders of filters/caught/failrows/reader/lost-login not all opened. Docs only.

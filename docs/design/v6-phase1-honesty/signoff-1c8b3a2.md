@@ -95,3 +95,26 @@ Fix: the date part is **whole or absent** (never a part of a time). With CSS onl
 - Everything still on the later-pass list (upper-case AM/PM, "3180 min", crimson failure marks) is unchanged.
 
 **Addendum (same day):** the dark renders of filters, queue cut, caught-up 1 to 3, failure rows, reader record and lost-login finished after I wrote the above. I opened six of them (caught-up 3, failure-rows Accounts, reader record, lost-login, cut-all, Men DHA-2 filter): all pass, both widths seen. T2 is the only item standing.
+
+---
+
+# Final rerun on fdac6c5 (T2 and the nit) — 2026-12-21
+
+**Verdict: SIGNED. Phase 1's built screens match the drawings and the rulings 1 to 21, on tip fdac6c5.** Four pictures await QA's seeds (line-after-gap, accounts-states, reports-covers, digest-after-gap); they are the only thing not seen.
+
+Widths (the breakpoint lesson; the tip's queries are `max-width: 1519px` for the name and the rule below 1280 for the date): the title bar at **1100, 1279, 1280, 1366, 1376, 1399, 1400, 1440, 1519, 1520**, light **and** dark, in the gap scene (mixed), failure rows and the long tail ("12 reading · 10 not reading"): **60 renders, 0 failures.** Each render checked: Close's right edge = the window's, the document no wider than the window, counts whole (never clipped or wrapped), pills neither overlapping nor clipped, and the date and the name each whole or absent. Date and name by width (long tail): hidden to 1365, date from 1366 (failure rows from 1280, a shorter tail), name only from 1520; **one change at a time as the window grows, nothing is lost by widening.** Opened as frames: 12 of them across all of that (1279 to 1520), no cut time anywhere.
+
+| Item | Result |
+|---|---|
+| T2 the date whole or absent | PASS: never "Tue 6:1…"; the "·" goes with the date |
+| Name threshold | PASS: the name returns at 1520, where the date still fits; no widening loses the date |
+| Nit: "Tue 6:10 pm" held | PASS: the lane and Accounts labels hold the day and the clock together ("5 as of Tue 6:10 pm" kept as a unit), both widths, both themes; caught-up lane too |
+| Boards (line, Accounts, caught-up 3, failure rows) at 1440 and 1100, both themes | PASS, as before |
+
+## Ruling 21 (Builder's question): between 1400 and 1520 the NAME yields, as built
+
+The date is an oversight fact (how old what you are looking at is); the name tells the owner nothing they do not already know, and the window title, taskbar and About screen carry it. So at the drawing's 1440 the bar shows the date and the counts and **no product name** (the mark stays), and the 1440 pictures are retaken to match: Builder retakes them, I check the retake against this ruling.
+
+## N1 — a nit to carry, not blocking
+
+From 1280 to about 1365, when the date is hidden, the status dot stays at the left of its group and the counts are pushed right, so the ring sits about 90 px from "12 reading · 10 not reading" (and 230 px at 1280 with the shorter "1 reading · 3 not reading"). It misleads nobody, but a stray ring is a mark in our language. Fix at the next touch of that rule: the dot belongs to the counts (it moves with them), or the group is as wide as what is shown.
