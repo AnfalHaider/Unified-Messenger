@@ -4,6 +4,15 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (after the answers, later) — the stream lesson superseded with a documented cost and Design's correction
+
+- Chief of Staff pointed at the cost written in `docs/plans/sessions/chief-of-staff.md` (rulings e12da97 sent while Builder built afefe9f; one more commit e2ba0ed and one
+  more Design rerun cf130ac; the second time one consolidated list went in once, 2549fd0 to 1c8b3a2). I read the entry and the five commits, and Design's `signoff-1c8b3a2.md`.
+  Design added that T2 came from its own recommended fix (T1's ellipsis) and could not have been seen from the T1 render. Lessons are immutable, so
+  `v6-rulings-go-as-one-list-after-the-tip-and-a-recommended-fix-is-looked-at-where-it-first-bites` supersedes the 281871a version, keeps Builder's picture-retake
+  cost as Builder's account, and adds the rule that a recommended fix is looked at where it first bites. CHECK OK.
+- Chief of Staff's note that five lesson files were untracked had crossed my commit: they are tracked in 281871a (`git ls-files` finds all five).
+
 ## 2026-12-21 (after the answers) — Phase 1 "log and lesson written?" answered; eight lessons written
 
 - Builder, QA and Design answered; each has its log written. Lessons written from what they named and the files they pointed at (all CHECK OK; none carries a
