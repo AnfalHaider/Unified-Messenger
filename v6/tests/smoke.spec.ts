@@ -973,6 +973,120 @@ test('every main screen and a dialog pass the WCAG 2.1 AA checks, in light and i
   }
 });
 
+test('an Instagram thread opened on the phone is listed apart, counted nowhere, and still there after a restart (B8, B22)', async () => {
+  test.setTimeout(240_000);
+  const now = Date.now(), MIN = 60_000, HOUR = 60 * MIN;
+  const data = dataFolder({ accounts: [{ id: 'test-ig', name: 'Test Instagram', channel: 'instagram', url: 'about:blank', professional: true, location: 'Main branch' }], locations: [{ name: 'Main branch' }] });
+  const chat = (key: string, name: string, minutesAgo: number, extra: Record<string, unknown> = {}) => ({
+    conversationKey: key, customerName: name, unread: 1, lastActivity: now - minutesAgo * MIN, preview: '', awaiting: true, lastMessageFromMe: false,
+    contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '', ...extra,
+  });
+  // Read 30 hours ago, when both were waiting. Today's page shows the first still unread (waiting) and the second opened (read since):
+  // Instagram does not say who wrote last, so the second is carried, and a day on it is "Answered on the phone? Not known".
+  const before = now - 30 * HOUR;
+  writeFileSync(join(data, 'snapshot.json'), JSON.stringify({ 'test-ig': { capturedAt: before, chats: [
+    chat('t-unread', 'Sample Customer U', 30 * 60 + 40), chat('t-opened', 'Sample Customer O', 30 * 60 + 90, { carriedFrom: before }),
+  ] } }));
+  const config = JSON.parse(readFileSync(join(data, 'config.json'), 'utf8'));
+  config.accounts[0].url = `${pathToFileURL(join(V6, 'tests', 'fixtures', 'direct', 'inbox', 'seeded.html')).href}?c=${encodeURIComponent(JSON.stringify([
+    { k: 't-unread', n: 'Sample Customer U', t: now - (30 * 60 + 40) * MIN, u: true }, { k: 't-opened', n: 'Sample Customer O', t: now - (30 * 60 + 90) * MIN, u: false },
+  ]))}`;
+  config.settings = { ...config.settings, readEverySeconds: 15 };
+  writeFileSync(join(data, 'config.json'), JSON.stringify(config));
+
+  const check = async (win: Page, counted: boolean) => {
+    // Counted only once this run's reads have landed; the opened thread is listed from the saved verdict, before any read.
+    if (counted) await expect(heading(win, '1 customer is waiting')).toBeVisible({ timeout: 30_000 });
+    await expect(win.getByText('Opened on the phone. Answered? Not known')).toBeVisible();
+    const row = win.locator('.row.opened').filter({ hasText: 'Sample Customer O' });
+    await expect(row).toContainText('Opened');
+    await expect(row).toContainText('Answered on the phone? Not known since');
+    // Counted nowhere and coloured never: not in the waiting queue, and its row carries the neutral status.
+    await expect(win.locator('.queue .row:not(.opened)').filter({ hasText: 'Sample Customer O' })).toHaveCount(0);
+    await expect(row.locator('.status.neutral')).toHaveCount(1);
+  };
+  let { app, win } = await open(data);
+  try {
+    await landReads(win, data, ['test-ig'], 2);
+    await check(win, true);
+    await quit(app, win);
+    // The same folder again: the marks and the carried verdict are on disk, so the same words show before any new read lands.
+    ({ app, win } = await open(data));
+    await check(win, false);
+    await landReads(win, data, ['test-ig'], 2);
+    await check(win, true);
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
+test('after a gap: the stale line, the accounts, the reports with a hatched day and the digest pass the WCAG 2.1 AA checks, in light and in dark (B23)', async () => {
+  test.setTimeout(240_000);
+  const now = Date.now();
+  const MIN = 60_000, DAY = 24 * 60 * MIN;
+  const data = dataFolder({
+    accounts: [
+      { id: 'test-wa', name: 'Front desk WhatsApp', channel: 'whatsapp', url: 'about:blank', professional: true, location: 'Main branch' },
+      { id: 'test-ig', name: 'Front desk Instagram', channel: 'instagram', url: 'about:blank', professional: true, location: 'Main branch' },
+    ],
+    locations: [{ name: 'Main branch' }],
+  });
+  const chat = (key: string, customer: string, minutesAgo: number) => ({
+    conversationKey: key, customerName: customer, unread: 1, lastActivity: now - 3 * DAY - minutesAgo * MIN, preview: 'Hello there',
+    awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '',
+  });
+  // Both accounts were last read three days ago and the pages are blank, so nothing lands: the whole app stays "as of", dimmed, not counted.
+  writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
+    'test-wa': { capturedAt: now - 3 * DAY, chats: [chat('a', 'Sample Customer A', 4), chat('b', 'Sample Customer B', 90), chat('c', 'Sample Customer C', 26 * 60)] },
+    'test-ig': { capturedAt: now - 3 * DAY, chats: [chat('d', 'Sample Customer D', 30)] },
+  }));
+  const dayKey = (t: number) => { const a = new Date(t); return `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}`; };
+  // Recorded 9 to 5 days back, partly 4 days back, nothing since: a hatched day, a dimmed one, and breaks in the lines.
+  const days = [9, 8, 7, 6, 5, 4].map((back, i) => ({
+    day: dayKey(now - back * DAY), customersWrote: 12 + i, wroteByHour: Array.from({ length: 24 }, (_, h) => (h >= 10 && h <= 18 ? 1 + (h % 2) : 0)),
+    replies: 10 + i, medianReplyMinutes: 9 + i, repliesWithinTarget: 8 + i, targetMinutes: 15, waitingOverADayAtFirstRead: 1, reopened: i % 2, missedCalls: i % 2,
+    watchedMinutes: back === 4 ? 25 : 480,
+  }));
+  writeFileSync(join(data, 'history.json'), JSON.stringify(Object.fromEntries(['test-wa', 'test-ig'].map((id) => [id, { watchStart: now - 12 * DAY, days, seen: {} }]))));
+  const { app, win } = await open(data);
+  const problems: string[] = [];
+  const rail = (name: string | RegExp) => win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: typeof name === 'string' });
+  try {
+    for (const theme of ['Light', 'Dark'] as const) {
+      await win.getByRole('button', { name: theme, exact: true }).click();
+      await rail(/^The line/).click();
+      await expect(heading(win, /At least \d+ customers|Nothing is being read|Reading now|customers were waiting/)).toBeVisible();
+      problems.push(...await axe(win, `${theme} · the line after a gap`));
+      await win.getByRole('button', { name: /Needs you/ }).first().click();
+      problems.push(...await axe(win, `${theme} · needs you after a gap`));
+      await win.keyboard.press('Escape');
+      await rail('Accounts').click();
+      await expect(heading(win, 'Accounts')).toBeVisible();
+      problems.push(...await axe(win, `${theme} · accounts after a gap`));
+      await rail('Reports').click();
+      await expect(win.getByRole('group', { name: 'Report' })).toBeVisible();
+      await expect(win.getByText(/Recorded \d of 7 days/).first()).toBeVisible();
+      problems.push(...await axe(win, `${theme} · reports after a gap`));
+      for (const tab of ['Reply times', 'Backlog and reopened', 'Missed calls', 'Weekly report']) {
+        await win.getByRole('button', { name: tab, exact: true }).click();
+        problems.push(...await axe(win, `${theme} · reports › ${tab} after a gap`));
+      }
+      await win.keyboard.press('Control+k');
+      await win.getByRole('textbox', { name: 'Search' }).fill('Morning digest');
+      await win.keyboard.press('Enter');
+      await expect(win.getByText('The last recorded days')).toBeVisible();
+      problems.push(...await axe(win, `${theme} · the digest after a gap`));
+    }
+    expect(problems, problems.join('\n')).toEqual([]);
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
 test('staff and team chats are left out by a rule or a mark, listed in Set aside, and a mark can be put back', async () => {
   const now = Date.now();
   const data = dataFolder({

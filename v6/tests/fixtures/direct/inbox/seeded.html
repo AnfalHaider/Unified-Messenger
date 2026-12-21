@@ -17,7 +17,7 @@
     var isUnread = g.u !== false;
     if (isUnread) unread++;
     records[id] = { __typename: 'XFBIGDirectViewerThread', id: id, thread_key: g.k, thread_title: g.n, last_activity_timestamp_ms: g.t, thread_subtype: '',
-      'client__is_unread': { __ref: resolver }, users: { __refs: [user] } };
+      '$r:client__is_unread': { __ref: resolver }, users: { __refs: [user] } };
     records[resolver] = { __resolverValue: isUnread };
     records[user] = { __typename: 'XDTUserDict', username: String(g.n || '').toLowerCase().replace(/[^a-z0-9]+/g, '_') };
     ids.push(id);
