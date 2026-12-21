@@ -244,6 +244,9 @@ A WhatsApp account therefore has three states after a start: **Reading now** (no
     - some read, some waiting: **"3 waiting now, 1 of 2 read"** and the same second line, the figure carrying "+" in the pill and tile as for any part count.
     All read: as built ("nobody waiting" / "N waiting"). The words reuse the lane's two-line label, so no width changes.
 
+17. **The Accounts location label takes the lane's words (Builder's question, 2026-12-21).** A location never claims more than the line does: partly read is "2 now, 1 of 2 read · 5 as of Tue 6:10 pm" on one line (the cells beside it already say which account is not read yet); nothing read stays "not read yet · 7 as of Tue 6:10 pm"; all read stays "5 now".
+18. **S1 at 1279 px and narrower: the date may go, the counts may not (accepted departure).** "1 reading · 3 not reading" whole at 1100; the freshness date is in the headline.
+
 ## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
 
 **N and the backoff.** N = 5 minutes, one constant, and a failure is declared when the episode has lasted *at least* N

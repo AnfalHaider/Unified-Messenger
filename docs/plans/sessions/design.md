@@ -4,6 +4,11 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Phase 1 sign-off on 1c8b3a2: not yet signed, three small items (signoff-1c8b3a2.md)
+
+- Rerendered every board (136 frames, 1440 and 1100, light and dark) and opened all 22 pictures. Passing: S1 (date drops at 1100, counts whole; accepted, ruling 18), S4, D5/ruling 12, D7, D8/ruling 13, D9, the lane words (ruling 16), the three help pages (line.md:96, accounts.md:42, lost-login.md:20).
+- Open: L1 (the lane label overflows its lane at four lines: name on the rule, count struck), A1 (account-detail.jpg shows "Choose an account", not an account), ruling 17 (the Accounts location label takes the lane words; today "2 now · 5 as of …" hides the unread one). Four pictures still to be taken. Docs only.
+
 ## 2026-12-21 — Lane words for a partly read location; help pass queued
 
 - Chief of Staff's question (charts.tsx:102 says "not read yet" only when none of a location's accounts is read): README ruling 16. Partial read, nobody waiting: "nobody waiting in 1 of 2 read" + "1 not read yet" (+ " · 5 as of Tue 6:10 pm" when an old snapshot exists); partial with waiting: "3 waiting now, 1 of 2 read"; all read as built. My lane verdict waits for Builder's second round.
