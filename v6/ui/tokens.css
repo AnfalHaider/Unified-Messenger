@@ -543,9 +543,19 @@ button:disabled { cursor: default; opacity: .55; }
 /* Design S1: the counts are what the owner acts on, so they are never the cut part. The date gives way first (ellipsis), and in a
    narrow window it goes altogether and the counts stand alone (the tooltip keeps the whole sentence). */
 .fresh-lead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
-.fresh-split { display: flex; min-width: 0; }
-.fresh-tail { flex-shrink: 0; }
-.tb-right .fresh:has(.fresh-tail) { flex-shrink: 0; }
+/* The date and the counts sit in a grid whose first track may shrink to nothing and whose second is as wide as the counts, so the
+   span's own minimum is the counts and no more. The span then shrinks like any other part of the bar, far faster than the location
+   pills (flex-shrink 8 against 1): the date gives way first, the counts never, and the bar never outgrows the window (Design T1). */
+.fresh-split { display: grid; grid-template-columns: minmax(0, 1fr) max-content; }
+.fresh-tail { white-space: nowrap; }
+.tb-right .fresh:has(.fresh-tail) { flex-shrink: 8; min-width: auto; overflow: visible; }
+/* The right-hand group is what gives, not the pills: it may shrink down to the counts plus the fixed buttons (its own minimum), never
+   below, so the window buttons stay on screen; only then do the location pills give. */
+.tb-right:has(.fresh-tail) { flex-shrink: 8; min-width: auto; }
+/* With four location pills, the Needs you badge and the counts, the bar's least width (everything but the date) is about 1350 px, so the
+   product name gives way below 1400 (the mark stays) rather than the pills clipping or a window button leaving the screen (Design T1). */
+@media (max-width: 1399px) { .tb-name { display: none; } }
+.fresh i { flex-shrink: 0; }
 @media (max-width: 1279px) { .fresh-lead { display: none; } }
 @media (max-width: 1279px) {
   .tb { gap: 8px; }
