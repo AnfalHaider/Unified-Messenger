@@ -4,6 +4,12 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20, Phase 1) - Design signed Phase 1 at fdac6c5 (61bb7e1); N1 deferred
+
+Design's ruling 21: the name yields between 1400 and 1520, as built. The 1440 picture set was already retaken in ca4ae7b (date and counts, the mark, no name), after QA's seeds merged; nothing to redo.
+
+**Deferred, not this round (Design's nit N1):** from 1280 to about 1365 with the date hidden, the status dot stays at the left of the freshness group, 90-230 px from the counts. At the next touch of that rule, either the dot moves with the counts or the group is as wide as what is shown (`.fresh` / `.fresh-split` in ui/tokens.css).
+
 ## 2026-12-21 (R20, Phase 1) - QA's seeds merged (um-qa-accept2, 4d21789); pictures retaken, four new
 
 Merged um-qa-accept2 (QA: the four help-picture seeds, a fortnight with a hole, the "Sat." literal fix, the heading wait, and a test for a real failed load) as 828251b. `npm run help:shots` passes both tests (5.5 min); all 22 pictures retaken and the four new ones taken: line-after-gap, accounts-states, reports-covers, digest-after-gap. I looked at all four, account-detail and the line. Two things found in them and fixed: "Fri 6:22 / am" broke with "am" alone on a line (the no-break space now holds the clock's am/pm as well: ui/when.ts), and the digest said "once some accounts has been read" (now "have"). The four new pictures are not yet referenced from any help page: that is Design's text to place (the pages, not the pictures, are what Design keeps true).
