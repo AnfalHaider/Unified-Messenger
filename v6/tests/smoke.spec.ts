@@ -1738,6 +1738,8 @@ test('help screenshots', async () => {
     await shot('add-account');
     await win.keyboard.press('Escape');
     await win.getByRole('button', { name: 'Figures' }).first().click();
+    // The page draws nothing until the account's data arrives from the main process: wait for its own heading, never the frame before it.
+    await expect(win.getByRole('button', { name: 'Reading record' })).toBeVisible();
     await shot('account-detail');
     await win.getByRole('button', { name: 'Reading record' }).click();
     await shot('lost-login');
