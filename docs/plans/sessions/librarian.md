@@ -4,6 +4,40 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (night, last) — R20 sign-off carries from 2549fd0 to b746ba3
+
+- Read `git diff 2549fd0 b746ba3` (the app, core and ui parts in full; 26 files, 442 insertions; the 56-file total is mostly pictures and QA's smoke
+  tests). Against the lessons:
+  - **Empty is not zero, the `isRealLoad` path:** `isRealLoad(failedSinceStart, documentProtocol)` is false when the load said it failed, when the
+    document is `chrome-error:`, and when the document cannot be asked (`null`). So a page that could not be shown is never counted as a good load, and a
+    real page whose protocol could not be read is not injected until the next load: it fails toward "not read", never toward "caught up". The unit test
+    names all five cases (`page-health.test.ts`). `did-fail-load` ignores code -3 (aborted) and subframes; the flag is cleared on `did-start-loading`
+    and the document is asked as well, so either event order is covered. A sign-in page now ends a page episode, so one cause is one alert.
+  - **Logs, counts only:** no new log line or field; `page-load-failed` still carries Chromium's code and the first 80 characters of its own
+    error name, not customer text.
+  - **Cuts with the helpers:** no new `slice` or cut on a customer's text. The lane's counts and dates now come from the whole list (`laneStats.asOf`,
+    `asOfWhen`, `opened`, `openedWhen`), the rows are the only part cut at 60.
+  - **A figure that could be wrong says what is missing:** a signed-out account carries no old figure (`asOfWaiting` is null for it); a partly read lane
+    says "3 waiting now, 1 of 2 read" and "not read yet" on its own line, never "nobody waiting"; "0 min" is "under 1 min" through one helper
+    (`watchedText`); `readersStopped` is told only after N minutes from the first failure, so three quick failures are a fact in ink, not an alarm. The
+    `cov.partly[0].minutes ?? 0` in the Today sentence cannot turn an unknown into "under 1 min": `report.ts:90-92` gives a `partly` day a number only.
+  - **D10 wording:** "Thursday was not recorded: the app did not run. Wednesday was recorded only in part." Days nobody watched and days watched in part
+    are said apart, and "Yesterday" says which of the two when it is the last day (`fortnight.days.at(-1)` is yesterday, `view-model.ts:1328`).
+  - **Dimming by ink:** every opacity that dimmed a row, token, owed row or not-recorded day is gone from the rules (`.row.asof`, `.row.opened`,
+    `.tok.asof`, `.asof-row td`, `.days7 .none`); the two ink steps already in the palette (`--ink-2`, `--ink-3`) carry it, no new colour and no
+    lateness colour. The only `opacity` left in `tokens.css` is the disabled button and the older phone mock, neither a state of data.
+  - **Breakpoints (my standing check):** the diff adds `max-width: 1519px` (hides the name) and a second `max-width: 1279px` rule (hides the date).
+    Design's `signoff-1c8b3a2.md:105` records both sides of each rendered (1279, 1280, 1519, 1520 among 10 widths, light and dark, 60 renders, 0
+    failures), and `37c513c` carries it.
+  - **Pictures:** I opened the four new ones (`line-after-gap`, `digest-after-gap`, `accounts-states`, `reports-covers`): invented names ("Sample Customer H",
+    "North branch", "DHA-2"), no real figure. The preview sample "Price for keratin treatment?" became "Do you have a slot on Friday?", which keeps the
+    business-not-salon rule. Applied; carried.
+- Not breaches, two nits for Builder at the next touch of the file: `tokens.css` keeps Design's hand-off paragraph ("Append to v6/ui/tokens.css … or fold
+  the declarations …") as a comment above the ink block, which now describes a step already done; and `settings.tsx` writes "After 5 minutes" as a literal
+  where the screens elsewhere read N from the page-health config (N is 5 in the product; only a test run changes it).
+- I did not run typecheck, node tests or smoke; 555 and 43/2/0 are QA's. Still to read when named: the merge tip's tests-only merge and three help-text edits.
+- Register updated on the R20 row.
+
 ## 2026-12-21 (night, later) — R4 sign-off carries from 2695d3c to the fix tip 24e9222
 
 - Read `git diff 2695d3c 24e9222` (three commits: QA's tests, the fixes for QA-R4-1/-3/-4/-5/-8 and N3, QA's three budget asserts restated). The app change is
