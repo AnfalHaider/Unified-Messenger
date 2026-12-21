@@ -129,7 +129,8 @@ test('accounts that need the owner are counted as not reading, and a mix says bo
   const out = accountRead(input({ signedOut: true }));
   const reading = accountRead(input());
   assert.equal(scopeFreshness([out, out], NOW).text, 'Oldest read Tue 6:10 pm · 2 not reading');
-  assert.equal(scopeFreshness([out, reading, reading], NOW).text, 'Oldest read Tue 6:10 pm · 2 reading now, 1 not reading');
+  assert.equal(scopeFreshness([out, reading, reading], NOW).text, 'Oldest Tue 6:10 pm · 2 reading · 1 not reading', 'the mix is the one form that drops "read" and "now", so it fits (Design S1)');
+  assert.ok(scopeFreshness([out, reading, reading], NOW).text.length < 50);
 });
 
 test('nothing read yet, and nothing to read, are each said and never "just now"', () => {
@@ -220,7 +221,7 @@ test('after N minutes not ready is a failure named for what is broken, in the wa
   const w = words({ notReadySince: NOW - 6 * MIN }, { notReady: { kind: 'store', unknown: 0, handedOver: 0 } });
   assert.equal(w.label, 'Reader stopped');
   assert.equal(w.warn, true);
-  assert.match(w.detail, /signed in but has been not ready for 6 minutes, so its customers are not being counted/);
+  assert.match(w.detail, /signed in but not ready for 6 minutes, so its customers are not being counted/);
   const d = words({ notReadySince: NOW - 6 * MIN }, { notReady: { kind: 'direction', unknown: 612, handedOver: 714 } });
   assert.match(d.detail, /has not said who wrote last in 612 of 714 chats for 6 minutes/);
 });
@@ -274,4 +275,26 @@ test('LC6: the not-ready clock starts after 60 s if the store says ready and nev
   assert.equal(wakeSettled(woke, woke + WAKE_MIN_MS, false), false, 'a minute on, still not ready: wait');
   assert.equal(wakeSettled(woke, woke + WAKE_MAX_MS - 1, false), false);
   assert.equal(wakeSettled(woke, woke + WAKE_MAX_MS, false), true, 'at the longest, the wait ends whatever the store says');
+});
+
+test('a page that cannot be read is a failure episode: "Not read yet, N min", then "Reader stopped", and it is never "reading now" (Design, ruling 7)', () => {
+  const words = (minutes: number) => {
+    const r = accountRead(input({ notReadySince: NOW - minutes * 60_000, notReadyKind: 'page' }));
+    return { r, w: readWords(r, { now: NOW, channel: 'Instagram', asleep: false, readEverySeconds: 60, failMinutes: 5, notReady: { kind: 'page', unknown: 0, handedOver: 0 } }) };
+  };
+  const early = words(3);
+  assert.equal(early.r.phase, 'not-ready');
+  assert.equal(early.w.label, 'Not read yet, 3 min');
+  assert.equal(early.w.ring, true);
+  assert.equal(early.w.warn, false);
+  assert.equal(early.r.unreadable, true);
+  const late = words(6);
+  assert.equal(late.w.label, 'Reader stopped');
+  assert.match(late.w.detail, /^Its page cannot be read, so its customers are not being counted\. This is not zero\./);
+  // The title bar counts it under "not reading", together with a reader that is simply starting.
+  const starting = accountRead(input({ capturedAt: null, beforeStart: null }));
+  assert.equal(scopeFreshness([early.r, starting], NOW).text, 'Oldest Tue 6:10 pm · 1 reading · 1 not reading');
+  // A store that is not ready yet is still "not ready", not "not read yet".
+  const store = accountRead(input({ notReadySince: NOW - 3 * 60_000, notReadyKind: 'store' }));
+  assert.equal(store.unreadable, false);
 });

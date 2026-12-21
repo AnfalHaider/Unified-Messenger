@@ -53,7 +53,7 @@ One lane per location. Each circle is a customer, placed by how long they have w
 
 ## The list: Longest wait first
 
-The same customers, longest wait first. The selected row shows its buttons:
+The same customers, longest wait first. When more are waiting than the list can draw, it shows the longest 60 and says so: "Showing the longest 60 of 396. Choose a location above to see all of its own." The headline, the buttons and each lane's count are of everyone waiting, not only of the 60. The selected row shows its buttons:
 
 - **Open chat** opens the conversation beside the line. So does double-clicking a row or pressing `Enter`.
 - **Handled** takes the customer off the line when you answered them another way, by phone or in person. They come back if they write again.

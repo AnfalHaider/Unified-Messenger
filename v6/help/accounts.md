@@ -13,7 +13,7 @@ One row per location, one column per channel. Each account shows its state:
 - **First figures, loading**: this account has been read, but WhatsApp is still building its chats on this PC, so the count is partial and will go up. It is shown with a **+** until the store has settled.
 - **Not ready, 3 min**: the page is signed in, but WhatsApp has not built its chats on this PC yet. That usually takes one to two minutes after the app starts. The app asks again at every read, once a minute at the default; after 5 minutes it counts as a failure and **Reader stopped** appears, with an alert in Needs you.
 - **Reader stopped**: the page has been signed in but not ready for five minutes, so its customers are not being counted. Press **Open page** to see what it shows.
-- **Not read yet, 3 min**: the page has loaded, and the app has not had a read from it yet. It reads again at every read, once a minute at the default. After 5 minutes without one this counts as a failure, you are told, and the state reads **Reader stopped**: its page loaded but has not been read, so its customers are not being counted.
+- **Not read yet, 3 min**: the page has loaded, and the app has not had a read from it yet. The app asks again at every read, once a minute at the default. After 5 minutes without one this counts as a failure, you are told, and the state reads **Reader stopped**: its page loaded but has not been read, so its customers are not being counted.
 - **Page did not load, 3 min**: this PC could not reach the page. Is it online? The app tries again after 15 seconds, a minute, then every five minutes; after 5 minutes it counts as a failure and the state reads **Page did not load, 6 min**, with an alert.
 - **Read stopped at 1,000 chats**: shown under a WhatsApp account's count when its last read took in only as
   many chats as the limit allows and its inbox holds more. The oldest conversations past that number are not
@@ -21,7 +21,7 @@ One row per location, one column per channel. Each account shows its state:
   **Reading**. Raise **Chats each WhatsApp read takes in** under Settings › Look and reading.
 - **Asleep**: the page is closed to save memory; it wakes when you open it.
 - **Sign in needed**: the page is asking for a login, so its customers are not being counted. Press **Sign in**. A signed-out account is reported before a page that is not ready, and that before a reader that failed, so the one cause you can fix first is the one you see.
-- **Reader not working**: the channel's page changed and the app cannot read it. See [Channel readers](help:reader).
+- **Not read yet, 3 min** and **Reader stopped** also cover a page the app cannot read at all (the page is empty or is not the one it expects). The app asks again at every read; after 5 minutes it says **Reader stopped** and tells you. Such an account is counted under "not reading", never under "reading now". See [Channel readers](help:reader).
 - **Not counted**: a personal account. Its page stays open but nobody on it is counted.
 - **Open, no figures**: a channel the app cannot read yet, such as Google or Messenger.
 

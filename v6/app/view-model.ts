@@ -172,6 +172,8 @@ export interface QueueRow {
  */
 export interface ReadView extends ReadWords {
   phase: ReadPhase;
+  /** The page cannot be read: a failure episode, counted as "not reading" (Design, ruling 7). */
+  unreadable: boolean;
   current: boolean;
   lastRead: number | null;
   partial: boolean;
@@ -192,7 +194,7 @@ export interface ReadFacts {
   notReadySince: number | null;
   failAfterMs: number;
   /** Why `notReadySince` is set: the store has not built its chats, or it has not said who wrote last (core/read-state.ts). */
-  notReadyKind: 'store' | 'direction' | null;
+  notReadyKind: 'store' | 'direction' | 'page' | null;
   loading: 'store-filling' | 'saved-list' | null;
 }
 
@@ -241,6 +243,12 @@ export interface LineView {
   caught: { title: string; note: string } | null;
   /** "WhatsApp" etc.: the channels on first figures here, for "WhatsApp still loading". */
   loading: string[];
+  /** Who is waiting on each channel, of the whole counted queue here, never of the rows drawn (screens compute no figures). */
+  channelCounts: { channel: string; name: string; count: number }[];
+  /** Per location, of the whole counted queue: how many wait, how many are late, how many accounts and how many of them have a read from this run. */
+  laneStats: Record<string, { total: number; late: number; accounts: number; current: number; channels: { channel: string; name: string; count: number }[] }>;
+  /** When this PC last read any account here ("Tue 6:10 pm"), or empty when it never has. For the sentence before a first read. */
+  lastReadWhen: string;
 }
 
 const ROW_LIMIT = 60;
@@ -500,7 +508,7 @@ export function readViews(config: Config, snapshots: Snapshots, ctx: Pick<Contex
     const input: AccountReadInput = {
       now: ctx.now, startedAt: f?.startedAt ?? 0, capturedAt: snap?.capturedAt ?? null, beforeStart: f?.beforeStart ?? null,
       firstReadAt: f ? f.firstReadAt : (snap?.capturedAt ?? null), signedOut: ctx.signedOut.has(a.id),
-      page: f?.page ?? OK_PAGE, notReadySince: f?.notReadySince ?? null, failAfterMs: f?.failAfterMs ?? FAIL_MINUTES * 60_000,
+      page: f?.page ?? OK_PAGE, notReadySince: f?.notReadySince ?? null, notReadyKind: f?.notReadyKind ?? null, failAfterMs: f?.failAfterMs ?? FAIL_MINUTES * 60_000,
       // "Behind" is ten minutes without a read; an owner who set a slower read than five minutes is not "behind" between reads.
       behindMs: Math.max(BEHIND_MINUTES * 60_000, 2 * config.settings.readEverySeconds * 1000),
     };
@@ -515,7 +523,7 @@ export function readViews(config: Config, snapshots: Snapshots, ctx: Pick<Contex
       notReady: f?.notReadyKind ? { kind: f.notReadyKind, unknown, handedOver } : null,
     });
     out[a.id] = {
-      ...words, phase: r.phase, current: r.current, lastRead: r.lastRead, partial: loading !== null, handedOver, unknown,
+      ...words, phase: r.phase, unreadable: r.unreadable, current: r.current, lastRead: r.lastRead, partial: loading !== null, handedOver, unknown,
       // A working reader that was not told who wrote last in some chats says how many are not counted (never a state).
       note: (r.phase === 'current' || r.phase === 'behind') && !f?.notReadyKind ? directionNote(unknown, handedOver, channel) : null,
     };
@@ -579,7 +587,37 @@ function lineView(scopeName: string, ids: string[], reads: Record<string, ReadVi
     asOfWhen: (() => { const when = [...new Set(asOf.map((q) => (q.asOf ?? '').replace(/^As of /, '')))]; return when.length === 1 ? when[0] : when.length ? 'earlier reads' : ''; })(),
     cut: total > ROW_LIMIT ? `Showing the longest ${ROW_LIMIT} of ${total.toLocaleString('en-GB')}.${scopeName === 'All' ? ' Choose a location above to see all of its own.' : ''}` : null,
     asOfRows: asOf.slice(0, ROW_LIMIT), asOfTotal: asOf.length, openedRows: opened.slice(0, ROW_LIMIT), openedTotal: opened.length, accounts, current, reading, fresh, title, caught, loading,
+    channelCounts: channelCountsOf(counted),
+    laneStats: laneStatsOf(counted, ids, reads, config),
+    lastReadWhen: readAt,
   };
+}
+
+/** Who waits on each channel, of a whole queue. */
+function channelCountsOf(rows: QueueRow[]): LineView['channelCounts'] {
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(r.channel, (counts.get(r.channel) ?? 0) + 1);
+  return [...counts].map(([channel, count]) => ({ channel, name: CHANNELS[channel as keyof typeof CHANNELS]?.name ?? channel, count })).sort((a, b) => b.count - a.count);
+}
+
+/** Each location's own totals, from the whole counted queue and from which of its accounts were read on this run. */
+function laneStatsOf(rows: QueueRow[], ids: string[], reads: Record<string, ReadView>, config: Config): LineView['laneStats'] {
+  const out: LineView['laneStats'] = {};
+  const at = (location: string) => (out[location] ??= { total: 0, late: 0, accounts: 0, current: 0, channels: [] });
+  for (const id of ids) {
+    const a = config.accounts.find((x) => x.id === id);
+    if (!a || !reads[id]) continue;
+    const s = at(a.location || 'No location');
+    s.accounts += 1;
+    if (reads[id].current) s.current += 1;
+  }
+  for (const [location, s] of Object.entries(out)) {
+    const here = rows.filter((r) => (r.location || 'No location') === location);
+    s.total = here.length;
+    s.late = here.filter((r) => r.tone === 'late').length;
+    s.channels = channelCountsOf(here);
+  }
+  return out;
 }
 
 export function buildUiState(config: Config, snapshots: Snapshots, times: ResponseTimes, overrides: Overrides, ctx: Context): UiState {
@@ -667,9 +705,9 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
         : { label: 'Caught up', value: String(caughtUp), unit: '%', note: 'Of the chats active today, those with an answer', tone: caughtUp >= 90 ? 'ok' : caughtUp >= 80 ? 'due' : 'late' },
       // Measured replies against the target — never a zero standing in for "nothing measured yet".
       { label: 'Answered on time', value: stats.hasData ? String(stats.slaPercent) : '—', unit: '%',
-        note: stats.hasData ? `${stats.sampleCount} replies measured, target 90%` : 'No replies measured yet',
+        note: stats.hasData ? `${stats.sampleCount} replies measured, target 90%` : 'No reply measured today',
         tone: !stats.hasData ? 'neutral' : stats.slaPercent >= 90 ? 'ok' : stats.slaPercent >= 80 ? 'due' : 'late' },
-      { label: 'First reply', value: stats.hasData ? stats.medianMinutes.toFixed(0) : '—', unit: 'min median', note: stats.hasData ? `${stats.sampleCount} replies measured` : 'No replies measured yet', tone: !stats.hasData ? 'neutral' : stats.medianMinutes <= config.settings.slaMinutes ? 'ok' : 'late' },
+      { label: 'First reply', value: stats.hasData ? stats.medianMinutes.toFixed(0) : '—', unit: 'min median', note: stats.hasData ? `${stats.sampleCount} replies measured` : 'No reply measured today', tone: !stats.hasData ? 'neutral' : stats.medianMinutes <= config.settings.slaMinutes ? 'ok' : 'late' },
     ],
     split,
     queue: all.rows,
@@ -923,9 +961,9 @@ function detailFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
     capturedAt: snap?.capturedAt ?? null,
     read,
     // A read this run keeps the plain "Updated …"; one that is not current says whose figures these are instead.
-    freshness: asOfAt !== null ? { text: `${read!.label}. ${read!.asOf}`, isStale: true, hasData: true } : readFresh,
+    freshness: asOfAt !== null ? { text: `${read!.label} · ${read!.asOf!.replace(/^As of/, 'as of')}`, isStale: true, hasData: true } : readFresh,
     figures: reads ? [
-      { label: 'Waiting now', value: `${queue.length}${asOfAt === null ? plus : ''}`, unit: asOfAt !== null ? read!.asOf!.toLowerCase() : plus ? 'so far' : queue.length === 1 ? 'customer' : 'customers', note: asOfAt !== null ? 'Not counted until this account has been read' : pastTarget ? `${pastTarget} past the ${target}-minute target` : 'None past target', tone: asOfAt !== null ? 'neutral' : pastTarget ? 'late' : queue.length ? 'due' : 'ok' },
+      { label: 'Waiting now', value: `${queue.length}${asOfAt === null ? plus : ''}`, unit: asOfAt !== null ? read!.asOf!.replace(/^As of/, 'as of') : plus ? 'so far' : queue.length === 1 ? 'customer' : 'customers', note: asOfAt !== null ? 'Not counted until this account has been read' : pastTarget ? `${pastTarget} past the ${target}-minute target` : 'None past target', tone: asOfAt !== null ? 'neutral' : pastTarget ? 'late' : queue.length ? 'due' : 'ok' },
       { label: 'First reply', value: stats.hasData ? stats.medianMinutes.toFixed(0) : '—', unit: 'min median', note: stats.hasData ? `${stats.sampleCount} replies measured` : 'No replies measured yet', tone: !stats.hasData ? 'neutral' : stats.medianMinutes <= target ? 'ok' : 'late' },
       { label: 'Within target', value: stats.hasData ? String(stats.slaPercent) : '—', unit: '%', note: `Target is ${target} minutes`, tone: !stats.hasData ? 'neutral' : stats.slaPercent >= 90 ? 'ok' : stats.slaPercent >= 80 ? 'due' : 'late' },
       // A read that stopped at the limit says what the inbox held ("1,000 of 1,412"), or "at least" when the fallback
@@ -1054,6 +1092,15 @@ function gapSentence(cov: Report['coverage'], span: number, fullDay: (k: string)
     .filter(Boolean).join(', ').replace(', and ', ', and ') + `, so this is not the whole ${whole}.`;
 }
 
+/** What a tile may say about how its replies were timed (Design, ruling 10): never "in opening hours" of a reply that was not. */
+export function replyNote(replies: number, before64: number): string {
+  const n = `${replies} repl${replies === 1 ? 'y' : 'ies'}`;
+  const old = Math.min(replies, before64);
+  if (old === 0) return `${n} measured in opening hours`;
+  if (old >= replies) return `${n} measured before 6.4`;
+  return `${n}, ${old} of them measured before 6.4`;
+}
+
 function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: number, calls: CallRow[], words: CoverageWords): ReportRange {
   const unanswered = calls.filter((c) => c.returnedAt === null).length;
   const label = RANGE_LABELS[key];
@@ -1068,7 +1115,7 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
   // The sentence beside a comparison arrow says what was compared (Design, 2026-12-20): figures are per recorded day.
   const basis = hadBefore && span > 1 ? `, ${plainCount(cov.recorded.length, 'recorded day')} each` : '';
   const notComparable = !cov.comparable && report.hasData
-    ? (span === 1 ? 'Today so far, not compared with yesterday' : `Not comparable with ${before}: recorded ${cov.previousRecorded} of ${span} days`) : null;
+    ? (span === 1 ? 'Today so far, not compared with yesterday' : `Not comparable with ${before}: it recorded ${cov.previousRecorded} of ${span} days, ${key === 'week' ? 'this week' : 'this month'} ${cov.recorded.length}.`) : null;
   const partsOfDay = cov.partly.map((d) => `${dayWord(d.day)}${d.minutes === null ? '' : ` ${d.minutes} min`}`);
   const coverageLead = !report.hasData ? null : span === 1
     ? (cov.recorded.length ? 'Today is recorded' : cov.partly.length ? `Today so far: ${cov.partly[0].minutes ?? 0} min of opening hours watched` : 'Today is not recorded yet')
@@ -1101,14 +1148,15 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
     : span > 1 && cov.recorded.length === 0 ? `${label}: no day was recorded in full`
     : t.onTimePercent !== null ? `${label}: ${t.onTimePercent}% answered on time`
       : `${label}: ${t.customersWrote} customer${t.customersWrote === 1 ? '' : 's'} wrote, no replies measured yet`;
+  const onTimeChange = hadBefore ? change(t.onTimePercent, p.onTimePercent, 'points', 'up on the period before', 'down on the period before') : null;
   const summary = !report.hasData ? 'Figures appear here as the app reads each account.'
     : [
       partial && cov.recorded.length ? `Of the ${cov.recorded.length} recorded day${cov.recorded.length === 1 ? '' : 's'}${t.onTimePercent === null ? '' : `, ${t.onTimePercent}% of first replies were within target`}.` : '',
       partial ? gapSentence(cov, span, fullDay) : '',
       t.medianMinutes !== null ? `Median first reply ${Math.round(t.medianMinutes)} minutes across ${t.replies} repl${t.replies === 1 ? 'y' : 'ies'}.` : '',
       lowest ? `Lowest: ${lowest.name} at ${lowest.onTimePercent}%.` : '',
-      hadBefore ? change(t.onTimePercent, p.onTimePercent, 'points', 'up on the period before', 'down on the period before') + basis + '.' : '',
-    ].filter((s) => s && s !== 'null.').join(' ');
+      onTimeChange ? `${onTimeChange}${basis}.` : '',
+    ].filter(Boolean).join(' ');
 
   const onTimeTone: Tone = t.onTimePercent === null ? 'neutral' : t.onTimePercent >= 90 ? 'ok' : t.onTimePercent >= 80 ? 'due' : 'late';
   const facts: Figure[] = [
@@ -1116,7 +1164,7 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
       note: (hadBefore && change(t.onTimePercent, p.onTimePercent, 'points', 'up', 'down') && `${change(t.onTimePercent, p.onTimePercent, 'points', 'up', 'down')}${basis}`) || (partial && cov.recorded.length ? `of the ${cov.recorded.length} recorded day${cov.recorded.length === 1 ? '' : 's'}` : span === 1 && t.onTimePercent === null ? 'None yet' : `Within the ${target}-minute target`) },
     { label: 'Median first reply', value: t.medianMinutes === null ? '—' : String(Math.round(t.medianMinutes)), unit: 'min',
       tone: t.medianMinutes === null ? 'neutral' : t.medianMinutes <= target ? 'ok' : 'late',
-      note: t.replies ? `${t.replies} repl${t.replies === 1 ? 'y' : 'ies'} measured${partial && span <= 7 ? ' in opening hours' : ''}` : span === 1 ? 'None yet' : 'No replies measured yet' },
+      note: t.replies ? replyNote(t.replies, span === 1 ? 0 : cov.measuredBefore64.reduce((n, d) => n + d.replies, 0)) : span === 1 ? 'None yet' : 'No replies measured yet' },
     { label: 'Customers who wrote', value: t.customersWrote.toLocaleString('en-GB'), unit: '', tone: 'neutral',
       note: (hadBefore && change(t.customersWrote, p.customersWrote, 'percent', 'more', 'fewer') && `${change(t.customersWrote, p.customersWrote, 'percent', 'more', 'fewer')}${basis}`) || notComparable || 'Each counted once a day',
       trend: span > 1 ? report.days.map((d) => d.customersWrote) : undefined },

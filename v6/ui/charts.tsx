@@ -45,18 +45,21 @@ const channelTitle = (c: { count: number; name: string }) => `${c.count} waiting
  * over an hour is counted in one chip at the end of the lane instead of a pile of tokens whose positions say
  * nothing: past an hour the exact minute has stopped mattering, and the pile hid how many there were.
  */
-export function TheLine({ rows, asOfRows = [], openedRows = [], locations, target, selected, onSelect, onOpen }: {
+export function TheLine({ rows, asOfRows = [], openedRows = [], locations, target, selected, onSelect, onOpen, laneStats, channelCounts }: {
   rows: QueueRow[]; locations: string[]; target: number; selected?: string | null;
   /** Readings this run has not replaced: drawn as dashed ink rings, never coloured, and not counted in a lane's note. */
   asOfRows?: QueueRow[];
   /** Instagram threads opened on the phone since they were last seen waiting: dotted rings in the right-hand gutter, no wait, no colour. */
   openedRows?: QueueRow[];
+  /** Totals of the whole queue, from the view model: the rows here are only the longest 60, so a lane never counts them. */
+  laneStats?: Record<string, { total: number; late: number; accounts: number; current: number; channels: { channel: string; name: string; count: number }[] }>;
+  channelCounts?: { channel: string; name: string; count: number }[];
   onSelect?: (row: QueueRow) => void;
   /** Clicking a token, or the "over an hour" chip, goes to that conversation. */
   onOpen?: (row: QueueRow) => void;
 }) {
   const ticks = [0, 5, 10, 15, 20, 30, 40, 50, 60];
-  const channels = byChannel(rows);
+  const channels = channelCounts ?? byChannel(rows);
   return (
     <section className="line" aria-label="The line">
       <div className="line-top"><strong>The line</strong><span>minutes waited, counted in opening hours only</span>
@@ -90,11 +93,15 @@ export function TheLine({ rows, asOfRows = [], openedRows = [], locations, targe
           const beforeAll = asOfRows.filter((r) => (r.location || 'No location') === location).length;
           const beforeWhen = beforeAll ? [...new Set(asOfRows.filter((r) => (r.location || 'No location') === location).map((r) => (r.asOf ?? '').replace(/^As of /, '')))] : [];
           const notKnown = openedRows.filter((r) => (r.location || 'No location') === location);
-          const unread = beforeAll > 0 && here.length === 0;
+          const st = laneStats?.[location];
+          const total = st ? st.total : here.length;
+          const lateAll = st ? st.late : late;
+          // Not read yet is the location's own answer: none of its accounts has a read from this run. Never "nobody waiting".
+          const unread = st ? st.accounts > 0 && st.current === 0 : beforeAll > 0 && here.length === 0;
           const asOfSaid = beforeAll ? `${beforeAll} as of ${beforeWhen.length === 1 ? beforeWhen[0] : 'earlier reads'}` : '';
-          const hereSaid = here.length ? `${here.length} waiting${asOfRows.length ? ' now' : ''}${late ? `, ${late} late` : ''}` : unread ? 'not read yet' : asOfRows.length ? 'nobody waiting now' : 'nobody waiting';
+          const hereSaid = unread ? 'not read yet' : total ? `${total} waiting${asOfRows.length ? ' now' : ''}${lateAll ? `, ${lateAll} late` : ''}` : asOfRows.length ? 'nobody waiting now' : 'nobody waiting';
           return (
-            <Lane key={location} label={location} target={target} channels={byChannel(here)}
+            <Lane key={location} label={location} target={target} channels={st ? st.channels : byChannel(here)}
               note={[hereSaid, asOfSaid, notKnown.length ? `${notKnown.length} not known` : ''].filter(Boolean).join(' · ')}>
               {shown.map((r) => {
                 const x = trackX(r.waited);
@@ -242,6 +249,10 @@ export function LineChart({ series, labels, min = 0, max = 100, ticks, unit = ''
           {states.map((d, i) => d.state !== 'recorded' && (
             <rect key={i} x={x(i) - (x(1) - x(0)) / 2} y={pt} width={x(1) - x(0)} height={height - pt - pb} fill={d.state === 'partly' ? 'url(#hatch)' : 'var(--ink)'} fillOpacity={d.state === 'partly' ? 1 : 0.05}><title>{d.label}</title></rect>
           ))}
+          {/* The words, not only a tooltip: a tooltip reaches no keyboard and no screenshot. Only where the column is wide enough. */}
+          {x(1) - x(0) >= 64 && states.map((d, i) => d.state !== 'recorded' && (
+            <text key={`w${i}`} x={x(i)} y={pt + 12} textAnchor="middle" fontSize={10} fill="var(--ink-3)">{d.state === 'partly' ? 'Partly recorded' : 'Not recorded'}</text>
+          ))}
         </g>
       )}
       {ticks.map((t) => (
@@ -274,7 +285,7 @@ export function LineChart({ series, labels, min = 0, max = 100, ticks, unit = ''
           </g>
         );
       })}
-      {labels.map((l, i) => l && <text key={i} x={x(i)} y={height - 8} textAnchor="middle" fontSize={11} fill="var(--ink-3)">{l}</text>)}
+      {labels.map((l, i) => l && <text key={i} x={x(i)} y={height - 8} textAnchor="middle" fontSize={11} fill="var(--ink-3)">{l}{states?.[i]?.state === 'partly' ? '*' : ''}</text>)}
     </svg>
   );
 }

@@ -286,7 +286,7 @@ const STARTED_AT = Date.now();
 const beforeStart: Record<string, number> = Object.fromEntries(Object.entries(snapshots).map(([id, s]) => [id, s.capturedAt]));
 const firstReadAt: Record<string, number> = {};
 /** Since when an account has been signed in but not ready, and why: the store has not built its chats, or it has not said who wrote last. */
-const notReadySince: Record<string, { at: number; kind: 'store' | 'direction' }> = {};
+const notReadySince: Record<string, { at: number; kind: 'store' | 'direction' | 'page' }> = {};
 /** Per WhatsApp account: whether the last read came from the store and whether the store has stopped growing (first figures). */
 const loadStates = new Map<string, LoadState>();
 /**
@@ -650,6 +650,8 @@ async function readAccount(a: Account, reason: string) {
       log({ event: 'reader-not-ready', account: a.id, channel: a.channel, reason, stage: stage ?? null });
       return;
     }
+    // A page that cannot be read starts the same clock as one that is not ready: "Not read yet", then, after N minutes, a failure.
+    if (wakeSettled(wokeAt, now, false)) notReadySince[a.id] = { at: notReadySince[a.id]?.at ?? now, kind: notReadySince[a.id]?.kind ?? 'page' };
     recordHealth(a.channel, false, skipped ? 'scan returned nothing usable' : 'scan returned nothing');
     remember(a, 'empty', { stage: stage ?? null });
     log({ event: 'read-empty', account: a.id, channel: a.channel, reason, ...state, skipped, stage: stage ?? null, before: lastRead[a.id] ?? null });

@@ -26,8 +26,9 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
   const readOf = (id: string) => state.accountReads[id];
   // What each counted account's reader is doing, in the words the cells use: read on this run, working on it, or stopped.
   const read = counted.filter((a) => readOf(a.id)?.current && !readOf(a.id)?.ring && !readOf(a.id)?.warn && !brokenReader(a.channel)).length;
-  const readingNow = counted.filter((a) => readOf(a.id) && !readOf(a.id).current && !readOf(a.id).warn).length;
-  const stopped = counted.filter((a) => readOf(a.id)?.warn || (readOf(a.id)?.current && brokenReader(a.channel))).length;
+  // A page that cannot be read is never "reading now": it is a failure episode, counted as not reading (Design, ruling 7).
+  const readingNow = counted.filter((a) => readOf(a.id) && !readOf(a.id).current && !readOf(a.id).warn && !readOf(a.id).unreadable).length;
+  const stopped = counted.filter((a) => readOf(a.id)?.warn || readOf(a.id)?.unreadable || (readOf(a.id)?.current && brokenReader(a.channel))).length;
   const firstFigures = counted.filter((a) => readOf(a.id)?.current && readOf(a.id)?.ring).length;
   const signIn = state.accounts.filter((a) => a.signedOut).length;
   const noReader = state.accounts.filter((a) => !a.reads && !a.signedOut).length;
@@ -38,7 +39,7 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
       <Headline title="Accounts" actions={<><Btn icon="refresh" onClick={() => bridge.readNow()}>Read all now</Btn><Btn icon="users" kind="primary" onClick={() => nav.open('add-account')}>Add an account</Btn></>}>
         {plural(state.accounts.length, 'account')} at {plural(locations.length, 'location')}. <b>{read} read just now</b>
         {readingNow > 0 && <>, <b>{readingNow} reading now</b></>}{firstFigures > 0 && <>, {firstFigures} on first figures</>}
-        {signIn > 0 && <>, <b className="late">{signIn} need signing in</b></>}{stopped > 0 && <>, <b className="late">{stopped} not being read</b></>}{noReader > 0 && <>, {noReader} with no reader yet</>}{personal > 0 && <>, {personal} not counted</>}.
+        {signIn > 0 && <>, <b className="late">{signIn} {signIn === 1 ? 'needs' : 'need'} signing in</b></>}{stopped > 0 && <>, <b className="late">{stopped} not reading</b></>}{noReader > 0 && <>, {noReader} with no reader yet</>}{personal > 0 && <>, {personal} not counted</>}.
       </Headline>
       <div className="board-grid" style={{ gridTemplateColumns: `170px repeat(${columns.length}, minmax(0, 1fr))` }}>
         <div className="bg-h" />
@@ -69,9 +70,12 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
                     const personal = a.reads && !a.counted;
                     const hasFigure = a.reads && a.counted && !a.signedOut && !!r;
                     const kind = a.signedOut || r?.warn ? 'warn' : !a.reads || !a.counted ? 'off' : '';
-                    const ring = hasFigure && r.ring && !broken;
+                    // An account whose page cannot be read says so in the failure words ("Not read yet, 3 min", then "Reader stopped"), never "Reading now".
+                    const unreadable = !!r?.unreadable && !a.signedOut && !personal;
+                    const ring = (hasFigure || unreadable) && r.ring && (!broken || unreadable);
                     const [dot, label] = a.signedOut ? ['var(--m-due)', 'Sign in needed']
-                      : broken && !personal ? ['var(--m-late)', 'Reader not working']
+                      : unreadable ? [r.warn ? 'var(--m-late)' : 'var(--m-due)', r.label]
+                      : broken && !personal ? ['var(--m-late)', 'Reader stopped']
                         : personal ? ['var(--line-2)', 'Not counted']
                           : !a.reads ? ['var(--line-2)', 'Open, no figures']
                             : a.asleep ? ['var(--m-ok)', 'Asleep']
@@ -82,7 +86,8 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
                         {inCell.length > 1 && <b style={{ fontWeight: 600, fontSize: 13 }}>{a.name}</b>}
                         {a.signedOut ? <p>The page is asking for a login, so its customers are not being counted.</p>
                           : personal ? <p>A personal account: its page stays open, and nobody on it is counted.</p>
-                          : broken ? <p>Its page cannot be read right now, so its customers are not being counted. This is not zero.</p>
+                          : unreadable ? <p>{r.detail}</p>
+                          : broken ? <p>Its page cannot be read, so its customers are not being counted. This is not zero.</p>
                           : !a.reads ? <p>This channel has no reader yet, so it shows no figures rather than zeroes.</p>
                             : (
                               <>

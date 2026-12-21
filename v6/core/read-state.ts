@@ -40,6 +40,8 @@ export interface AccountReadInput {
   page: PageStatus;
   /** Since when a signed-in page has been not ready (or has not said who wrote last), or null when it has not. */
   notReadySince: number | null;
+  /** Why: the store has not built its chats, it has not said who wrote last, or the page cannot be read at all (Design, ruling 7). */
+  notReadyKind?: 'store' | 'direction' | 'page' | null;
   /** N, from core/page-health.ts (shortened only by the test knob). */
   failAfterMs: number;
   /** Behind means no read for longer than this. Default ten minutes; a slow setting (a read every ten minutes) widens it. */
@@ -60,20 +62,22 @@ export interface AccountRead {
   pageKind: 'load' | 'crash' | 'integrity' | null;
   /** The page has loaded, and the app has not had a read from it yet. "Page did not load" is true only while it has not loaded. */
   pageLoaded: boolean;
+  /** The page cannot be read: a failure episode in its own words, counted under "not reading" (Design, ruling 7). */
+  unreadable: boolean;
 }
 
 /** Whether a state is a failure (the owner is told) as opposed to the app still working on it. */
 export const needsOwner = (r: Pick<AccountRead, 'phase'>) => r.phase === 'signed-out' || r.phase === 'page-failed' || r.phase === 'reader-stopped';
 
 export function accountRead(i: AccountReadInput): AccountRead {
-  const base = { lastRead: i.capturedAt, beforeThat: null as number | null, minutes: 0, pageKind: null as AccountRead['pageKind'], pageLoaded: false };
+  const base = { lastRead: i.capturedAt, beforeThat: null as number | null, minutes: 0, pageKind: null as AccountRead['pageKind'], pageLoaded: false, unreadable: false };
   const readThisRun = i.capturedAt !== null && i.capturedAt >= i.startedAt;
   if (i.signedOut) return { ...base, phase: 'signed-out', current: false };
   if (i.page.state === 'failed') return { ...base, phase: 'page-failed', current: false, minutes: i.page.minutes, pageKind: i.page.kind, pageLoaded: i.page.loaded };
   if (i.page.state === 'counting') return { ...base, phase: 'page-counting', current: false, minutes: i.page.minutes, pageKind: i.page.kind, pageLoaded: i.page.loaded };
   if (i.notReadySince !== null) {
     const elapsed = i.now - i.notReadySince;
-    return { ...base, phase: elapsed >= i.failAfterMs ? 'reader-stopped' : 'not-ready', current: false, minutes: Math.floor(elapsed / 60_000) };
+    return { ...base, phase: elapsed >= i.failAfterMs ? 'reader-stopped' : 'not-ready', current: false, minutes: Math.floor(elapsed / 60_000), unreadable: i.notReadyKind === 'page' };
   }
   if (!readThisRun) return { ...base, phase: 'reading-now', current: false };
   const behind = i.now - (i.capturedAt as number) > (i.behindMs ?? BEHIND_MINUTES * 60_000);
@@ -162,7 +166,7 @@ export interface ScopeFreshness {
  * newest (one dead account sat under a green "Updated just now"). "Read 20 s ago" returns only once every account in
  * scope is current. Accounts that need the owner (signed out, a failure) are counted as not reading.
  */
-export function scopeFreshness(reads: Pick<AccountRead, 'phase' | 'current' | 'lastRead'>[], now: number): ScopeFreshness {
+export function scopeFreshness(reads: (Pick<AccountRead, 'phase' | 'current' | 'lastRead'> & { unreadable?: boolean })[], now: number): ScopeFreshness {
   const total = reads.length;
   const current = reads.filter((r) => r.current).length;
   const captures = reads.map((r) => r.lastRead).filter((t): t is number => t !== null);
@@ -170,12 +174,16 @@ export function scopeFreshness(reads: Pick<AccountRead, 'phase' | 'current' | 'l
   if (total === 0) return { text: 'Nothing is being read', allCurrent: false, current: 0, total: 0, oldest: null };
   if (current === total) return { text: `Read ${agoText(oldest as number, now)}`, allCurrent: true, current, total, oldest };
   const pending = total - current;
-  const notReading = reads.filter((r) => !r.current && (needsOwner(r) || r.phase === 'behind')).length;
+  const notReading = reads.filter((r) => !r.current && (needsOwner(r) || r.phase === 'behind' || r.unreadable)).length;
   const readingNow = pending - notReading;
   // "3 reading now", "2 not reading", or both when the accounts differ: never one word for accounts in different states.
-  const tail = [readingNow ? `${readingNow} reading now` : '', notReading ? `${notReading} not reading` : ''].filter(Boolean).join(', ');
+  // Design S1: one clause says "reading now" or "not reading"; a mix is the one form that must fit beside three location buttons
+  // without cutting the owner-needs count, so it drops "read" and "now": "Oldest Tue 6:10 pm · 3 reading · 1 not reading".
+  const mix = readingNow > 0 && notReading > 0;
+  const tail = mix ? `${readingNow} reading · ${notReading} not reading`
+    : readingNow ? `${readingNow} reading now` : `${notReading} not reading`;
   return {
-    text: oldest === null ? `Nothing read yet · ${tail}` : `Oldest read ${whenText(oldest, now)} · ${tail}`,
+    text: oldest === null ? `Nothing read yet · ${tail}` : `${mix ? 'Oldest' : 'Oldest read'} ${whenText(oldest, now)} · ${tail}`,
     allCurrent: false, current, total, oldest,
   };
 }
@@ -205,7 +213,7 @@ export interface ReadWordsOptions {
   /** N, in minutes, for "after N minutes this counts as a failure". */
   failMinutes: number;
   /** Why the reader is not ready, with the counts, when it is. */
-  notReady?: { kind: 'store' | 'direction'; unknown: number; handedOver: number } | null;
+  notReady?: { kind: 'store' | 'direction' | 'page'; unknown: number; handedOver: number } | null;
   /** First figures: a read that landed but may be partial. 'saved-list' lasts however long the fallback is used. */
   loading?: 'store-filling' | 'saved-list' | null;
 }
@@ -240,6 +248,9 @@ export function readWords(r: AccountRead, o: ReadWordsOptions): ReadWords {
         ? out(`Page stopped, ${minutesText(r.minutes)}`, `The page stopped running for ${r.minutes} minutes, so its customers are not being counted. The app keeps trying every ${N} minutes. ${last}`.trim(), false, true)
         : out(`Page did not load, ${minutesText(r.minutes)}`, `This PC could not reach ${o.channel} for ${r.minutes} minutes, so its customers are not being counted. The app keeps trying every ${N} minutes. ${last}`.trim(), false, true);
     case 'not-ready': {
+      if (o.notReady?.kind === 'page') {
+        return out(`Not read yet, ${minutesText(r.minutes)}`, `Its page cannot be read yet. The app asks again at every read, ${readEveryText(o.readEverySeconds)}. After ${N} minutes this counts as a failure, and you are told. ${last}`.trim(), true, false);
+      }
       const why = o.notReady?.kind === 'direction'
         ? `${o.channel} has not said who wrote last in ${o.notReady.unknown} of ${o.notReady.handedOver} chats, so they are not counted as waiting or as answered.`
         : `${o.channel} is signed in but has not built its chats yet.`;
@@ -247,9 +258,10 @@ export function readWords(r: AccountRead, o: ReadWordsOptions): ReadWords {
         `${o.notReady?.kind === 'direction' ? 'Not ready: who wrote last is not known yet. ' : ''}${why} The app asks again at every read, ${readEveryText(o.readEverySeconds)}. After ${N} minutes this counts as a failure, and you are told. ${last}`.trim(), true, false);
     }
     case 'reader-stopped': {
+      if (o.notReady?.kind === 'page') return out('Reader stopped', `Its page cannot be read, so its customers are not being counted. This is not zero. ${last}`.trim(), false, true);
       const why = o.notReady?.kind === 'direction'
         ? `${o.channel} has not said who wrote last in ${o.notReady.unknown} of ${o.notReady.handedOver} chats for ${r.minutes} minutes, so they are not being counted.`
-        : `${o.channel} is signed in but has been not ready for ${r.minutes} minutes, so its customers are not being counted.`;
+        : `${o.channel} is signed in but not ready for ${r.minutes} minutes, so its customers are not being counted.`;
       return out('Reader stopped', `${why} ${last}`.trim(), false, true);
     }
     case 'reading-now':

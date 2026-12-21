@@ -28,7 +28,7 @@ const line = (rows: QueueRow[], total: number, accounts: number): LineView => ({
   rows, total, late: rows.filter((r) => r.tone === 'late').length, due: rows.filter((r) => r.tone === 'due').length,
   partial: false, atLeast: false, countText: String(total), unread: [], floorNote: '', asOfWhen: '', notCounted: 0, cut: null, asOfRows: [], asOfTotal: 0, openedRows: [], openedTotal: 0, accounts, current: accounts, reading: 0,
   fresh: { text: 'Read just now', ring: false, allCurrent: true },
-  title: `${total} customers are waiting`, caught: null, loading: [],
+  title: `${total} customers are waiting`, caught: null, loading: [], channelCounts: [], laneStats: {}, lastReadWhen: '',
 });
 
 const aside = (why: SetAsideRow['why'], customer: string, accountName: string, preview: string, next: string, hoursAgo: number, backInHours?: number): SetAsideRow => ({ canPutBack: why !== 'Closed by rule',

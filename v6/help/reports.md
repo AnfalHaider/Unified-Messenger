@@ -16,7 +16,7 @@ Reports count only days this PC watched. A day it watched for at least an hour o
 
 - **Answered on time**: of the replies measured on the recorded days, the share within your target. The headline says "of the 3 recorded days".
 - **Median first reply** and how many replies were measured, in opening hours.
-- **Customers who wrote**, **Waiting over a day**, **Reopened** (wrote again after an answer), **Missed calls**. A week-on-week arrow appears only when both weeks have the same coverage; otherwise the tile says "Not comparable with last week: recorded 5 of 7 days". Today's tiles are today's, or "None yet".
+- **Customers who wrote**, **Waiting over a day**, **Reopened** (wrote again after an answer), **Missed calls**. A week-on-week arrow appears only when both weeks have the same number of recorded days, and the sentence beside it says how many ("3 recorded days each"). Otherwise the tile says "Not comparable with last week: it recorded 5 of 7 days, this week 3." The chart names a gap on the day (**Not recorded**, **Partly recorded**) and under it: "Gaps are days this PC did not record. * partly recorded." Today's tiles are today's, or "None yet".
 - **Answered on time, by location, day by day**, against a 90% goal. A gap is a day this PC did not record, not a day at 0%; a hatched day is partly recorded.
 - **When customers write**: the busiest hours of each weekday, darker is busier.
 

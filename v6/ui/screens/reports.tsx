@@ -204,6 +204,7 @@ export function ReportsScreen({ state, nav }: ScreenProps) {
             : r.byLocation.every((l) => l.daily.every((v) => v === null)) ? <Empty>No replies measured in this range yet.</Empty>
               : <LineChart labels={range.dayLabels} min={0} max={100} ticks={[0, 25, 50, 75, 100]} unit="%" target={90} targetLabel="Goal 90%"
                 series={r.byLocation.map((l, i) => ({ label: l.name, values: l.daily, dash: ['', '6 4', '1.5 3.5'][i % 3] || undefined, nudge: [0, 8, -8][i % 3] }))} states={range.dayStates} height={260} />}
+          {trend && range.dayStates.some((d) => d.state !== 'recorded') && <p className="sub" style={{ margin: '4px 0 0' }}>Gaps are days this PC did not record. * partly recorded.</p>}
         </Panel>
         <Panel title="When customers write" note={`Customers per hour, averaged per weekday over the recorded days.`}>
           {!busiest?.v ? <Empty>No customers recorded writing in this range yet.</Empty> : <>

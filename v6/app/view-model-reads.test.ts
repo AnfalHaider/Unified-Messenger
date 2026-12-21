@@ -41,6 +41,8 @@ const facts = (o: Partial<ReadFacts> = {}): ReadFacts => ({
 const ctx = (reads: Record<string, ReadFacts>, o: Partial<Context> = {}): Context => ({
   now: NOW, route: 'line', visible: null, signedOut: new Set(), asleep: new Set(), modules: [], reads, ...o,
 });
+import { replyNote as replyNoteRaw } from './view-model.ts';
+const replyNoteForTest = (x: { replies: number; before: number }) => replyNoteRaw(x.replies, x.before);
 const build = (s: Snapshots, c: Context) => buildUiState(config, s, emptyResponseTimes(), {}, c);
 
 /** F-11 read just now on this run; DHA-2 last read on Tuesday and not yet read on this run. */
@@ -268,8 +270,8 @@ test('B15: no arrow without equal coverage, and the sentence says how many days 
   const prev = [7, 8, 9, 10, 11].map((n) => { const d = new Date(2026, 11, 11 - n); return dayRec(0, 300, { day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, customersWrote: 20 }); });
   const view = reportsState(hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300), ...prev]));
   const customers = view.ranges.week.facts.find((f) => f.label === 'Customers who wrote')!;
-  assert.equal(customers.note, 'Not comparable with last week: recorded 5 of 7 days');
-  assert.equal(view.ranges.week.notComparable, 'Not comparable with last week: recorded 5 of 7 days');
+  assert.equal(customers.note, 'Not comparable with last week: it recorded 5 of 7 days, this week 3.');
+  assert.equal(view.ranges.week.notComparable, 'Not comparable with last week: it recorded 5 of 7 days, this week 3.');
   const same = reportsState(hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300), dayRec(0, 300), ...prev.slice(0, 4)]));
   assert.equal(same.ranges.week.notComparable, null, 'with four recorded days either side, the comparison is allowed');
 });
@@ -362,7 +364,44 @@ test('Design ruling 6: the arrow carries its basis, and a day from before 6.4 is
   const view = reportsState(hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300), dayRec(0, 300), ...prev]));
   const customers = view.ranges.week.facts.find((f) => f.label === 'Customers who wrote')!;
   assert.match(customers.note, /, 4 recorded days each$/);
+  assert.doesNotMatch(view.ranges.week.summary, /null|undefined/, 'a missing figure is left out of the sentence, never printed');
+  assert.match(view.ranges.week.summary, /(^| )(Median first reply|Lowest|Of the)/);
   const old = reportsState(hist([dayRec(6, undefined), dayRec(5, 300)]));
   const labels = old.ranges.week.dayStates.map((d) => d.label);
   assert.ok(labels.includes('Recorded · before 6.4') && labels.includes('Recorded'), 'only the day with no watched time is marked');
+});
+
+test('at volume the lanes and the channel split say the whole queue, never the 60 drawn rows (QA-R20-5)', () => {
+  const s: Snapshots = {
+    f11: { capturedAt: NOW - 10_000, chats: chats('a', 384) },
+    dha: { capturedAt: NOW - 10_000, chats: chats('b', 12, { lastActivity: NOW - 3 * MIN }) },
+  };
+  const state = build(s, ctx({ f11: facts({ firstReadAt: NOW - 10_000 }), dha: facts({ firstReadAt: NOW - 10_000 }) }));
+  const all = state.lines.All;
+  assert.equal(all.rows.length, 60);
+  assert.deepEqual(all.channelCounts.map((c) => [c.channel, c.count]), [['whatsapp', 396]]);
+  assert.equal(all.laneStats['F-11'].total, 384);
+  assert.equal(all.laneStats['DHA-2'].total, 12, 'DHA-2 has none among the longest 60 and is still not "nobody waiting"');
+  assert.equal(all.laneStats['DHA-2'].current, 1);
+  assert.equal(all.laneStats['F-11'].late, state.lines['F-11'].late);
+});
+
+test('a lane is "not read yet" from the view model\'s current count, and nothing read with an empty old queue has no chart to draw (QA-R20-3)', () => {
+  const s: Snapshots = { f11: { capturedAt: NOW - 5_000, chats: chats('a', 2) }, dha: { capturedAt: TUE, chats: [] } };
+  const state = build(s, ctx({ f11: facts({ firstReadAt: NOW - 5_000 }), dha: facts() }));
+  assert.equal(state.lines.All.laneStats['DHA-2'].accounts, 1);
+  assert.equal(state.lines.All.laneStats['DHA-2'].current, 0, 'no read from this run');
+  assert.equal(state.lines.All.laneStats['F-11'].current, 1);
+  const none = build({ f11: { capturedAt: TUE, chats: [] }, dha: { capturedAt: TUE, chats: [] } }, ctx({ f11: facts(), dha: facts() }));
+  assert.equal(none.lines.All.current, 0);
+  assert.equal(none.lines.All.asOfTotal, 0);
+  assert.equal(none.lines.All.lastReadWhen, 'Tue 6:10 pm');
+});
+
+test('the Median first reply note says how its replies were timed: before 6.4, a mix, or in opening hours (ruling 10)', () => {
+  const old = (replies: number, before: number) => ({ replies, before });
+  assert.equal(replyNoteForTest(old(5, 5)), '5 replies measured before 6.4');
+  assert.equal(replyNoteForTest(old(5, 2)), '5 replies, 2 of them measured before 6.4');
+  assert.equal(replyNoteForTest(old(5, 0)), '5 replies measured in opening hours');
+  assert.equal(replyNoteForTest(old(1, 1)), '1 reply measured before 6.4');
 });
