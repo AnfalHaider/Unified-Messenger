@@ -573,3 +573,53 @@ once every PC is on it; this is a constant, not a design.
 - **Unverified:** the in-session replay assumes the last full read is the launch's own or the previous 6-hourly one, and assumes a launch
   with no `quit` line ran until its last log line; the owner's pattern is one PC's and a development PC's; the per-`IN` billing; and
   that a full list page costs one read per document (M = 300 fits one page of `pageSize=300`; at M > 300 the paging of §3b.4 applies, reads unchanged).
+
+---
+
+## Addendum C (2026-12-21) — how long a put-back lingers in the cloud under each cadence (Chief of Staff, N3; register 3a59f26)
+
+A put-back is a `cleared` mark: its document id and fields carry the account id and the conversation key (for WhatsApp, the
+customer's number), kind `cleared`, and `at`. **It is deleted in one place only**: after a **full** read, `staleCleared` of the
+set that read returned, `slice(0, 100)` (`workspace.ts:321-324`; `staleCleared` is `kind === 'cleared' && now − at > 30 days`,
+`mark-sync.ts:164-166`), by any PC the rules let see it (`delete` needs `canSee` on the mark's account, `firestore.rules:158-159`; a
+limited member tidies only their accounts). A changed-since read never tidies. So, after its 30 days, a put-back lives until the next
+full read **on a PC that can see its account**.
+
+**Longest a put-back lingers, per rule** = 30 days after `at`, plus the wait for that next full read:
+
+| Rule | A PC left open | A PC that is launched | Extra the rule itself adds |
+|---|---|---|---|
+| Today (before 3b: the whole list every 2 min) | about 2 minutes | about 2 minutes after launch | none (for reference) |
+| **(a)** launch + 6 h | ≤ 6 h | at once (a launch is a full read) | **0 on a launch, ≤ 6 h open** |
+| **(b)** 6 h alone | ≤ 6 h | ≤ 6 h (a launch within 6 h of the last full read skips) | **≤ 6 h** |
+| **(c)** once a day | ≤ 24 h | ≤ 24 h | **≤ 24 h** |
+
+What dominates is not the rule but **how long nobody who may see that account opens the app**. On the owner's PC the gap between
+one run's last line and the next launch had a median of 1 day, a 90th percentile of 3.8 days and a longest of 17.9 days
+(33 gaps, 27 Sep – 10 Dec; the owner's PC alone — any other member's PC can only shorten it for the accounts it sees, a manager
+PC for hers only). So the realistic maximum is **30 days + the next launch of an eligible PC (a few days, 18 at the worst measured)
++ 0 / 6 h / 24 h for (a) / (b) / (c)**. The rule's share is hours against days. Today the same dependence on someone opening
+the app exists; 3b's change is only the 0 – 24 h on top. Two smaller facts: at most 100 are deleted per full read, so a burst of more
+than 100 put-backs (an owner undoing many "not a customer" marks at once) drains over several full reads — fastest under (a) when
+launches are frequent; and a mark in an account no running PC can see is never tidied.
+
+**Weighed against the quota.** The three rules differ by about 250 reads a day on a normal day (B.3), a little over 0.5 % of the free
+quota, and by 6 h versus 24 h on this factor. Both are small, and the privacy figure is set by launch gaps and the 30 days. So the factor
+does **not** change the recommendation: **(b) still, with (a) as the stricter pick** if the owner reads "undone marks leave the cloud as soon as
+the app is next run" as a promise to keep; **(c) is the one this factor argues against** (a day more, for 190 reads saved).
+
+**A fact the owner should have next to it, not a recommendation:** only `cleared` marks are ever deleted. A live mark
+(`handled`, `snoozed`, `excluded`) carries the same customer number and **stays in the cloud for as long as it is not put back** — the
+test pins it (`mark-sync.test.ts:111`, "a live mark is never stale, however old"), and the rules' comment and the privacy page
+(`firestore.rules:141-146`, `site/privacy.html`) are the wording to check. So the numbers in the
+cloud are mostly live marks rather than lingering put-backs (an inference: marks were not counted), and no cadence shortens that. Whether live marks should expire is the owner's decision
+(and HIGH: the four out-of-band marks and `site/site.test.ts`'s pinned wording).
+
+**If a bound that does not depend on the cadence is wanted: a separate tidy query (option d).** Ask only for
+`kind == 'cleared' AND at < now − 30 days` (plus `accountId IN […]` for a limited member), delete what comes back, once per launch and daily
+while open. It costs one read plus the documents it finds (nearly none), so about 2 – 5 reads a PC a day instead of a 300-mark full read,
+and the full-read cadence becomes a pure quota choice. It needs a second composite index (`kind`, `at`; and `accountId`, `kind`, `at` for a
+limited member) that the emulator will not ask for, deployed with the same separate `cloud:deploy` and the owner's go; **UNVERIFIED**
+whether Firestore wants that index for an equality on one field and a range on another (it does by its documented rule, not tried here).
+Not recommended for 3b as built: it adds an index and a code path for a window of hours; it is the answer if the owner wants
+"gone 30 days after, even if nobody opens the app for a week" — which no cadence gives — and even then only on a PC that is running.

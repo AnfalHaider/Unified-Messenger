@@ -13,6 +13,7 @@ full. Committed on `dev` after every entry; chat is a copy. The last entry befor
   priced for 4 PCs at 300 marks (2,152 / 2,086 / 1,900 reads a day, steady); recommendation (b), the 6-hour rule alone, with
   the future-stamp condition (`marksFullAt > clock` is due). Only the owner's PC was measured; no manager log read (Q20).
   Nothing written under the owner's data folder; nothing run against Firestore.
+  C (put-back linger, N3/register 3a59f26): by rule 0 / 6 h / 24 h on top of 30 days + the next launch of a PC that sees the account (owner PC gaps: median 1 d, p90 3.8 d, max 17.9 d); recommendation (b) unchanged, (c) argued against; live marks are never deleted, a fact for the owner.
 
 ## 2026-12-20 — Phase 3 build notes (3a SY10/SY11, 3b R4) and the later window of the 9 Dec launch
 
