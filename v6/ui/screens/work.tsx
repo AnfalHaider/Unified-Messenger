@@ -587,7 +587,7 @@ export function DigestScreen({ state, nav }: ScreenProps) {
           {d.owedTotal > d.owed.length && <div className="sub" style={{ padding: '0 18px 10px' }}>And {d.owedTotal - d.owed.length} more{d.stale ? ` as of ${d.stale.asOf}` : ' on the line'}.</div>}
           <div style={{ padding: '12px 18px', borderTop: '1px solid var(--line)' }}>{d.sinceKnown
             ? <><b style={{ fontWeight: 600 }}>{plural(d.overnight, 'customer')} wrote since.</b> <span className="sub">{d.overnightNote}</span></>
-            : <><b style={{ fontWeight: 600 }}>Who wrote since: not known yet.</b> <span className="sub">It is counted once {d.stale ? d.stale.what : 'WhatsApp'} has been read{d.stale ? '' : ' and has settled'}.</span></>}</div>
+            : <><b style={{ fontWeight: 600 }}>Who wrote since: not known yet.</b> <span className="sub">It is counted once {d.stale ? d.stale.what : 'WhatsApp'} {d.stale?.what === 'some accounts' ? 'have' : 'has'} been read{d.stale ? '' : ' and has settled'}.</span></>}</div>
         </div>
         <Panel title={d.recentLabel}>
           {d.recentNote && <p className="sub" style={{ margin: '0 0 8px' }}>{d.recentNote}</p>}

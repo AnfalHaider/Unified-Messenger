@@ -4,6 +4,14 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20, Phase 1) - QA's seeds merged (um-qa-accept2, 4d21789); pictures retaken, four new
+
+Merged um-qa-accept2 (QA: the four help-picture seeds, a fortnight with a hole, the "Sat." literal fix, the heading wait, and a test for a real failed load) as 828251b. `npm run help:shots` passes both tests (5.5 min); all 22 pictures retaken and the four new ones taken: line-after-gap, accounts-states, reports-covers, digest-after-gap. I looked at all four, account-detail and the line. Two things found in them and fixed: "Fri 6:22 / am" broke with "am" alone on a line (the no-break space now holds the clock's am/pm as well: ui/when.ts), and the digest said "once some accounts has been read" (now "have"). The four new pictures are not yet referenced from any help page: that is Design's text to place (the pages, not the pictures, are what Design keeps true).
+
+**QA-R20-14 is a product finding, not mine to leave:** QA's new test for a real failed load is red on ab00772 on purpose: after a failed main-frame load `getURL()` stays at the attempted address, so main.ts takes Chromium's error page for a page that loaded. Not touched here; asked Chief of Staff whether to fix it on this branch.
+
+Proof: typecheck exit 0; npm test 552/552. Smoke not run (QA's).
+
 ## 2026-12-21 (R20, Phase 1, fifth fix round, T2) - the date in the title bar is whole or gone
 
 Design's T2 (ruling 20): the date no longer ellipsises through its time, and the name's return no longer takes the date's room. Built: date and counts are two whole pieces in a one-line, row-reverse wrapping group (counts first, date to their left); the one that does not fit wraps onto a second line the group cuts off, so "Oldest Tue 6:10 pm ·" is whole with its dot or absent. The counts never wrap or shrink; shrink factors and pills as built in T1. The date is hidden below 1280 by a rule again (the compact bar's smaller spacing otherwise showed it at 1279 and hid it at 1280). The name now shows from 1520 up, measured: the date is whole from about 1375-1399 px with the longest counts ("12 reading · 10 not reading") and without the name; the name is 119 px plus an 18 px gap, so both fit together from about 1515. Nit: the lane and Accounts labels hold "Tue" and "6:10 pm" together with a no-break space (ui/when.ts `holdWeekday`, applied in the two labels only; the view model's text and the tests keep the plain space).
