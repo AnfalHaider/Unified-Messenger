@@ -4,6 +4,15 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (night) — Lesson: a test writes the day it expects from the clock it seeded
+
+- Chief of Staff relayed QA's rerun on ab00772 (37 passed, 1 skipped, 1 failed): QA's own Reports test expected "Sat." as yesterday's weekday and
+  failed on Monday 2026-12-21. No lesson on real-clock dates existed (searched `mem.ps1 mem` and grepped the lessons). Written:
+  `v6-a-test-writes-the-day-it-expects-from-the-clock-it-seeded-never-as-a-literal`. Evidence read from the files: the literal at line 300 of
+  `smoke.spec.ts` on `um-phase1-honesty` and `um-qa-accept2`; no other weekday literal on `dev`. CHECK OK after I added the triggers and files lines I
+  had left out of the first draft.
+- Register: one more standing check for QA.
+
 ## 2026-12-21 (later) — Lesson: every breakpoint the code adds is a width to render on both sides
 
 - Written at Chief of Staff's request: `v6-every-breakpoint-the-code-adds-is-a-width-to-render-on-both-sides`. Evidence checked

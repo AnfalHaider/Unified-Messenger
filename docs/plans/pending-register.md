@@ -32,6 +32,7 @@ Each is one line a session adds to its own sign-off method; the lesson holds the
 | 2026-12-21 | Every media query the branch adds or moves is a width to render: one pixel under and at it, and at 1280 and 1366, as well as the drawing's widths (1440, 1100). The window buttons' positions are read in the render, not only the text. A sign-off says which widths it covers | UM · Design (built-screen sign-off) | `v6-every-breakpoint-the-code-adds-is-a-width-to-render-on-both-sides` |
 | 2026-12-21 | The same widths in QA's screen walks and acceptance lists for any slice whose diff touches `tokens.css` or a `@media` | UM · QA | same |
 | 2026-12-21 | A diff reader (Chief of Staff, the Librarian) names each new or moved media query, with file and line, to Design and QA at the hand-over | UM · Chief of Staff, UM · Librarian | same |
+| 2026-12-21 | A weekday, month or date in a smoke test's expected text is computed from the clock the test seeded, with the screen's own formatting; a literal only where the test fixes the clock. A failure with no product change is first checked against the weekday it ran on | UM · QA | `v6-a-test-writes-the-day-it-expects-from-the-clock-it-seeded-never-as-a-literal` |
 
 ## Waiting on a session
 
