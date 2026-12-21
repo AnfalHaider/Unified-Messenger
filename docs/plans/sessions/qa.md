@@ -4,6 +4,17 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20 rerun, group 3) — ab00772: typecheck 0, node 552/552, one BLOCKS (a failed load is never said), one FIX (dimmed rows fail AA)
+
+- **Tip and branch:** `um-phase1-honesty` at ab00772. QA's `um-qa-accept2` = ab00772 + 5a3537d (break tests re-pinned to Design's rulings 7 and the neutral phase) + 4d21789 (four help-picture seeds, failed-load test) + 166025e (B8/B22, B23 gap, Relay-seed fix). Tests only.
+- **Runs:** full Playwright on ab00772 + 5a3537d: 37 passed, 1 skipped, 1 failed (my own literal "Sat." on a Monday, fixed). Full on 166025e: 39 passed, 2 skipped, 2 failed (both mine, red on purpose). Machine not held: durations, not timings. Announced both.
+- **Found:** QA-R20-14 BLOCKS (a page whose load fails reads "The page has loaded": Electron's getURL() after a failed load is the attempted address, so the `chrome-error:` guard never trips; "Page did not load" cannot be reached in the real app; unit tests set the flag by hand). QA-R20-15 (B23: the as-of rows and the digest's owed list are 2.6 to 3.6 to 1, AA needs 4.5). QA-R20-16 (digest says "the app did not run" of a day watched 25 min). Last "has" in the digest (`work.tsx:590`).
+- **My own bug, fixed:** `tests/fixtures/direct/inbox/seeded.html` keyed the unread flag without `$r:`, so since 2079245 every seeded Instagram thread read as already opened. Nothing else changed in the suite.
+- **Passed on screen:** QA-R20-3, -4 (ruled), -5, -7 (seven widths, window buttons reachable at every one, both themes), -9, -10, -11, -13; B8, B15, B19 (12 cells), B22 for B8.
+- **UNKNOWN:** the sign-in-recovery alert, the 5-minute span on screen, Settings > Notifications wording, QA-R20-12 on screen.
+- **Owed:** the two gate runs (after Design's sign-off and a tip that clears QA-R20-14 and -15), the R17 live tier, acceptance lists for R9, R12, R13, the :142 relaunch race. Phase 3 follow-ups wait on a fix tip.
+- **Worktrees:** `.claude/worktrees/um-qa-p1` (branches um-qa-smoke-seeds, um-qa-accept, um-qa-accept2) and `um-qa-r4` stay until the next tip; remove each `node_modules` junction with `cmd /c rmdir` first.
+
 ## 2026-12-21 (R4, Phase 3a + 3b) — 2695d3c: typecheck 0, node 413/413, rules:test 41/41, one BLOCKS (read budget), three FIX
 
 - **Ran:** A (QA's own fake Firestore with a simulated clock), B (`rules:test`, Java 21.0.12, broken on purpose six times: SY10 rule, SY10 client guard, SY11, member scope, mark shape, `writtenAt`), C (one Playwright test, the real app against a fake that answers 429). 3d15ba9 first, then 2695d3c: same figures. Details and findings QA-R4-1 to -9: `docs/plans/r4-qa-results-2026-12-21.md`.
