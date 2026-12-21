@@ -4,6 +4,12 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20, Phase 1) - roadmap and README brought to what landed (dev 5976d65)
+
+docs/revamp/roadmap.md: a row and an entry for R20 Phase 1 (done, 5976d65, what it changed, what is deferred); the checks block now says 555 unit tests and 45 Playwright tests (43 run, 2 skipped, about 13 minutes); the code-page lists ui/when.ts. v6/README.md: core table gains read-state and page-health; ui row names when.ts; npm test line says 555. CHANGELOG.md untouched (Release Ops's). AGENTS.md also still says "391 tests" in its build block: it changes only on the owner's typed word, so it is left and flagged to Chief of Staff.
+
+Deferred, not built (logged for the next touch of those files): (1) the Librarian's nit - the hand-off paragraph left as a comment in ui/tokens.css; (2) the Librarian's nit - "After 5 minutes" as a literal in ui/screens/settings.tsx (should come from PAGE_FAIL_AFTER_MS); (3) N1 - the status dot sits 90-230 px from the counts at 1280-1365 wide (.fresh / .fresh-split in ui/tokens.css).
+
 ## 2026-12-21 (R20, Phase 1) - clock-proof help sentences; merges of QA's tests-only tips
 
 Design's correction on b746ba3 (37c513c) is in line.md, accounts.md and digest.md word for word: no clock time a retake would move, DHA-2 as "Page did not load, 3 min", no note about D10 (it was never pasted into digest.md; the picture's sentence stands alone). reports.md stands. Nothing retaken. QA's um-qa-accept2 tip 7b9985a merged at 194247f (tests only), after c7c7e62 at b746ba3.

@@ -26,6 +26,21 @@ uninstalled from the owner's PC and only kept as reference until Phase 7 retires
 | 6 · Cloud and membership | Done: 6.1 sign-in, 6.2 rules (live), 6.3 setup sync, 6.4 members, 6.5 suspension, 6.6 pages (published), 6.7 shared marks. Every screen draws real data; the gate (4.18) and per-account access (4.19) build on this. Firebase project `unified-messenger-5549a`. |
 | 7 · Ship v6 | **Done.** Cookie encryption, asar, updates (GitHub Releases), the upgrade screen, release notes, v5 retired, the pages published, and v6.0.0 released with its Setup attached and verified byte for byte. |
 | 8 · After launch | Not started. |
+| R20 · Phase 1, honesty on screen | **Done 2026-12-21**, merged to `dev` at `5976d65`; two green gate runs on it (typecheck, node 555/555, smoke 43 passed 2 skipped). Not released yet: a release is Release Ops's, on the owner's word. See the entry below. |
+
+### R20 · Phase 1 — honesty on screen (done 2026-12-21, dev `5976d65`)
+
+Owner's go: board Q22, 2026-12-09. The rule it builds on: a figure that could be wrong says what is missing, and empty is never zero. What it changed:
+
+- **Read phases and page health.** `core/read-state.ts` decides what each account's read is (signed out, page failed, page counting, not ready, reader stopped, reading now, behind, current) and the words for it; `core/page-health.ts` owns the episodes behind "page did not load" and "page stopped": a five-minute count, a backoff ladder of reloads, an integrity failure at once. A failed main-frame load is never taken for a loaded page (QA-R20-14: the failure comes from `did-fail-load`, not from the address; `isRealLoad`).
+- **Direction is tri-state** (known incoming, known outgoing, not known), so an unread direction is never counted as "answered".
+- **Watched minutes and partly recorded days.** A day is recorded, partly recorded (shown with its minutes, hatched, not counted) or not recorded; Reports, its coverage panel and the digest say which, and the digest tells a day the app did not run from a day it ran in part. A day watched under a minute reads "under 1 min".
+- **Lane and Accounts labels** say how much of a location was read ("3 now, 1 of 2 read", "not read yet", "as of" the earlier read) and never a 0 where nothing was read; the line's headline says "At least" while WhatsApp is still loading.
+- **The title bar at every width** from 1100: the date is whole or hidden, never cut through its time; the counts are never shrunk; the product name shows from 1520 (`ui/when.ts` holds a weekday and clock together).
+- **Dimming by ink, never by opacity** (Design ruling 22): the as-of and opened-on-the-phone rows, the digest's owed list and the not-recorded days use `--asof-ink` and `--asof-ink-2`, so they hold 4.5:1 in both themes.
+- **26 help pictures**, all retaken from invented data, four new (line-after-gap, accounts-states, reports-covers, digest-after-gap), with sentences that do not quote a clock time.
+
+Tests: 555 unit and the on-screen set; QA's reports are `docs/plans/r20-qa-results-2026-12-20.md`. Deferred, logged: a status dot that sits away from the counts at 1280–1365 wide (N1); a hand-over paragraph left as a comment in `ui/tokens.css` and "After 5 minutes" as a literal in `ui/screens/settings.tsx` (the Librarian's two nits), all for the next touch of those files.
 
 ### What works on the owner's PC today
 
@@ -93,8 +108,8 @@ Read in this order, then check before touching anything.
 cd v6
 npm install
 npm run typecheck
-npm test            # 391 tests
-npm run smoke       # 37 Playwright tests, about 4 minutes; a single green run is not proof while the relaunch
+npm test            # 555 tests
+npm run smoke       # 45 Playwright tests (43 run, 2 skipped), about 13 minutes since R20; a single green run is not proof while the relaunch
                     # race at tests/smoke.spec.ts:142 is open - two green runs clear a change (lesson
                     # v6-the-quit-wait-is-fixed-and-one-relaunch-race-is-left). On invented data (plus one skipped: npm run help:shots): shell, marks, alerts, reports, Open chat,
                     # weekly report and exports, opening hours, digest, location filter, accounts,
@@ -165,7 +180,7 @@ v6/
   core/        pure logic ported from v5, with v5's test cases; no Electron, no files
   channels/    one folder per channel: page script, scan expression, sign-in probe, parser that never throws
   app/         main.ts (window, sessions, read timer, tray, shutdown, IPC), view-model.ts, first-run.ts, store.ts, preload.cjs
-  ui/          React screens: App.tsx (shell, routing), screens/*.tsx, parts.tsx, charts.tsx, icons.tsx, tokens.css, sample.ts,
+  ui/          React screens: App.tsx (shell, routing), screens/*.tsx, parts.tsx, charts.tsx, icons.tsx, tokens.css, sample.ts, when.ts (dates kept whole),
                print.tsx (the hidden page a weekly report is saved from)
   tests/       smoke.spec.ts (Playwright on Electron) and fixtures/ (invented WhatsApp and Instagram pages)
   assets/      icon.ico, logo.png (from v5)

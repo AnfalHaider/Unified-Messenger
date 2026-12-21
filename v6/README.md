@@ -9,7 +9,7 @@ what the first build proved: `docs/revamp/phase-1-proof.md`.
 | `core/` | Pure logic: who is waiting, reply times, SLA, rollups. Every number the UI shows is computed here. |
 | `app/` | The Electron shell: one signed-in session per account, the read scheduler, the JSON stores, lost-login logging. |
 | `channels/<name>/` | One module per channel: reader, find-a-chat, health check, tests. |
-| `ui/` | React screens. |
+| `ui/` | React screens, `tokens.css`, and `when.ts` (a weekday and its clock kept on one line). |
 | `help/` | The help pages, one Markdown file per screen plus guides, and `shots/`, their pictures from invented data. |
 | `assistant/` | Local Ollama chat. Off by default. |
 | `cloud/` | The Firestore rules (`firestore.rules`) and their emulator tests (`rules.spec.ts`). Sign-in itself is `app/cloud.ts` and `core/cloud-auth.ts`. |
@@ -19,7 +19,7 @@ Folders appear when their first file does.
 
 ```
 npm install
-npm test               # node --test, runs *.test.ts directly (Node strips the types)
+npm test               # node --test, runs *.test.ts directly (Node strips the types); 555 tests
 npm run typecheck      # tsc --noEmit
 npm start              # opens the window from source and starts reading
 npm run smoke          # Playwright: the window renders, navigates and quits (own temp data folder)
@@ -113,6 +113,8 @@ saves as JSON, and "now" is always a parameter, which is what makes every rule t
 | `events` | What each account's reads did, and the timelines the lost-login and reader screens show. | — |
 | `customers` | One customer's note, tags and what the reads have seen of them. | — |
 | `reviews` | A Google profile's rating and total from the merchant view's text, and the latest reviews: worst first, the spread by stars. | `GoogleReviewSnapshotService` |
+| `read-state` | What each account's read is right now (signed out, page failed, not ready, reading, behind, current) and the words for it; a figure that could be wrong says what is missing. | — |
+| `page-health` | A page that did not load or stopped: the five-minute count, the reload ladder, an integrity failure at once, and whether a finished load is a real page. | — |
 
 Rules: follow the ponytail guideline (built-ins before dependencies, no abstractions without a second
 user); port v5 behaviour with its test cases before changing it; never commit `firebase-config.json`,
