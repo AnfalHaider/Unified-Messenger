@@ -23,6 +23,16 @@ Audited 2026-12-08 by the Librarian against the board at `b71ea97`, and brought 
 | Q20 | May a manager's `app.log` be read the same way as the owner's, and may the A.5 check run on the owner's PC at the next disagreement between PCs? Recommendation: the check yes (Q18); a manager's log only with that manager's consent | owner |
 | Q21 | Start with Windows, hidden to the tray, switchable, on every member's PC (audit LC5; Phase 0 and Phase 1 of the improvement plan name it). Recommendation: yes, with a Settings switch. Fact (Chief of Staff, 2026-12-09): the app had not run on the owner's PC from 29 Nov until the 6.3.0 install | owner |
 
+## Standing checks added to the session check lists
+
+Each is one line a session adds to its own sign-off method; the lesson holds the reason.
+
+| Since | Check | Whose | Lesson |
+|---|---|---|---|
+| 2026-12-21 | Every media query the branch adds or moves is a width to render: one pixel under and at it, and at 1280 and 1366, as well as the drawing's widths (1440, 1100). The window buttons' positions are read in the render, not only the text. A sign-off says which widths it covers | UM · Design (built-screen sign-off) | `v6-every-breakpoint-the-code-adds-is-a-width-to-render-on-both-sides` |
+| 2026-12-21 | The same widths in QA's screen walks and acceptance lists for any slice whose diff touches `tokens.css` or a `@media` | UM · QA | same |
+| 2026-12-21 | A diff reader (Chief of Staff, the Librarian) names each new or moved media query, with file and line, to Design and QA at the hand-over | UM · Chief of Staff, UM · Librarian | same |
+
 ## Waiting on a session
 
 | Board | What | Session |
