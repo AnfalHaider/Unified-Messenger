@@ -4,6 +4,19 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Phase 3a+3b built; my re-read; Q24 asked; Phase 1 fix round queued with Builder
+
+- Builder (after the owner cleared its worktree prompt): um-phase3-sync frozen at 3d15ba9 — b21d38a SY10/SY11, 98c2b95 R4;
+  typecheck 0, node 413/413, rules:test 41/41, break-on-purpose on both 3a fixes, the writtenAt rule, the changed-since read
+  and the back-off doubling. Sync screen not built; Q24 asks the owner to approve Design's drawing (a157907). Nothing deployed.
+- My re-read (rules, index, main.ts, workspace.ts, rules.spec, sync.spec): config write needs an admin with no account
+  list (rules + client + tick + pushNow, four guards); writtenAt must equal request.time or be absent; changed-since on
+  server writtenAt with a 2-min overlap, full read on first round / 6 h / FAILED_PRECONDITION fallback; one project-wide
+  back-off reset by a successful read only; logs carry counts and Firestore's status word only. No blocking defect. Notes
+  N1-N4 sent to Builder; N3 (full read per launch vs intermittent use) to Researcher for numbers.
+- Design 0a3276a: both of Builder's sync answers fit the drawing; SHARED_LIMITED reworded (to Builder).
+- Order ruled: Phase 1 fix round first (final list in Builder's queue), then the SHARED_LIMITED commit; sync screen only
+  after Q24. QA assigned r4-acceptance A/B/C on 3d15ba9 in a throwaway worktree alongside the Phase 1 rerun.
 ## 2026-12-20 (evening) — R20 screens ready at afefe9f; rulings routed; help pictures blocked in QA's seed
 
 - Builder: all screen groups built on um-phase1-honesty at afefe9f, typecheck 0, node 541/541, smoke not run (QA's), dark
