@@ -428,3 +428,27 @@ test('one clock: a reader that has only just started failing is "Not reading" in
   assert.deepEqual([at(2).status, at(2).tone], ['Not reading', 'neutral'], 'a fact, not an alarm: Needs you lists only late and due');
   assert.deepEqual([at(6).status, at(6).tone], ['Not reading', 'late'], 'after N minutes it is told');
 });
+
+test('D10: the digest tells a day the app did not run from a day it ran for only part of, and "0 min" is "under 1 min"', () => {
+  const [s, c] = gap();
+  // Tue 8 recorded; Wed 9 watched for 20 minutes only; Thu 10 not at all.
+  const d = digestState(s, c, hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300), dayRec(2, 20)]));
+  assert.equal(d.recentNote, 'Thursday was not recorded: the app did not run. Wednesday was recorded only in part.');
+  const none = digestState(s, c, hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300)]));
+  assert.equal(none.recentNote, 'Wednesday and Thursday were not recorded: the app did not run.', 'days nobody watched read as before');
+  const under = digestState(s, c, hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300), dayRec(2, 0)]));
+  assert.equal(under.recentNote, 'Thursday was not recorded: the app did not run. Wednesday was recorded only in part.');
+  const week = reportsState(hist([dayRec(6, 300), dayRec(5, 300), dayRec(4, 0), dayRec(3, 300)])).ranges.week;
+  assert.ok(!/\b0 min\b/.test(week.coverageFull + week.dayStates.map((x) => x.label).join(' ')), 'never "0 min"');
+  assert.match(week.coverageFull, /Mon under 1 min/);
+});
+
+test('the digest title names the date when the last read is a week or more back, and the weekday only within the week', () => {
+  const [s, c] = gap();
+  const within = digestState(s, c, hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300)]));
+  assert.match(within.title, /since Tuesday$/);
+  // The same gap with the earlier read eight days back: a bare weekday would name the wrong one.
+  const old = { ...s, dha: { ...s.dha, capturedAt: TUE - 7 * DAY } };
+  const d = digestState(old, c, hist([dayRec(6, 300), dayRec(5, 300), dayRec(3, 300)]));
+  assert.match(d.title, /since Tue 1 Dec$/);
+});

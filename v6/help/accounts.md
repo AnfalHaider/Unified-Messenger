@@ -27,6 +27,10 @@ One row per location, one column per channel. Each account shows its state:
 
 Each location's label says how many are waiting now and how many are as of an earlier read: "2 now · 5 as of Tue 6:10 pm". The line under the **Accounts** title counts the accounts in each state.
 
+![Accounts after a gap, with several states](shot:accounts-states)
+
+One location can be partly read: **Main branch** says "3 now, 1 of 2 read · 2 as of Fri 6:34 am" because its Instagram reader stopped, **North branch** is **Not ready, 3 min** beside an account that needs signing in, and **DHA-2** is **Not read yet, 3 min** with "— not read yet" where a count would be, never a 0. The summary counts the three accounts that are not being read; the title bar counts the account that needs signing in as well, so it says 4.
+
 Each account's buttons: **Open page**, **Figures** ([one account](help:account-detail)), **What happened** when it is signed out ([reading record](help:lost-login)), and **Edit**.
 
 ## Adding, editing and removing

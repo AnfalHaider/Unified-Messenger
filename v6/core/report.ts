@@ -10,6 +10,9 @@ import type { ResponseTimes } from './response-times.ts';
 
 export interface ReportAccount { id: string; name: string; location: string; targetMinutes: number; channel?: string }
 
+/** The minutes a day was watched, the way the screens say them: a day watched for less than a minute is "under 1 min", never "0 min" (Design ruling 15). */
+export const watchedText = (minutes: number): string => (minutes < 1 ? 'under 1 min' : `${minutes} min`);
+
 /** A day as this PC saw it: watched for an hour or more of opening hours, less than that, or not at all (the app did not run). */
 export type DayState = 'recorded' | 'partly' | 'none';
 

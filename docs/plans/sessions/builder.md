@@ -4,6 +4,16 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20, Phase 1) - D10, two nits, four pictures placed
+
+D10 (honesty): the digest's recentNote treated every day that was not "recorded" as "not recorded: the app did not run", so a partly watched Friday (25 min in the covers) read as not recorded. Now days with state none read "Saturday and Sunday were not recorded: the app did not run."; days with state partly read "Friday was recorded only in part."; both can follow one another. "Yesterday was not recorded" in the summary likewise says "recorded only in part" when yesterday was partly watched. Tests in app/view-model-reads.test.ts.
+
+Nits: `watchedText` (core/report.ts) says "under 1 min" for a day watched less than a minute, never "0 min" - used by the coverage line, the day's label, the covers panel in ui/screens/reports.tsx and "Today so far". The digest title says "since Mon 14 Dec" when the oldest read is a week or more back, and the weekday alone within the week (`sinceWhen`).
+
+The four new pictures are in the help pages with Design's sentences, word for word: line-after-gap (line.md), accounts-states (accounts.md), reports-covers (reports.md), digest-after-gap (digest.md). Pictures retaken (npm run help:shots, 2 passed); looked at digest-after-gap, digest and reports-covers.
+
+Proof: typecheck exit 0; npm test 555/555; smoke not run (QA's).
+
 ## 2026-12-21 (R20, Phase 1) - QA-R20-14: a failed load is no longer taken for a loaded page
 
 Cause: after a failed main-frame load Chromium shows its own error page and that page "finishes loading" too; `getURL()` keeps the address that was attempted, so main.ts's `startsWith('chrome-error:')` never matched, `onLoaded` ran and the episode said "The page has loaded" instead of "Page did not load". Probed in a throwaway Electron script (not the app): the order is did-start-loading, did-fail-load (-324 ERR_EMPTY_RESPONSE, main frame), did-finish-load, with getURL() unchanged and `location.protocol` "chrome-error:".

@@ -30,6 +30,10 @@ How long first replies took, grouped by speed, and each account's median and slo
 
 The panel behind **What this covers** lists the seven days and their state, the accounts that have a reader and those that do not, and what is not measured. A day recorded before version 6.4 is marked **Recorded · before 6.4**: it did not keep how long the app watched, and it counts because it has measured replies. When an arrow compares two weeks, the sentence beside it says how many recorded days each had. The same sentence is at the top of the support report.
 
+![Reports after a gap: what the seven days cover](shot:reports-covers)
+
+Each of the seven days is in one state: **Recorded**, partly recorded (a hatch, with the minutes watched, shown but not counted) or **Not recorded**. Here three days were recorded, Friday and Monday only in part, and Saturday and Sunday not at all, so the headline says "no replies measured yet" and **Answered on time** shows "—", not 0%.
+
 ## Backlog and reopened
 
 Who has waited more than a day, and who wrote again after being answered.

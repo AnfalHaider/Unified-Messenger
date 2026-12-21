@@ -19,6 +19,10 @@ figures, loading**, shows every count with a **+** ("At least 6 customers are wa
 caught up**. It turns into a normal figure when WhatsApp has settled, usually within ten minutes of the app
 starting.
 
+![The line after the app has been off](shot:line-after-gap)
+
+Here the app has been off since Friday morning and WhatsApp is still loading. The headline says **At least 15 customers are waiting**, each lane says how much of its location has been read ("12 waiting now, 1 of 2 read", "1 not read yet", "2 as of Fri 6:34 am"), and **DHA-2**, which has not been read at all, says **not read yet** and never "nobody waiting". Dashed circles are customers as of the earlier read.
+
 When nobody is waiting, the line says **All caught up** only when every account was read. Before the first read it
 says **Reading now**; when some accounts are not being read it says **Nobody is waiting in the accounts being
 read** and **Not all caught up**, and names the accounts that are not. An empty list is never taken to mean

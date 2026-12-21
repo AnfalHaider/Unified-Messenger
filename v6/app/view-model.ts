@@ -21,7 +21,7 @@ import { admissionSentence, mayRun, type Admission } from '../core/admission.ts'
 import { engineSentence, MODELS, offState, suggestModel, type EngineState, type ModelChoice } from '../core/assistant.ts';
 import { morningSplit } from '../core/digest.ts';
 import type { History } from '../core/history.ts';
-import { buildReport, weekEnding, type Report } from '../core/report.ts';
+import { buildReport, watchedText, weekEnding, type Report } from '../core/report.ts';
 import { explain } from '../core/reply-need.ts';
 import { awaitingChats, awaitingSplit, isOpenedOnPhone, lastCaptured, notCustomerWhy, openedOnPhone, setAside, type Judge, type Snapshots } from '../core/snapshot.ts';
 import { CAP_HEALTH_TITLE, capCell, capFact, capHeadline, capHealthDetail, capNeedsDetail, capNeedsTitle, capSentence, capState, type ReadCap } from '../core/read-cap.ts';
@@ -1133,9 +1133,9 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
   const basis = hadBefore && span > 1 ? `, ${plainCount(cov.recorded.length, 'recorded day')} each` : '';
   const notComparable = !cov.comparable && report.hasData
     ? (span === 1 ? 'Today so far, not compared with yesterday' : `Not comparable with ${before}: it recorded ${cov.previousRecorded} of ${span} days, ${key === 'week' ? 'this week' : 'this month'} ${cov.recorded.length}.`) : null;
-  const partsOfDay = cov.partly.map((d) => `${dayWord(d.day)}${d.minutes === null ? '' : ` ${d.minutes} min`}`);
+  const partsOfDay = cov.partly.map((d) => `${dayWord(d.day)}${d.minutes === null ? '' : ` ${watchedText(d.minutes)}`}`);
   const coverageLead = !report.hasData ? null : span === 1
-    ? (cov.recorded.length ? 'Today is recorded' : cov.partly.length ? `Today so far: ${cov.partly[0].minutes ?? 0} min of opening hours watched` : 'Today is not recorded yet')
+    ? (cov.recorded.length ? 'Today is recorded' : cov.partly.length ? `Today so far: ${watchedText(cov.partly[0].minutes ?? 0)} of opening hours watched` : 'Today is not recorded yet')
     : `Recorded ${cov.recorded.length} of ${span} days`;
   const coverageFull = !report.hasData ? 'Nothing has been recorded yet. Reports fill in as the app reads.'
     : span === 1 ? `${coverageLead} on this PC. ${words.accounts}, opening hours ${words.hours}.`
@@ -1148,7 +1148,7 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
     : `${coverageLead}${span <= 7 && cov.recorded.length ? `: ${list(cov.recorded)}` : ''}. Timed in opening hours (${words.hours}), closing messages such as “ok thanks” not counted.${old64 ? ` ${old64} ${cov.measuredBefore64.length === 1 && cov.measuredBefore64[0].replies === 1 ? 'was' : 'were'} measured before 6.4 by the old rule (wall-clock minutes, closers counted), kept and not in Today.` : ''}`;
   const dayStates = report.days.map((d) => ({
     state: d.state,
-    label: d.state === 'recorded' ? (d.watchedMinutes === null ? 'Recorded · before 6.4' : 'Recorded') : d.state === 'partly' ? `Partly recorded${d.watchedMinutes === null ? '' : `, ${d.watchedMinutes} min`}` : 'Not recorded',
+    label: d.state === 'recorded' ? (d.watchedMinutes === null ? 'Recorded · before 6.4' : 'Recorded') : d.state === 'partly' ? `Partly recorded${d.watchedMinutes === null ? '' : `, ${watchedText(d.watchedMinutes)}`}` : 'Not recorded',
   }));
 
   const earlierReplies = report.repliesSince !== null && report.recordingSince !== null && dayKey(report.repliesSince) < dayKey(report.recordingSince);
@@ -1307,6 +1307,13 @@ function weeklyDoc(which: 'this' | 'last', report: Report, target: number, calls
 
 // ---- the morning digest --------------------------------------------------------------------------------------
 
+/** "Monday" for a read within the week; "Mon 14 Dec" from a week back, when a bare weekday would name the wrong Monday. */
+function sinceWhen(at: number, now: number): string {
+  if (startOfDay(now) - startOfDay(at) < 7 * DAY_MS) return new Date(at).toLocaleDateString('en-GB', { weekday: 'long' });
+  const d = new Date(at);
+  return `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`;
+}
+
 function digestFor(config: Config, snapshots: Snapshots, times: ResponseTimes, judge: Judge, ctx: Context, live: string[]): DigestView {
   const { now } = ctx;
   const split = morningSplit(config, snapshots, judge, live, now);
@@ -1324,8 +1331,12 @@ function digestFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
   const yesterday = buildReport(history, times, accounts, 1, dayNoon);
   const dayName = (k: string) => new Date(dayDate(k)).toLocaleDateString('en-GB', { weekday: 'long' });
   const missedDays = recordedDay ? fortnight.days.slice(fortnight.days.findIndex((d) => d.day === recordedDay.day) + 1).filter((d) => d.state !== 'recorded') : [];
+  // A day the app did not run, and a day it ran for only part of the hours, are not the same thing, and the digest says which (D10).
+  const namesOf = (days: { day: string }[]) => days.map((d) => dayName(d.day)).join(days.length > 2 ? ', ' : ' and ');
+  const noneDays = missedDays.filter((d) => d.state === 'none'), partDays = missedDays.filter((d) => d.state === 'partly');
   const recentNote = missedDays.length
-    ? `${missedDays.map((d) => dayName(d.day)).join(missedDays.length > 2 ? ', ' : ' and ')} ${missedDays.length === 1 ? 'was' : 'were'} not recorded: the app did not run.` : null;
+    ? [noneDays.length ? `${namesOf(noneDays)} ${noneDays.length === 1 ? 'was' : 'were'} not recorded: the app did not run.` : '',
+      partDays.length ? `${namesOf(partDays)} ${partDays.length === 1 ? 'was' : 'were'} recorded only in part.` : ''].filter(Boolean).join(' ') : null;
   const reads = readViews(config, snapshots, ctx);
   const staleIds = live.filter((id) => reads[id] && !reads[id].current);
   const unsettled = live.some((id) => reads[id]?.partial);
@@ -1345,7 +1356,7 @@ function digestFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
 
   const title = !split.hasData ? `${greeting}. Nothing has been read yet.`
     : !stale && unsettled ? (owed ? `${greeting}. At least ${plainCount(owed, 'customer')} ${owed === 1 ? 'is' : 'are'} still owed a reply.` : `${greeting}. Nobody is counted as owed yet: WhatsApp is still loading its chats.`)
-    : stale ? `${greeting}: the app has not read ${stale.what} since ${oldestRead === null ? 'it started' : new Date(oldestRead).toLocaleDateString('en-GB', { weekday: 'long' })}`
+    : stale ? `${greeting}: the app has not read ${stale.what} since ${oldestRead === null ? 'it started' : sinceWhen(oldestRead, now)}`
     : split.overnight ? `${greeting}. ${plainCount(split.overnight, 'customer')} wrote ${whenClosed}.`
       : owed ? `${greeting}. ${plainCount(owed, 'customer')} ${owed === 1 ? 'is' : 'are'} still owed a reply.`
         : `${greeting}. Nobody is waiting.`;
@@ -1360,7 +1371,7 @@ function digestFor(config: Config, snapshots: Snapshots, times: ResponseTimes, j
     callsNotReturned ? `${plainCount(callsNotReturned, 'missed call')} from the last two days ${callsNotReturned === 1 ? 'has' : 'have'} not been returned.` : '',
     yesterdayRecorded && y.onTimePercent !== null
       ? `Yesterday ${y.onTimePercent}% were answered on time${before.onTimePercent !== null && yesterday.coverage.comparable ? `, ${pointsOn(y.onTimePercent - before.onTimePercent, 'the day before')}` : ''}.`
-      : !yesterdayRecorded ? 'Yesterday was not recorded: the app did not run.' : yesterday.recordingSince !== null ? 'No first replies were measured yesterday.' : '',
+      : !yesterdayRecorded ? (fortnight.days.at(-1)!.state === 'partly' ? 'Yesterday was recorded only in part.' : 'Yesterday was not recorded: the app did not run.') : yesterday.recordingSince !== null ? 'No first replies were measured yesterday.' : '',
   ].filter(Boolean).join(' ') || 'The line fills in as the accounts are read.';
 
   return {

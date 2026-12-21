@@ -13,4 +13,8 @@ A short summary on the first opening of each day: who is still owed a reply from
 - **Missed calls**: calls from the last two days that nobody returned.
 - **Yesterday, by location**: the share answered on time, the last 14 days as a small line, and the median reply. When yesterday was not recorded the panel says so and shows **the last recorded days** instead; a line breaks where days were not recorded, it does not fall to zero.
 
+![The digest after a gap](shot:digest-after-gap)
+
+After a gap the digest says so. The title names what was not read and since when, the customers owed a reply are dated and dimmed ("as of Fri 6:34 am"), **Who wrote since** says "not known yet" until those accounts are read, and **The last recorded days** says which days were not recorded and which only in part. An account that needs signing in is named, with **See what to do**.
+
 **Go to the line** closes the digest. It opens by itself once a day; turn that off in [Settings](help:settings) › Notifications › **Morning digest**. You can open it any time from the search, `Ctrl K`, by typing "digest".
