@@ -297,7 +297,8 @@ test('reports show the recorded days, measured replies and who is still owed a c
     await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Reports', exact: true }).click();
     await expect(heading(win, 'Last 7 days: 50% answered on time')).toBeVisible();
     // Yesterday was recorded in full; today only in part, so it counts toward nothing and the page says so.
-    await expect(win.getByText('Recorded 1 of 7 days on this PC: Sat.')).toBeVisible();
+    // The day's short name is whatever yesterday was, so the test does not only pass on a Sunday.
+    await expect(win.getByText(`Recorded 1 of 7 days on this PC: ${new Date(now - 24 * HOUR).toLocaleDateString('en-US', { weekday: 'short' })}.`)).toBeVisible();
     await expect(win.locator('.fact').filter({ hasText: 'Customers who wrote' })).toContainText('4');
     if (process.env.UM_SHOTS) await win.screenshot({ path: join(process.env.UM_SHOTS, 'reports-overview.png') });
 
@@ -1177,7 +1178,8 @@ test('break test: one channel whose reader throws costs only its own figures, an
     settings: { readEverySeconds: 30 },
   });
   const reports = mkdtempSync(join(tmpdir(), 'um-support-'));
-  const { app, win } = await open(data, { UM_EXPORT_DIR: reports });
+  // The five-minute clock for being told, made twenty seconds so the declared failure can be seen (UM_PAGE_FAIL_MS).
+  const { app, win } = await open(data, { UM_EXPORT_DIR: reports, UM_PAGE_FAIL_MS: '20000' });
   const events = () => readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { event: string; account?: string });
   const rail = (name: string) => win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: true });
   try {
@@ -1193,15 +1195,18 @@ test('break test: one channel whose reader throws costs only its own figures, an
     // Accounts names the reader, not the account, and shows no zero for the broken channel.
     await rail('Accounts').click();
     // The summary counts by what each account has read this run (a broken reader has read nothing), and the cell below says why.
-    await expect(win.getByRole('main')).toContainText('0 read just now, 1 reading now, 1 on first figures');
-    const igCell = win.locator('.cell').filter({ hasText: 'Reader not working' });
-    await expect(igCell).toBeVisible();
+    await expect(win.getByRole('main')).toContainText('0 read just now, 1 on first figures, 1 not reading');
+    // Design's ruling 7: "Not read yet" first, and "Reader stopped" once the clock has run out.
+    const igCell = win.locator('.cell').filter({ hasText: 'Reader stopped' });
+    await expect(igCell).toBeVisible({ timeout: 60_000 });
+    await expect(igCell).toContainText('its customers are not being counted. This is not zero.');
     await expect(igCell).not.toContainText('0waiting');
     await expect(win.getByRole('button', { name: /Instagram reader/ })).toContainText('Not reading');
     await expect(win.getByRole('button', { name: /WhatsApp reader/ })).toContainText('Healthy');
 
     // Needs you and the reader screen say the same.
     await win.getByRole('button', { name: /^Needs you/ }).click();
+    await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Test Instagram: Reader stopped');
     await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Instagram reader: Not reading');
     await win.keyboard.press('Escape');
     await win.getByRole('button', { name: /Instagram reader/ }).click();
@@ -1220,6 +1225,36 @@ test('break test: one channel whose reader throws costs only its own figures, an
     expect(saved).toContain('report for support');
     // The fixture's own customers are in the snapshot and the line; none of them is the report's business.
     for (const secret of ['Sample Customer', 'Hello?', '@c.us']) expect(saved, secret).not.toContain(secret);
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
+test('break test, before the clock: a page that cannot be read yet says so, and nobody is told until five minutes have passed', async () => {
+  const fixtures = join(V6, 'tests', 'fixtures');
+  const data = dataFolder({
+    accounts: [
+      { id: 'test-ig', name: 'Test Instagram', channel: 'instagram', professional: true, location: 'Main branch', url: pathToFileURL(join(fixtures, 'broken-instagram.html')).href },
+      { id: 'test-wa', name: 'Test front desk', channel: 'whatsapp', professional: true, location: 'Main branch', url: pathToFileURL(join(fixtures, 'whatsapp-saved-list.html')).href },
+    ],
+    locations: [{ name: 'Main branch' }],
+    settings: { readEverySeconds: 30 },
+  });
+  const { app, win } = await open(data);
+  const events = () => readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { event: string; account?: string });
+  try {
+    await expect.poll(() => events().filter((e) => e.event === 'read-failed' && e.account === 'test-ig').length, { timeout: 90_000 }).toBeGreaterThanOrEqual(2);
+    await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Accounts', exact: true }).click();
+    await expect(win.getByRole('main')).toContainText('0 read just now, 1 on first figures, 1 not reading');
+    const igCell = win.locator('.cell').filter({ hasText: 'Its page cannot be read yet' });
+    await expect(igCell).toContainText('Not read yet');
+    await expect(igCell).toContainText('After 5 minutes this counts as a failure, and you are told.');
+    await expect(igCell).not.toContainText('0waiting');
+    await win.getByRole('button', { name: /^Needs you/ }).click();
+    await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Nothing needs you');
+    await win.keyboard.press('Escape');
     await quit(app, win);
   } finally {
     await app.close().catch(() => {});
@@ -1507,7 +1542,9 @@ test('help screenshots', async () => {
   }));
 
   // A fortnight of invented days and replies, so Reports has something to draw.
-  const days = Array.from({ length: 14 }, (_, i) => {
+  // A fortnight with a hole in it (days 10 and 11 of 14 back: the app was off, then running for a short while), so the Reports
+  // pictures show a week that is partly recorded and the panel behind "What this covers" has something to say.
+  const days = Array.from({ length: 14 }, (_, i) => i).filter((i) => i !== 10).map((i) => {
     const at = new Date(now - (13 - i) * D * 60_000);
     const day = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
     const wrote = 18 + ((i * 7) % 11);
@@ -1515,6 +1552,7 @@ test('help screenshots', async () => {
       day, customersWrote: wrote, wroteByHour: Array.from({ length: 24 }, (_, h) => (h >= 11 && h <= 20 ? Math.round(wrote / 10) + (h % 3) : 0)),
       replies: wrote - 3, medianReplyMinutes: 9 + (i % 5), repliesWithinTarget: wrote - 6, targetMinutes: 15,
       waitingOverADayAtFirstRead: 2 + (i % 3), reopened: i % 4, missedCalls: i % 3,
+      watchedMinutes: i === 11 ? 25 : 480,
     };
   });
   writeFileSync(join(data, 'history.json'), JSON.stringify(Object.fromEntries(['main-wa', 'main-ig', 'north-wa'].map((id) =>
@@ -1556,8 +1594,7 @@ test('help screenshots', async () => {
     await expect(heading(win, /customers are waiting/)).toBeVisible();
     await shot('line');
 
-    // The longest wait is not selected on its own after the reads land (QA-R20-9: the line's selection is taken once, from
-    // the rows it first had, and after a gap there were none), so the shoot selects it the way a person would.
+    // Select the longest wait the way a person would, so the dock opens on a known row.
     await win.locator('.queue .row').first().click();
     await win.getByRole('button', { name: 'Open chat' }).first().click();
     await expect(win.locator('.dock-bar .who b')).toBeVisible();
@@ -1616,6 +1653,127 @@ test('help screenshots', async () => {
     await quit(app, win);
   } finally {
     await app.close().catch(() => {});
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
+test('a page that cannot be reached says "Page did not load", never "The page has loaded" (QA-R20-14)', async () => {
+  // A real failed load, not a unit fixture: the server takes the connection and drops it, so Chromium reports ERR_EMPTY_RESPONSE. Chromium then
+  // shows its own error page, and main.ts must not take that for a page that loaded.
+  const { createServer: createTcp } = await import('node:net');
+  const held: import('node:net').Socket[] = [];
+  const holder = createTcp((sock) => { held.push(sock); sock.on('error', () => {}); setTimeout(() => sock.destroy(), 3_000); });
+  await new Promise<void>((done) => holder.listen(0, '127.0.0.1', done));
+  const data = dataFolder({
+    accounts: [{ id: 'gone-wa', name: 'Unreachable WhatsApp', channel: 'whatsapp', url: `http://127.0.0.1:${(holder.address() as { port: number }).port}/`, professional: true, location: 'Main branch' }],
+    locations: [{ name: 'Main branch' }],
+  });
+  const { app, win } = await open(data);
+  try {
+    await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Accounts', exact: true }).click();
+    const main = win.getByRole('main');
+    await expect(main).toContainText('Page did not load', { timeout: 30_000 });
+    await expect(main).toContainText('Is it online?');
+    await expect(main).not.toContainText('The page has loaded');
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    for (const sock of held) sock.destroy();
+    holder.close();
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
+test('help screenshots: after a gap, and the four states of an account', async () => {
+  test.skip(!process.env.UM_HELP_SHOTS, 'only when refreshing the help pictures: npm run help:shots');
+  // The four states need their clocks to run: two accounts start failing two minutes into the run, the third from its start,
+  // and the picture is taken when the first has been told (five minutes) and the others have been failing for about three.
+  test.setTimeout(540_000);
+  const out = join(V6, 'help', 'shots');
+  mkdirSync(out, { recursive: true });
+  const now = Date.now();
+  const H = 60, D = 24 * H;
+  const fixtures = join(V6, 'tests', 'fixtures');
+  const chat = (key: string, customer: string, minutesAgo: number, preview: string) => ({
+    conversationKey: key, customerName: customer, unread: 1, lastActivity: now - minutesAgo * 60_000, preview,
+    awaiting: true, lastMessageFromMe: false, contactPhone: '', hasLastMessage: true, lastMessageType: 'chat', lastCallOutcome: '',
+  });
+  const mainChats = [
+    chat('a@c.us', 'Sample Customer A', 3, 'Do you have space on Friday afternoon?'),
+    chat('b@c.us', 'Sample Customer B', 12, 'What time do you open tomorrow?'),
+    chat('c@c.us', 'Sample Customer C', 26, 'Can I change my booking to next week?'),
+  ];
+  const old = (chats: ReturnType<typeof chat>[], days: number) => chats.map((c) => ({ ...c, lastActivity: c.lastActivity - days * D * 60_000 }));
+  const { createServer: createTcp } = await import('node:net');
+  let holdPort = 0;
+  const held: import('node:net').Socket[] = [];
+  const holder = createTcp((sock) => { held.push(sock); sock.on('error', () => {}); setTimeout(() => sock.destroy(), 120_000); });
+  await new Promise<void>((done) => holder.listen(0, '127.0.0.1', done));
+  const data = dataFolder({
+    accounts: [
+      { id: 'main-wa', name: 'Main branch WhatsApp', channel: 'whatsapp', url: seededStore(mainChats, 0, now), professional: true, location: 'Main branch' },
+      // Reads throw from the start: told after five minutes.
+      { id: 'main-ig', name: 'Main branch Instagram', channel: 'instagram', url: pathToFileURL(join(fixtures, 'broken-instagram.html')).href, professional: true, location: 'Main branch' },
+      // The sign-in page.
+      { id: 'north-ig', name: 'North branch Instagram', channel: 'instagram', url: pathToFileURL(join(fixtures, 'direct', 'inbox', 'login.html')).href, professional: true, location: 'North branch' },
+      // Twelve chats, and for the first two minutes their last messages are known; then they are not (a store that has not synced):
+      // not ready, from two minutes in. Ten is the floor under which the rule does not apply.
+      { id: 'north-wa', name: 'North branch WhatsApp', channel: 'whatsapp', url: `${seededStore(Array.from({ length: 12 }, (_, i) => chat(`n${i}@c.us`, `Sample Customer N${i}`, 20 + i, 'Hello')), 0, now)}&blind=120000`, professional: true, location: 'North branch' },
+      // A page that never answers: the connection is held for two minutes and then dropped, so the load fails two minutes in.
+      { id: 'dha-wa', name: 'DHA-2 WhatsApp', channel: 'whatsapp', url: `http://127.0.0.1:${(holdPort = (holder.address() as { port: number }).port)}/`, professional: true, location: 'DHA-2' },
+    ],
+    locations: [{ name: 'Main branch' }, { name: 'North branch' }, { name: 'DHA-2' }],
+    settings: { readEverySeconds: 15 },
+  });
+  // Three days off: the snapshots are older than this run, and yesterday has no record at all.
+  const THREE = now - 3 * D * 60_000;
+  writeFileSync(join(data, 'snapshot.json'), JSON.stringify({
+    'main-wa': { capturedAt: THREE, chats: old(mainChats, 3) },
+    'main-ig': { capturedAt: THREE, chats: [chat('ig-1', 'Sample Customer H', 18 + 3 * D, ''), chat('ig-2', 'Sample Customer I', 7 + 3 * D, '')] },
+    'north-wa': { capturedAt: THREE, chats: old(mainChats.slice(0, 1), 3) },
+  }));
+  const dayKey = (t: number) => { const a = new Date(t); return `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}`; };
+  const days = [9, 8, 7, 6, 5, 4, 3].map((back, i) => ({
+    day: dayKey(now - back * D * 60_000), customersWrote: 20 + i, wroteByHour: Array.from({ length: 24 }, (_, h) => (h >= 11 && h <= 20 ? 2 + (h % 3) : 0)),
+    replies: 17 + i, medianReplyMinutes: 8 + (i % 4), repliesWithinTarget: 14 + i, targetMinutes: 15, waitingOverADayAtFirstRead: 1 + (i % 2), reopened: i % 3, missedCalls: i % 2,
+    watchedMinutes: back === 3 ? 25 : 480,
+  }));
+  writeFileSync(join(data, 'history.json'), JSON.stringify(Object.fromEntries(['main-wa', 'main-ig', 'north-wa'].map((id) => [id, { watchStart: now - 12 * D * 60_000, days, seen: {} }]))));
+  writeFileSync(join(data, 'response-times.json'), JSON.stringify({ pending: {}, watchStart: { 'main-wa': now - 12 * D * 60_000, 'north-wa': now - 12 * D * 60_000 }, samples: { 'main-wa': [], 'north-wa': [] } }));
+
+  const { app, win } = await open(data, { UM_PAGE_FAIL_MS: '300000' });
+  const shot = (name: string) => win.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 82 });
+  const rail = (name: string | RegExp) => win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: typeof name === 'string' });
+  const palette = async (what: string) => { await win.keyboard.press('Control+k'); await win.getByRole('textbox', { name: 'Search' }).fill(what); await win.keyboard.press('Enter'); };
+  const started = Date.now();
+  try {
+    await win.getByRole('button', { name: 'Light', exact: true }).click();
+    // One read has landed on this run (first figures), the rest are still "as of" the capture three days ago.
+    await landReads(win, data, ['main-wa'], 1);
+    await expect(heading(win, /At least \d+ customers are waiting/)).toBeVisible();
+    await shot('line-after-gap');
+
+    await rail('Reports').click();
+    await expect(win.getByRole('group', { name: 'Report' })).toBeVisible();
+    await win.getByRole('button', { name: /What this covers/ }).first().click();
+    await shot('reports-covers');
+    await win.keyboard.press('Escape');
+
+    await palette('Morning digest');
+    await shot('digest-after-gap');
+
+    // The four states, side by side: wait until the first has been told and the others have been failing for about three minutes.
+    await rail('Accounts').click();
+    await expect(heading(win, 'Accounts')).toBeVisible();
+    const main = win.getByRole('main');
+    await expect.poll(async () => (await main.innerText()).includes('Reader stopped'), { timeout: 420_000, intervals: [5_000] }).toBe(true);
+    console.log('the picture is taken', Math.round((Date.now() - started) / 1000), 's into the run:', JSON.stringify((await main.innerText()).replace(/\n+/g, ' | ').slice(0, 900)));
+    await shot('accounts-states');
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    for (const sock of held) sock.destroy();
+    holder.close();
     rmSync(data, { recursive: true, force: true });
   }
 });
