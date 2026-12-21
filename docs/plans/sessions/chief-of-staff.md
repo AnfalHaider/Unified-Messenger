@@ -4,6 +4,24 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (small hours) — Phase 1 merged to dev 5976d65, two green gate runs; Phase 3 closed by QA, waits on Q24
+
+- R20: Design signed all of Phase 1 at fdac6c5 (61bb7e1, rulings 19–21: the name yields between 1400 and 1520), carrying to
+  b746ba3 (37c513c) after D10 (a partly recorded day read as "the app did not run"), ruling 22 (dimming by ink, never opacity;
+  axe 64 → 0) and QA-R20-14 (a failed main-frame load taken for a loaded page: isRealLoad = the load did not fail since it
+  began AND the document is not chrome-error:). QA signed at b746ba3 (Group 4: node 555/555, full run 43/2/0, both red tests
+  green); Librarian carried (88f9913, 2ba0241); mine carried. Merge tip cd1db1c (QA's four UNKNOWN tests, three clock-proof help
+  sentences). Merged to dev as 5976d65 (no conflicts, 88 files) — the only merge of the day, by me. Machine held; QA's two gate
+  runs on 5976d65 both green (Group 5, 0d4e4ff: 555/555, 43 passed / 2 skipped, 767 s each). Hold lifted. Release Ops woken with
+  the evidence for 6.4.0; the release word is the owner's, typed there.
+- Deferred, on the board and Design's list: N1 (status dot apart from the counts at 1280–1365), QA-R20-17 (22-account strip
+  stacks at 1280), two Librarian nits (a hand-off comment in tokens.css; "After 5 minutes" as a literal), QA-R20-8.
+- R4: Builder's fix tip 24e9222 (look-back two rounds then strictly newer, the cursor's microseconds kept — a second cause of
+  the re-reads; quiet rounds silent; 429 in Design's P3-7 words and not contact; QA's R4-B2 in npm test; suspended hourly;
+  N3 (b); Retry-After a floor). My re-read clean, Librarian carried, QA closed every finding (accc74d: batch day 5,521, spread
+  4,429, quiet day 29 lines, suspended 0/h). QA's tests-only branch um-qa-r4b merges with the sync line. Waits on Q24.
+- Lessons today (Librarian): every breakpoint is a width to render on both sides; a test computes its weekday from the seeded
+  clock. Owner open: Q24, Q21; the live-marks question after Q24.
 ## 2026-12-21 (night) — R20 at ab00772, one item from Design's sign-off; R4 QA results and four rulings
 
 - R20: Design's rerun on 1c8b3a2 (2f267ca) left L1, A1, ruling 17; my 1280 render request found T1 (829b153): the title
