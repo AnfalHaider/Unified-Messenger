@@ -1326,6 +1326,11 @@ test('break test: one channel whose reader throws costs only its own figures, an
     // Needs you and the reader screen say the same.
     await win.getByRole('button', { name: /^Needs you/ }).click();
     await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Test Instagram: Reader stopped');
+    const alertsOf = () => { try { return readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter((l) => l.includes('"event":"alert"') && l.includes('reader-stopped')); } catch { return []; } };
+    // One alert, once N has run out and the failures span it (events.ts readersStopped): not one per read.
+    await expect.poll(() => alertsOf().length, { timeout: 60_000 }).toBe(1);
+    await win.waitForTimeout(20_000);
+    expect(alertsOf(), 'once, until it reads again').toHaveLength(1);
     await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Instagram reader: Not reading');
     await win.keyboard.press('Escape');
     await win.getByRole('button', { name: /Instagram reader/ }).click();
@@ -1373,6 +1378,9 @@ test('break test, before the clock: a page that cannot be read yet says so, and 
     await expect(igCell).not.toContainText('0waiting');
     await win.getByRole('button', { name: /^Needs you/ }).click();
     await expect(win.getByRole('complementary', { name: 'Needs you' })).toContainText('Nothing needs you');
+    const alertsOf = () => { try { return readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter((l) => l.includes('"event":"alert"') && l.includes('reader-stopped')); } catch { return []; } };
+    // Three failed reads are well inside five minutes: nobody is told yet.
+    expect(alertsOf(), 'no alert before the clock').toHaveLength(0);
     await win.keyboard.press('Escape');
     await quit(app, win);
   } finally {
@@ -1774,6 +1782,84 @@ test('help screenshots', async () => {
     await quit(app, win);
   } finally {
     await app.close().catch(() => {});
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
+test('the Median first reply tile says how its replies were timed: before 6.4, mixed, or in opening hours (QA-R20-12)', async () => {
+  test.setTimeout(180_000);
+  const now = Date.now(), HOUR = 60 * 60_000;
+  const dayKeyOf = (t: number) => { const a = new Date(t); return `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}`; };
+  const cases: [string, ({ inHours?: true })[], string][] = [
+    ['all before 6.4', [{}, {}], '2 replies measured before 6.4'],
+    ['mixed', [{}, { inHours: true }], '2 replies, 1 of them measured before 6.4'],
+    ['all in opening hours', [{ inHours: true }, { inHours: true }], '2 replies measured in opening hours'],
+  ];
+  for (const [label, marks, expected] of cases) {
+    const data = dataFolder({ accounts: [{ id: 'test-wa', name: 'Test front desk', channel: 'whatsapp', url: 'about:blank', professional: true }] });
+    writeFileSync(join(data, 'history.json'), JSON.stringify({
+      'test-wa': { watchStart: now - 3 * 24 * HOUR, seen: {}, days: [
+        { day: dayKeyOf(now - 24 * HOUR), customersWrote: 4, wroteByHour: Array.from({ length: 24 }, (_, h) => (h === 11 ? 4 : 0)), replies: 2, medianReplyMinutes: 10, repliesWithinTarget: 1, targetMinutes: 15, waitingOverADayAtFirstRead: 0, reopened: 0, missedCalls: 0 },
+      ] },
+    }));
+    writeFileSync(join(data, 'response-times.json'), JSON.stringify({
+      pending: {}, watchStart: { 'test-wa': now - 3 * 24 * HOUR },
+      samples: { 'test-wa': marks.map((m, i) => ({ answeredAt: now - 24 * HOUR + (i + 1) * 60_000, minutes: 10 + i, ...m })) },
+    }));
+    const { app, win } = await open(data);
+    try {
+      await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Reports', exact: true }).click();
+      await expect(win.locator('.fact').filter({ hasText: 'Median first reply' })).toContainText(expected, { timeout: 20_000 });
+      await quit(app, win);
+    } finally {
+      await app.close().catch(() => {});
+      rmSync(data, { recursive: true, force: true });
+    }
+  }
+});
+
+test('a page that comes back as a sign-in screen ends its failure episode and raises one alert, never "Reader stopped" as well; Settings says the failure rule in Design\'s words', async () => {
+  test.setTimeout(240_000);
+  // A server that drops the first connections and then serves WhatsApp's QR sign-in screen (the real reader's own probe finds the QR), so the
+  // account is in a load-failure episode when the page recovers to a sign-in screen.
+  const { createServer } = await import('node:http');
+  let hits = 0;
+  const server = createServer((req, res) => {
+    hits += 1;
+    if (hits <= 2) { req.socket.destroy(); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html><meta charset="utf-8"><title>WhatsApp</title><div data-testid="qrcode">Scan the code</div>');
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const port = (server.address() as { port: number }).port;
+  const data = dataFolder({
+    accounts: [{ id: 'qr-wa', name: 'Recovering WhatsApp', channel: 'whatsapp', url: `http://127.0.0.1:${port}/`, professional: true, location: 'Main branch' }],
+    locations: [{ name: 'Main branch' }], settings: { readEverySeconds: 15 },
+  });
+  // N is shortened to 30 s, so an episode that did NOT end would be declared a failure well inside this test.
+  const { app, win } = await open(data, { UM_PAGE_FAIL_MS: '30000' });
+  const events = (name: string) => { try { return readFileSync(join(data, 'app.log'), 'utf8').split('\n').filter((l) => l.includes(`"event":"${name}"`)); } catch { return []; } };
+  try {
+    await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Accounts', exact: true }).click();
+    await expect(win.getByRole('main')).toContainText('Sign in needed', { timeout: 120_000 });
+    expect(events('page-load-failed').length, 'the first loads failed').toBeGreaterThan(0);
+    // Stay past N: an episode that had not ended would now be declared.
+    await win.waitForTimeout(45_000);
+    await expect(win.getByRole('main')).toContainText('Sign in needed');
+    await expect(win.getByRole('main')).not.toContainText('Reader stopped');
+    expect(events('page-failure'), 'no failure was declared for a page that works').toHaveLength(0);
+    expect(events('signed-out').length).toBeGreaterThan(0);
+    const alerts = events('alert');
+    console.log('QA alerts in app.log:', alerts.length, alerts.join(' '));
+    expect(alerts.length, 'one cause, at most one alert').toBeLessThanOrEqual(1);
+    // Settings › Notifications carries Design's ruling 13 words.
+    await win.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Settings', exact: true }).click();
+    await win.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Notifications' }).click();
+    await expect(win.getByText('After 5 minutes without a good read, once until it reads again')).toBeVisible();
+    await expect(win.getByText(/failed reads in a row/)).toHaveCount(0);
+    await quit(app, win);
+  } finally {
+    await app.close().catch(() => {});
+    server.close();
     rmSync(data, { recursive: true, force: true });
   }
 });
