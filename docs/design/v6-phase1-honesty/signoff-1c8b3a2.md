@@ -93,3 +93,5 @@ Fix: the date part is **whole or absent** (never a part of a time). With CSS onl
 
 - The lane label and the Accounts label wrap inside the date ("5 as of Tue / 6:10 pm"; "6:10 / pm"): a no-break space between "Tue" and "6:10 pm" (and "6:10" and "pm") keeps it in one piece.
 - Everything still on the later-pass list (upper-case AM/PM, "3180 min", crimson failure marks) is unchanged.
+
+**Addendum (same day):** the dark renders of filters, queue cut, caught-up 1 to 3, failure rows, reader record and lost-login finished after I wrote the above. I opened six of them (caught-up 3, failure-rows Accounts, reader record, lost-login, cut-all, Men DHA-2 filter): all pass, both widths seen. T2 is the only item standing.
