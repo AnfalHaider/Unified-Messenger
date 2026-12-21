@@ -4,6 +4,16 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (night, final) — R20 sign-off carries to the merge tip cd1db1c
+
+- Read `git diff b746ba3 cd1db1c`: five files, none under `app/`, `core/`, `channels/`, `ui/` or `cloud/` (the product did not move): three help
+  sentences (`line.md`, `accounts.md`, `digest.md`), QA's `smoke.spec.ts` (+86, tests only) and Builder's log. The help sentences quote no clock time
+  ("with the time of the earlier read", "each 'as of' its last read"), and DHA-2 reads **Page did not load, 3 min**, which is what the
+  `accounts-states` picture shows; the other figures in them ("12 waiting now, 1 of 2 read", "1 not read yet", "3 now, 1 of 2 read") match the pictures I opened.
+  The new smoke test seeds its days from `Date.now()` (no weekday literal, so the real-clock lesson holds) and serves its page from `127.0.0.1`.
+  Carries. I did not run typecheck, node or smoke (555/555 is Chief of Staff's relay).
+- Register updated on the R20 row.
+
 ## 2026-12-21 (night, last) — R20 sign-off carries from 2549fd0 to b746ba3
 
 - Read `git diff 2549fd0 b746ba3` (the app, core and ui parts in full; 26 files, 442 insertions; the 56-file total is mostly pictures and QA's smoke
