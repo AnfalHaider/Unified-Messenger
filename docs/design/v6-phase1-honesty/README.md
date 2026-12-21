@@ -224,6 +224,20 @@ A WhatsApp account therefore has three states after a start: **Reading now** (no
     "since Thu 9:11 pm"); no tab characters in the text. "Yesterday, by location" with a recorded yesterday shows those
     first replies, as drawn; QA's seed has none, so it stays UNKNOWN on screen until a seed puts replies there.
 
+## Rulings, 2026-12-21: the sign-off of 2549fd0 (signoff-2549fd0.md)
+
+12. **One counting rule for a failure episode (settles an ambiguity in ruling 7).** "Reading now" is only a first read in flight with
+    no failure. From its first minute an account that is *Not read yet*, *Not ready* or *Page did not load* counts as **not reading**
+    in the title bar and in the Accounts summary: a fact, not an alarm. No colour, and nothing in Needs you until N = 5 minutes, when it
+    becomes a failure and a Needs you row. (The Reader-health words stay "Not read yet, N min" until then.) My earlier sentence that
+    "not reading" is for accounts that need the owner is withdrawn: Needs you is that.
+13. **One clock for "told".** The owner is told at N = 5 minutes of one episode, and the screens, Settings and the help all say 5 minutes. The older
+    "after three failed reads in a row" wording goes: Settings › Notifications reads "After 5 minutes without a good read, once until it reads again". If the
+    old count-based trigger can fire before N, it must not.
+14. **"Target 15 min" is Phase 1's.** On the Reply times chart the label goes in the gutter above the plot (or at the top of the line), clear of every bar value; the
+    rule is the one the chart-labels board already draws, "no label sits on data".
+15. **Under a minute, "Not read yet"** carries no number; from the first full minute "Not read yet, 1 min".
+
 ## Words for LC3, LC4 and RD6 (asked by QA 2026-12-09; boards 3 to 5 draw the first two lines, the rest are words only)
 
 **N and the backoff.** N = 5 minutes, one constant, and a failure is declared when the episode has lasted *at least* N

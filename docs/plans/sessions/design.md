@@ -4,6 +4,14 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — Phase 1 sign-off on 2549fd0: NOT signed (signoff-2549fd0.md)
+
+- Rerendered every board on the new tip (tip's own view model and UI, 1440 and 1100, light and dark, plus an unreadable page at 2 and 7 min and the nothing-read empty case); opened all 22 help pictures.
+- Fixed and passing: S2, S3, S5, S6, D1, D3, D4, H1-H5, QA-R20-3 (blocker), -4, -12, -13, the Reports and digest, the unread-page words (Not read yet, then Reader stopped).
+- Open: S1 still truncates at 1100 (both themes, three pills plus the Needs you badge; "· 1 not r…"), S4 once more on the account page subtitle (accounts.tsx:145 lowercases "Tue"), D5 counting (my ruling 7 was ambiguous; ruling 12: all failure episodes count as not reading from the first minute, Needs you only at 5 min), D7 "0 min", D8 two clocks for one alert (Settings "three failed reads" vs 5 min; needs.jpg and reader.jpg show both), D9 "Target 15 min" label on a bar (ruled Phase 1's, ruling 14).
+- Pictures: line, accounts, needs, reader and reports-reply-times on hold; 16 pass; four not yet taken. Nit list: time case (D6), palette minutes, crimson failure marks.
+- Rulings 12-15 in the README. Docs only.
+
 ## 2026-12-21 — Phase 3 sync: Builder's two answers and the limited-admin sentence
 
 - Builder's answers (carried by Chief of Staff; Phase 3 logic at 3d15ba9, the screen line not built until the owner approves my a157907 drawing, board Q24): (a) the marks sync covers all three of the cases I asked about, workspace.ts:248 (marksStatus: last success, failing since/kind, next try, marks waiting); (b) "Sync now" is workspace.check() and ends in a marks round, main.ts:1420 — so the button I drew does retry the marks. Both fit the drawing as it is; no picture changes.
