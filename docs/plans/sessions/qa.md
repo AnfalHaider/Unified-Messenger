@@ -4,6 +4,13 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R4, Phase 3a + 3b) — 2695d3c: typecheck 0, node 413/413, rules:test 41/41, one BLOCKS (read budget), three FIX
+
+- **Ran:** A (QA's own fake Firestore with a simulated clock), B (`rules:test`, Java 21.0.12, broken on purpose six times: SY10 rule, SY10 client guard, SY11, member scope, mark shape, `writtenAt`), C (one Playwright test, the real app against a fake that answers 429). 3d15ba9 first, then 2695d3c: same figures. Details and findings QA-R4-1 to -9: `docs/plans/r4-qa-results-2026-12-21.md`.
+- **Open:** QA-R4-1 BLOCKS (the 2-minute overlap re-reads the newest cluster of marks every round: 17,086 billed reads on a day with three tidy-ups of 30; the plan's 4,000). QA-R4-2 (4,561 even with no re-reads: the floor of the cadence and the 6-hourly full reads; plan's figure to restate or the cadence to relax), QA-R4-3 (764 log lines on a quiet day), QA-R4-4 (a 429 on the membership check reads "could not be reached"). Notes: B2 client guard untested by Builder (QA's test closes it), press during a pause sends a refused read, Retry-After ignored, suspended workspace polls (300 reads/h), old copies' marks arrive up to 6 h late.
+- **Branch `um-qa-r4` (7bad28f on 2695d3c, tests only):** `tests/fake-firestore.ts`, `tests/r4-sync-test.ts` (6 red on purpose until the findings are fixed or agreed), one smoke test (passes). Throwaway worktree `.claude/worktrees/um-qa-r4` stays for the re-run; remove its `node_modules` junction with `cmd /c rmdir` first.
+- **Not run:** the two gate smokes; C3/C4/C8 (no screen); D (designed only, nothing deployed). Test launches checked: closed port or local fake, invented cloud config, emulator on 127.0.0.1.
+
 ## 2026-12-20 (R20 group 2, full A–E) — 07f79a3: 544/544, one BLOCKS still open, seed branch done
 
 - **Seeds:** `um-qa-smoke-seeds` at 2079245 (tests only). Every smoke seed that needs figures to count reads an invented store (WhatsApp stub, Instagram Relay stub) on this run through `openReading()`. Full run on it with one local, uncommitted patch for QA-R20-9: 37 passed, 1 skipped. Builder told to merge; the four tests that need QA-R20-9 (handled/snoozed, alert, both docked) stay red until its fix. Expectations moved on purpose are listed in the results file.
