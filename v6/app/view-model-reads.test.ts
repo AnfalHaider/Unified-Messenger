@@ -405,3 +405,16 @@ test('the Median first reply note says how its replies were timed: before 6.4, a
   assert.equal(replyNoteForTest(old(5, 0)), '5 replies measured in opening hours');
   assert.equal(replyNoteForTest(old(1, 1)), '1 reply measured before 6.4');
 });
+
+test('a lane counts its older readings and its dates from the whole list, not the 60 drawn, and a signed-out account is in neither (C1, C3)', () => {
+  const s: Snapshots = { f11: { capturedAt: NOW - 20_000, chats: chats('a', 3) }, dha: { capturedAt: TUE, chats: chats('b', 80, { lastActivity: TUE - 30 * MIN }) } };
+  const state = build(s, ctx({ f11: facts({ firstReadAt: NOW - 20_000 }), dha: facts() }));
+  assert.equal(state.lines.All.asOfRows.length, 60);
+  assert.equal(state.lines.All.asOfTotal, 80);
+  assert.equal(state.lines.All.laneStats['DHA-2'].asOf, 80, 'the lane says 80, not the 60 drawn');
+  assert.deepEqual(state.lines.All.laneStats['DHA-2'].asOfWhen, ['Tue 6:10 pm']);
+  assert.equal(state.lines['DHA-2'].asOfTotal, 80, 'and the Accounts label reads the same figure');
+  const signedOut = build(s, ctx({ f11: facts({ firstReadAt: NOW - 20_000 }), dha: facts() }, { signedOut: new Set(['dha']) }));
+  assert.equal(signedOut.accounts.find((a) => a.id === 'dha')!.asOfWaiting, null, 'a signed-out account carries no old figure');
+  assert.equal(signedOut.lines.All.asOfTotal, 0);
+});

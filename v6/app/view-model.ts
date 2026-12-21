@@ -63,6 +63,8 @@ export interface ReportRange {
   coverageFull: string;
   /** What is timed and what is not, for the Reply times tab. */
   replyCoverage: string;
+  /** Replies measured by the pre-6.4 rule in this range, summed here so no screen adds. */
+  repliesBefore64: number;
   /** Per day: Recorded, Partly recorded ("35 min") or Not recorded, with a word for the chart's tooltip. */
   dayStates: { state: 'recorded' | 'partly' | 'none'; label: string }[];
   /** Set when this range was not recorded for as many days as the one before: no arrows, and this sentence instead. */
@@ -246,7 +248,9 @@ export interface LineView {
   /** Who is waiting on each channel, of the whole counted queue here, never of the rows drawn (screens compute no figures). */
   channelCounts: { channel: string; name: string; count: number }[];
   /** Per location, of the whole counted queue: how many wait, how many are late, how many accounts and how many of them have a read from this run. */
-  laneStats: Record<string, { total: number; late: number; accounts: number; current: number; channels: { channel: string; name: string; count: number }[] }>;
+  laneStats: Record<string, { total: number; late: number; accounts: number; current: number; channels: { channel: string; name: string; count: number }[]; asOf: number; asOfWhen: string[]; opened: number }>;
+  /** When the opened-on-the-phone threads were last known waiting ("Tue 6:10 pm"), from all of them, not the 60 drawn; "earlier reads" when they differ. */
+  openedWhen: string;
   /** When this PC last read any account here ("Tue 6:10 pm"), or empty when it never has. For the sentence before a first read. */
   lastReadWhen: string;
 }
@@ -588,7 +592,8 @@ function lineView(scopeName: string, ids: string[], reads: Record<string, ReadVi
     cut: total > ROW_LIMIT ? `Showing the longest ${ROW_LIMIT} of ${total.toLocaleString('en-GB')}.${scopeName === 'All' ? ' Choose a location above to see all of its own.' : ''}` : null,
     asOfRows: asOf.slice(0, ROW_LIMIT), asOfTotal: asOf.length, openedRows: opened.slice(0, ROW_LIMIT), openedTotal: opened.length, accounts, current, reading, fresh, title, caught, loading,
     channelCounts: channelCountsOf(counted),
-    laneStats: laneStatsOf(counted, ids, reads, config),
+    laneStats: laneStatsOf(counted, ids, reads, config, asOf, opened),
+    openedWhen: (() => { const when = [...new Set(opened.map((r) => r.status.replace(/^.*not known since /i, '').replace(/\.$/, '')))]; return when.length === 1 ? when[0] : when.length ? 'earlier reads' : ''; })(),
     lastReadWhen: readAt,
   };
 }
@@ -601,9 +606,9 @@ function channelCountsOf(rows: QueueRow[]): LineView['channelCounts'] {
 }
 
 /** Each location's own totals, from the whole counted queue and from which of its accounts were read on this run. */
-function laneStatsOf(rows: QueueRow[], ids: string[], reads: Record<string, ReadView>, config: Config): LineView['laneStats'] {
+function laneStatsOf(rows: QueueRow[], ids: string[], reads: Record<string, ReadView>, config: Config, asOfAll: QueueRow[], openedAll: QueueRow[]): LineView['laneStats'] {
   const out: LineView['laneStats'] = {};
-  const at = (location: string) => (out[location] ??= { total: 0, late: 0, accounts: 0, current: 0, channels: [] });
+  const at = (location: string) => (out[location] ??= { total: 0, late: 0, accounts: 0, current: 0, channels: [], asOf: 0, asOfWhen: [], opened: 0 });
   for (const id of ids) {
     const a = config.accounts.find((x) => x.id === id);
     if (!a || !reads[id]) continue;
@@ -616,6 +621,10 @@ function laneStatsOf(rows: QueueRow[], ids: string[], reads: Record<string, Read
     s.total = here.length;
     s.late = here.filter((r) => r.tone === 'late').length;
     s.channels = channelCountsOf(here);
+    const old = asOfAll.filter((r) => (r.location || 'No location') === location);
+    s.asOf = old.length;
+    s.asOfWhen = [...new Set(old.map((r) => (r.asOf ?? '').replace(/^As of /, '')))];
+    s.opened = openedAll.filter((r) => (r.location || 'No location') === location).length;
   }
   return out;
 }
@@ -742,7 +751,7 @@ export function buildUiState(config: Config, snapshots: Snapshots, times: Respon
       id: a.id, name: a.name, channel: a.channel, location: a.location,
       // Only a reading from this run is "waiting now"; an older one is carried as asOfWaiting, with its date in accountReads.
       waiting: CHANNELS[a.channel].reads && a.professional && !notCurrent.has(a.id) ? waitingNow(config, snapshots, judge, a.id).length : null,
-      asOfWaiting: CHANNELS[a.channel].reads && a.professional && notCurrent.has(a.id) && snapshots[a.id] ? waitingNow(config, snapshots, judge, a.id).length : null,
+      asOfWaiting: CHANNELS[a.channel].reads && a.professional && notCurrent.has(a.id) && !ctx.signedOut.has(a.id) && snapshots[a.id] ? waitingNow(config, snapshots, judge, a.id).length : null,
       reads: CHANNELS[a.channel].reads,
       counted: a.professional,
       signedOut: ctx.signedOut.has(a.id),
@@ -1181,7 +1190,7 @@ function reportRange(key: keyof typeof RANGE_LABELS, report: Report, target: num
     if (span <= 7) return new Date(at).toLocaleDateString('en-GB', { weekday: 'short' });
     return i % 7 === (span - 1) % 7 ? shortDate(at) : '';
   });
-  return { label, report, headline, summary, coverage, coverageLead, coverageFull, replyCoverage, dayStates, notComparable, facts, dayLabels };
+  return { label, report, headline, summary, coverage, coverageLead, coverageFull, replyCoverage, repliesBefore64: cov.measuredBefore64.reduce((n, d) => n + d.replies, 0), dayStates, notComparable, facts, dayLabels };
 }
 
 function reportsFor(config: Config, snapshots: Snapshots, times: ResponseTimes, judge: Judge, ctx: Context, live: string[]): ReportsView {

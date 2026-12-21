@@ -59,7 +59,7 @@ The same customers, longest wait first. When more are waiting than the list can 
 - **Handled** takes the customer off the line when you answered them another way, by phone or in person. They come back if they write again.
 - **Snooze** takes them off the line for an hour.
 
-Rows that are not selected say how late they are: "On time", "Due in 3 min", or "2 h past target". A dimmed row says "at Tue 6:10 pm" instead: it is as that read left it.
+Rows that are not selected say how late they are: "On time", "Due in 3 min", or "2 h past target". A dimmed row says "As of Tue 6:10 pm" instead: it is as that read left it.
 
 ## As of an earlier read, and answered on the phone?
 
@@ -93,7 +93,7 @@ All of these are listed in [Set aside](help:set-aside), with the reason.
   under **Read limit**, any WhatsApp account whose last read stopped at the limit, with how many chats its inbox
   holds. A reader appears here when its page did not load, stopped, or has been signed in but not ready for five
   minutes: each in its own words ("page did not load", "reader stopped") with how long it has been going on. Each
-  has a button to fix it: **Sign in**, **Open page**, the reader's history, or **Settings**. The list shows every
+  has a button to fix it: **Sign in**, **Details** (the account's page of figures or the reader's history), or **Settings**. The list shows every
   account whatever location the title bar is filtered to.
 - `Ctrl K` finds any customer on the line, any account, any screen, and a few actions such as **Read every account now**.
 

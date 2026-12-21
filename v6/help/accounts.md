@@ -39,4 +39,4 @@ Each account's buttons: **Open page**, **Figures** ([one account](help:account-d
 
 ## Channel readers
 
-At the bottom, one line per channel says whether its reader is working: **Healthy**, **Reading now** just after the app starts, **Not reading** when no account on the channel is being read, or **1 stopped**. Click one for its [history](help:reader).
+At the bottom, one line per channel says whether its reader is working: **Healthy**, **Intermittent** when some reads fail, **Not reading** when nothing on the channel has been read, or **Idle** before its first read. Click one for its [history](help:reader).

@@ -4,6 +4,12 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20, Phase 1, second fix round) - Chief of Staff's re-read C1-C6
+
+C1 lane "N as of ..." and "N not known" and their dates now come from `laneStats` (asOf, asOfWhen, opened) and `openedWhen`, counted from the uncut lists; the Accounts label reads `line.asOfTotal`/`asOfWhen`. Test: 80 old chats, 60 drawn, lane says 80. C2 NOT built: waiting for Design's words for a location with one account read and one not (`laneStats.accounts/current` are there). C3 `asOfWaiting` leaves out a signed-out account (test). C4 a sign-in page now ends the page episode (`onRead` + `armPage` in the signed-out branch) and `pageFailed` skips signed-out accounts: one alert. Not unit-testable (main.ts); read, not run. C5 help: Needs you says **Details**; strip states Healthy / Intermittent / Not reading / Idle; "Waking up" dropped (nothing writes it); "Page stopped" with "for 5 minutes" under it; "As of Tue 6:10 pm"; account-detail title is the state label. C6 salon wording gone from the preview rows.
+
+Notes, one line each: work.tsx "N more customers were waiting" - left; it describes the dimmed as-of rows and is true, say if Design wants other words. view-model "saved list" sniff of read.detail - left, not changed this round. preview-state `channelCounts: []` - left, preview-only; the preview shows no channel split. reports.tsx sum - moved into the view model (`repliesBefore64`). forgetHere not dropping pageHealths/pageTimers - left, a map leak only; to fix with the next main.ts round. smoke.spec.ts items are QA's.
+
 ## 2026-12-21 (R20, Phase 1, fix round) - QA's and Design's findings built; pictures retaken
 
 Tip: `um-phase1-honesty`, code `1805a70` (+ the thrown-read clock and the pictures in the commits after it). Gate at the tip: `npm run typecheck` exit 0; `npm test` 548 tests, 548 pass, 0 fail. Smoke NOT run (QA's).

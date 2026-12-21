@@ -49,8 +49,9 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
           // A location's own line, from the view model: "2 now · 5 as of Tue 6:10 pm", never a sum of readings of different ages.
           const line = state.lines[location];
           const nowWaiting = here.reduce((n, a) => n + (a.waiting ?? 0), 0);
-          const olderWaiting = here.reduce((n, a) => n + (a.asOfWaiting ?? 0), 0);
-          const olderWhen = [...new Set(here.filter((a) => a.asOfWaiting !== null).map((a) => readOf(a.id)?.asOf?.replace(/^As of /, '')).filter(Boolean))];
+          // From the view model's line for this location, which leaves out a signed-out account, as every other screen does.
+          const olderWaiting = line ? line.asOfTotal : 0;
+          const olderWhen = line?.asOfWhen && line.asOfWhen !== 'earlier reads' ? [line.asOfWhen] : [];
           const notRead = here.some((a) => a.reads && a.counted && !a.signedOut && !readOf(a.id)?.current);
           const nowSaid = line
             ? (line.current === 0 && line.accounts > 0 ? 'not read yet' : line.total === 0 && !line.atLeast ? 'nobody waiting' : `${notRead ? line.total.toLocaleString('en-GB') : line.countText} ${notRead ? 'now' : 'waiting'}`)

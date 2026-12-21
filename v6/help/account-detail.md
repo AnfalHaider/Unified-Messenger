@@ -19,7 +19,7 @@ How one account is doing, and whether it is being read properly.
   The first line can also read **Not ready, 3 min** (the page is signed in, but WhatsApp has not built its chats),
   **Not ready: who wrote last is not known yet** (WhatsApp has not said who wrote last in 612 of 714 chats, so they are not
   counted as waiting or as answered; this appears when half or more are unknown), a note **12 of 714 chats are not counted yet**
-  (a few chats with no message: the reader is working), or **Last read on this PC: Tue 6:10 pm**. A reader that cannot say who
+  (a few chats with no message: the reader is working), or, for an account not yet read on this run, its state as the title (**Reading now**, **Not ready, 3 min**) with the date of the last read in the sentence under it. A reader that cannot say who
   wrote last is never shown as "Reader working". It can also read **Reading, still loading** (WhatsApp has handed over 35 chats
   so far; figures are shown as at least until it settles) or **Reading from the saved list** (WhatsApp's live store was not
   available, so these figures come from a saved list that can be incomplete).

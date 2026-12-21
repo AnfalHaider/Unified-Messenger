@@ -28,7 +28,7 @@ const line = (rows: QueueRow[], total: number, accounts: number): LineView => ({
   rows, total, late: rows.filter((r) => r.tone === 'late').length, due: rows.filter((r) => r.tone === 'due').length,
   partial: false, atLeast: false, countText: String(total), unread: [], floorNote: '', asOfWhen: '', notCounted: 0, cut: null, asOfRows: [], asOfTotal: 0, openedRows: [], openedTotal: 0, accounts, current: accounts, reading: 0,
   fresh: { text: 'Read just now', ring: false, allCurrent: true },
-  title: `${total} customers are waiting`, caught: null, loading: [], channelCounts: [], laneStats: {}, lastReadWhen: '',
+  title: `${total} customers are waiting`, caught: null, loading: [], channelCounts: [], laneStats: {}, openedWhen: '', lastReadWhen: '',
 });
 
 const aside = (why: SetAsideRow['why'], customer: string, accountName: string, preview: string, next: string, hoursAgo: number, backInHours?: number): SetAsideRow => ({ canPutBack: why !== 'Closed by rule',
@@ -38,7 +38,7 @@ const aside = (why: SetAsideRow['why'], customer: string, accountName: string, p
 
 const PREVIEW_ROWS: QueueRow[] = [
   row('Sara M.', 'Can I move my 5pm appointment to tomorrow?', 38, 'WhatsApp · Bookings', 'F-11 Markaz'),
-  row('Bilal R.', 'Price for keratin treatment?', 17, 'WhatsApp · Bookings', 'F-11 Markaz'),
+  row('Bilal R.', 'Do you have a slot on Friday?', 17, 'WhatsApp · Bookings', 'F-11 Markaz'),
   row('Hina A.', 'Do you have slots on Saturday', 13, 'Instagram', 'DHA Phase 2', 'instagram'),
   row('Omar K.', 'Voice message · 0:42', 11, 'WhatsApp · Front desk', 'DHA Phase 2'),
   row('Zara T.', 'Thanks! Also, is parking available?', 6, 'WhatsApp · Bookings', 'F-11 Markaz'),
@@ -124,7 +124,7 @@ export const PREVIEW_STATE: UiState = {
     ],
     queue: [
       row('Sara M.', 'Can I move my 5pm appointment to tomorrow?', 38, 'WhatsApp · Bookings', 'F-11 Markaz'),
-      row('Bilal R.', 'Price for keratin treatment?', 17, 'WhatsApp · Bookings', 'F-11 Markaz'),
+      row('Bilal R.', 'Do you have a slot on Friday?', 17, 'WhatsApp · Bookings', 'F-11 Markaz'),
       row('Zara T.', 'Thanks! Also, is parking available?', 6, 'WhatsApp · Bookings', 'F-11 Markaz'),
     ],
   },

@@ -136,7 +136,7 @@ function CoverBar({ range, text, open, onToggle }: { range: ReportRange; text?: 
 /** The panel behind "What this covers": days, accounts, settings used, what is not measured. */
 function CoveragePanel({ range, view }: { range: ReportRange; view: ReportsView }) {
   const cov = range.report.coverage;
-  const before = cov.measuredBefore64.reduce((n, d) => n + d.replies, 0);
+  const before = range.repliesBefore64;
   return (
     <div className="grid2" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
       <Panel title="Days" note="A day is recorded when the app watched at least an hour of its opening hours. A day recorded before 6.4 did not keep its watched time: it counts as recorded because it has measured replies. These are this PC’s own observations, and nothing from another PC.">

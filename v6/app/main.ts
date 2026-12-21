@@ -635,6 +635,10 @@ async function readAccount(a: Account, reason: string) {
     if (state.qr || state.login) {
       signedOut.add(a.id);
       delete notReadySince[a.id];
+      // A sign-in page is a page that works: it ends any page episode, so one cause raises one alert (the sign-in one),
+      // not also "Reader stopped" after N minutes.
+      onRead(pageHealthOf(a.id));
+      armPage(a.id);
       if (!wasSignedOut) remember(a, 'signed-out', { stage: stage ?? null });
       log({ event: 'signed-out', account: a.id, channel: a.channel, reason, ...state, stage: stage ?? null, before: lastRead[a.id] ?? null });
       return;
@@ -1073,7 +1077,7 @@ function notifyDue() {
   // announced once.
   const failedReads = readersStopped(events).flatMap((id) => { const a = account(id); return a ? [{ id, name: a.name }] : []; });
   const pageFailed = config.accounts.flatMap((a) => {
-    if (!views.has(a.id) || failedReads.some((f) => f.id === a.id)) return [];
+    if (!views.has(a.id) || signedOut.has(a.id) || failedReads.some((f) => f.id === a.id)) return [];
     const s = pageStatusOf(a.id);
     return s.state === 'failed' ? [{ id: a.id, name: a.name, body: pageFailureBody(s) }] : [];
   });

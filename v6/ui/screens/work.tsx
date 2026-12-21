@@ -238,8 +238,7 @@ export function LineScreen({ state, nav, scope }: ScreenProps & { scope: string 
 
 /** "Tue 6:10 pm", or "earlier reads" when the threads were last seen waiting at different times. */
 function openedSince(line: LineView) {
-  const when = [...new Set(line.openedRows.map((r) => r.status.replace(/^.*not known since /i, '').replace(/\.$/, '')))];
-  return when.length === 1 ? when[0] : 'earlier reads';
+  return line.openedWhen || 'earlier reads';
 }
 
 /** Instagram does not show who wrote last. A thread that was waiting and has been opened since is listed here, with the time the app last knew. */

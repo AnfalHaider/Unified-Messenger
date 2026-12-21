@@ -52,7 +52,7 @@ export function TheLine({ rows, asOfRows = [], openedRows = [], locations, targe
   /** Instagram threads opened on the phone since they were last seen waiting: dotted rings in the right-hand gutter, no wait, no colour. */
   openedRows?: QueueRow[];
   /** Totals of the whole queue, from the view model: the rows here are only the longest 60, so a lane never counts them. */
-  laneStats?: Record<string, { total: number; late: number; accounts: number; current: number; channels: { channel: string; name: string; count: number }[] }>;
+  laneStats?: Record<string, { total: number; late: number; accounts: number; current: number; channels: { channel: string; name: string; count: number }[]; asOf: number; asOfWhen: string[]; opened: number }>;
   channelCounts?: { channel: string; name: string; count: number }[];
   onSelect?: (row: QueueRow) => void;
   /** Clicking a token, or the "over an hour" chip, goes to that conversation. */
@@ -90,9 +90,12 @@ export function TheLine({ rows, asOfRows = [], openedRows = [], locations, targe
           const late = here.filter((r) => r.tone === 'late').length;
           const oldest = over.at(-1);
           const before = asOfRows.filter((r) => (r.location || 'No location') === location && r.waited <= 60).sort((a, b) => a.waited - b.waited);
-          const beforeAll = asOfRows.filter((r) => (r.location || 'No location') === location).length;
-          const beforeWhen = beforeAll ? [...new Set(asOfRows.filter((r) => (r.location || 'No location') === location).map((r) => (r.asOf ?? '').replace(/^As of /, '')))] : [];
+          // The counts and dates are the view model's, of everyone here; the rows are only the longest 60 and are drawn, never counted.
+          const st0 = laneStats?.[location];
+          const beforeAll = st0 ? st0.asOf : asOfRows.filter((r) => (r.location || 'No location') === location).length;
+          const beforeWhen = st0 ? st0.asOfWhen : beforeAll ? [...new Set(asOfRows.filter((r) => (r.location || 'No location') === location).map((r) => (r.asOf ?? '').replace(/^As of /, '')))] : [];
           const notKnown = openedRows.filter((r) => (r.location || 'No location') === location);
+          const notKnownAll = st0 ? st0.opened : notKnown.length;
           const st = laneStats?.[location];
           const total = st ? st.total : here.length;
           const lateAll = st ? st.late : late;
@@ -102,7 +105,7 @@ export function TheLine({ rows, asOfRows = [], openedRows = [], locations, targe
           const hereSaid = unread ? 'not read yet' : total ? `${total} waiting${asOfRows.length ? ' now' : ''}${lateAll ? `, ${lateAll} late` : ''}` : asOfRows.length ? 'nobody waiting now' : 'nobody waiting';
           return (
             <Lane key={location} label={location} target={target} channels={st ? st.channels : byChannel(here)}
-              note={[hereSaid, asOfSaid, notKnown.length ? `${notKnown.length} not known` : ''].filter(Boolean).join(' · ')}>
+              note={[hereSaid, asOfSaid, notKnownAll ? `${notKnownAll} not known` : ''].filter(Boolean).join(' · ')}>
               {shown.map((r) => {
                 const x = trackX(r.waited);
                 let slot = last.findIndex((prev) => x - prev >= 3.4);
