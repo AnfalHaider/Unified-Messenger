@@ -4,6 +4,18 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (R20, Phase 1, fix round) - QA's and Design's findings built; pictures retaken
+
+Tip: `um-phase1-honesty`, code `1805a70` (+ the thrown-read clock and the pictures in the commits after it). Gate at the tip: `npm run typecheck` exit 0; `npm test` 548 tests, 548 pass, 0 fail. Smoke NOT run (QA's).
+
+Built: S1 the mix form "Oldest Tue 6:10 pm - 3 reading - 1 not reading" (only for the mix; "reading now"/"not reading" stay otherwise). S2 "have". S3 "needs". S4 "Not ready, 3 min - as of Tue 6:10 pm". S5 "None yet" / "No reply measured today". S6 "signed in but not ready for N minutes". D1 "Partly recorded"/"Not recorded" drawn on the chart where the column is wide enough, "*" on a partly recorded day, footnote under the chart. D3 "it recorded 5 of 7 days, this week 3.". D4/QA-R20-5 `laneStats`, `channelCounts`, `lastReadWhen` come from the view model (tested at 396 waiting; DHA-2's 12 are none of the longest 60 and still count). QA-R20-3 a lane says "not read yet" from the view model's current count; nothing read and nothing old: the sentence plus "Why it takes a minute or two", no chart. QA-R20-4 the strip chip is the freshness ("Read just now"), the Accounts cell keeps "Reading". QA-R20-10 / ruling 7 an empty (or thrown) read starts the not-ready clock with kind `page`: "Not read yet, N min" to 5 min, then "Reader stopped"; counted under "not reading" in the strip, the title bar and the Accounts summary ("N not reading"), never "reading now". QA-R20-9 selection effect (QA's patch). QA-R20-11 `help/line.md` explains the 60 cut. QA-R20-12 `replyNote`: "N replies measured before 6.4" / "N replies, M of them measured before 6.4" / "in opening hours" only with none before. QA-R20-13 digest times "9:11 pm", no tab. H1-H5 in help. Also fixed in passing: the Reports summary printed "null, 7 recorded days each." (mine, from ruling 6) - now left out, and a test says no "null" reaches the sentence.
+
+Decisions of mine: 24 h limit on a carried verdict stands (Design ruled it so); pre-6.4 days count as Recorded and an arrow needs the same NUMBER of recorded days (Design confirmed); LC6 flat 90 s accepted; the page-cannot-be-read episode uses the same N clock as "not ready". The failure marker's colour is not decided (ring, ink, as ruled).
+
+Not checked: dark theme; the title bar at 1100 wide with three location pills and the longest mix (the form is Design's own, ~46 characters, but I did not render it at 1100); the new pictures `line-after-gap`, `accounts-states`, `reports-covers`, `digest-after-gap` (they need QA's smoke seeds, which are not mine to edit). Seen in the retaken pictures and NOT mine: the "Target 15 min" label sits on top of the 15-30 bar's value in the Reply times histogram.
+
+Hand-over: Phase 3 is on `um-phase3-sync` (3d15ba9), unchanged; its SHARED_LIMITED sentence still needs Design's reworded wording.
+
 ## 2026-12-20 (R20, Phase 1, late) — Design's rulings 3-6 applied; branch um-phase3-sync cut
 
 On `um-phase1-honesty`: e2ba0ed (ruling 3: a page that has loaded but not been read says "Not read yet, N min", then "Reader stopped"; the

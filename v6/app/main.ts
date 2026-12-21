@@ -657,6 +657,7 @@ async function readAccount(a: Account, reason: string) {
     log({ event: 'read-empty', account: a.id, channel: a.channel, reason, ...state, skipped, stage: stage ?? null, before: lastRead[a.id] ?? null });
   } catch (e) {
     lastReadAt[a.id] = now;
+    if (wakeSettled(wokeAt, now, false)) notReadySince[a.id] = { at: notReadySince[a.id]?.at ?? now, kind: notReadySince[a.id]?.kind ?? 'page' };
     recordHealth(a.channel, false, plainError(e));
     remember(a, 'failed', { stage: plainError(e) });
     log({ event: 'read-failed', account: a.id, channel: a.channel, reason, error: (e as Error).message.slice(0, 120), before: lastRead[a.id] ?? null });
