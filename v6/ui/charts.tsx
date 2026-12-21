@@ -4,6 +4,7 @@
 import type { QueueRow, Tone } from '../app/view-model.ts';
 import { channelIcon, Icon } from './icons.tsx';
 import { durationText } from '../core/duration.ts';
+import { holdWeekday } from './when.ts';
 
 // ---- the line ----------------------------------------------------------------------------------------
 
@@ -101,7 +102,7 @@ export function TheLine({ rows, asOfRows = [], openedRows = [], locations, targe
           const lateAll = st ? st.late : late;
           // Not read yet is the location's own answer: none of its accounts has a read from this run. Never "nobody waiting".
           const unread = st ? st.accounts > 0 && st.current === 0 : beforeAll > 0 && here.length === 0;
-          const asOfSaid = beforeAll ? `${beforeAll} as of ${beforeWhen.length === 1 ? beforeWhen[0] : 'earlier reads'}` : '';
+          const asOfSaid = beforeAll ? `${beforeAll} as of ${beforeWhen.length === 1 ? holdWeekday(beforeWhen[0]) : 'earlier reads'}` : '';
           // Design ruling 16: when only some of a location's accounts were read this run, the lane never says "nobody waiting" about the
           // whole location. It says what was read and, on its own line, what was not (and the old figure that account carries, if any).
           const partialRead = !!st && st.accounts > 0 && st.current > 0 && st.current < st.accounts;

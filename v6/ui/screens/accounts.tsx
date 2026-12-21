@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { UiState } from '../../app/view-model.ts';
 import { DayBars, toneInk } from '../charts.tsx';
 import { channelIcon, Icon, type IconName } from '../icons.tsx';
+import { holdWeekday } from '../when.ts';
 import { bridge, Btn, Check, Chip, Facts, Headline, Panel, plural, type ScreenProps, Timeline, Wait, waitText } from '../parts.tsx';
 
 type Column = { key: string; name: string; icon: IconName; channels: string[] };
@@ -62,7 +63,7 @@ export function AccountsScreen({ state, nav }: ScreenProps) {
               : partly ? `${line.total ? `${line.total.toLocaleString('en-GB')} now` : 'nobody waiting'}, ${line.current} of ${line.accounts} read`
               : line.total === 0 && !line.atLeast ? 'nobody waiting' : `${line.countText} now`)
             : (nowWaiting ? `${nowWaiting} waiting` : 'nobody waiting');
-          const said = olderWaiting ? `${nowSaid} · ${olderWaiting} as of ${olderWhen.length === 1 ? olderWhen[0] : 'earlier reads'}` : nowSaid;
+          const said = olderWaiting ? `${nowSaid} · ${olderWaiting} as of ${olderWhen.length === 1 ? holdWeekday(olderWhen[0]) : 'earlier reads'}` : nowSaid;
           return [
             <div key={location} className="bg-loc"><b>{location}</b><span>{said}</span></div>,
             ...columns.map((c) => {
