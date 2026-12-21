@@ -4,6 +4,16 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 (later) — Lesson: every breakpoint the code adds is a width to render on both sides
+
+- Written at Chief of Staff's request: `v6-every-breakpoint-the-code-adds-is-a-width-to-render-on-both-sides`. Evidence checked
+  against the files, not the message: Design's addendum in `signoff-1c8b3a2.md` (829b153), the media query at
+  `1c8b3a2:v6/ui/tokens.css` line 550, ruling 18 as amended in the drawing's README. `mem.ps1 check`: CHECK OK.
+- Register: a "Standing checks" section adds the line to Design's, QA's and the diff readers' lists.
+- My own part, said plainly: in the R20 sign-off earlier today I read the `@media (max-width: 1279px)` block in the `tokens.css` diff and signed
+  the lessons line without naming it to Design. There was no lesson for it then and my line covers lessons, but a named query would have put 1280
+  on Design's list a pass sooner. From now on I name each new or moved media query in a sign-off.
+
 ## 2026-12-21 — Lessons sign-offs: R20 Phase 1 at 2549fd0 (applied), R4 Phase 3a+3b at 2695d3c (applied; inside the marks exception)
 
 **R20, `um-phase1-honesty` at `2549fd0`: applied.** Read from the branch's diff against `dev` (81 files), not from Builder's log.
