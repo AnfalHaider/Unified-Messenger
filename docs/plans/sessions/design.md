@@ -4,6 +4,10 @@ Newest entry on top. Each entry: what, shas, what is needed from the owner, any 
 full. Committed on `dev` after every entry; chat is a copy. The last entry before a hand-over is the hand-over
 (state, hashes, open items, what a successor would get wrong untold). This file has one writer: this session.
 
+## 2026-12-21 — 1280 check on 1c8b3a2: title bar overflows (T1)
+
+- Chief of Staff asked for the mix form at 1280 with four pills and the badge. Counts stay whole, but from 1280 to about 1410 the bar content (1389 px at 1280) is wider than the window and Minimise, Maximise and Close are off screen; pills squeezed. 1279 and 1440 fit. Ruling 18 amended: the bar must fit at every width from 1100; the date truncates first. Details in signoff-1c8b3a2.md addendum. Docs only.
+
 ## 2026-12-21 — Phase 1 sign-off on 1c8b3a2: not yet signed, three small items (signoff-1c8b3a2.md)
 
 - Rerendered every board (136 frames, 1440 and 1100, light and dark) and opened all 22 pictures. Passing: S1 (date drops at 1100, counts whole; accepted, ruling 18), S4, D5/ruling 12, D7, D8/ruling 13, D9, the lane words (ruling 16), the three help pages (line.md:96, accounts.md:42, lost-login.md:20).

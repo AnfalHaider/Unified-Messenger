@@ -45,3 +45,20 @@ Later pass, not blocking: upper-case "AM/PM" in the tables and Settings (D6), th
 ## To sign
 
 Builder: L1, A1 (retake account-detail), ruling 17 on the Accounts label. I rerun the same scenes on the next tip and sign, with the four pictures when they exist.
+
+## Addendum 2026-12-21 (Chief of Staff's 1280 request): new defect T1 — the title bar overflows from 1280 up to about 1410
+
+Rendered the tip's title bar (four pills, the Needs you badge, light) at 1279, 1280, 1300, 1340, 1400 in the gap scene (mix form) and the failure-rows scene.
+**The counts stay whole** ("1 reading · 3 not reading", 134 px; "4 not reading") **but the bar does not fit**: from 1280 the full sentence ("Oldest Tue 6:10 pm · 1 reading · 3 not reading") is flex-shrink 0, so the bar's content is wider than the window and the window buttons are pushed off screen.
+
+| Width | Gap scene: content width | Close button | Failure rows: content width |
+|---|---|---|---|
+| 1279 | 1279 (fits) | 1233–1279, visible | 1279 (fits) |
+| 1280 | 1389 | 1343–1389, **off screen** | 1367 |
+| 1300 | 1396 | 1350–1396, **off screen** | 1373 |
+| 1340 | 1408 | 1362–1408, **off screen** | 1386 |
+| 1400 | 1427 | 1381–1427, **off screen** | 1405 |
+
+So Minimise, Maximise and Close are unreachable on a 1280 or 1366 wide screen, the common laptop widths, and the pills are squeezed ("All locations 2·" clipped). 1440 fits (that is why 1440 and 1100 both looked right). Real location names will be longer than the drawn ones, so the real threshold is higher still.
+
+Fix (Builder's choice, either is drawn): (a) the date part is shown only from 1440 up (media query 1440, not 1280), or (b) the span may shrink: the date part truncates first with an ellipsis, the counts never shrink, and the bar never exceeds the window. (b) is right, since a width threshold only moves the problem. Ruling 18 is amended: "the date may go, the counts may not, and the bar must always fit the window at any width from 1100 up." Sign-off waits on this.
